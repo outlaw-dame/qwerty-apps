@@ -1,0 +1,3938 @@
+{
+ "subs": {
+  "mara": true,
+  "theo": true,
+  "noor": true,
+  "jonah": true
+ },
+ "paidSubs": {
+  "mara": true,
+  "jonah": true
+ },
+ "subSince": {
+  "mara": "May 2023",
+  "theo": "January 2024",
+  "noor": "March 2024",
+  "jonah": "June 2022"
+ },
+ "lapsed": {
+  "noor": "August"
+ },
+ "W": {
+  "mara": {
+   "name": "Mara Okafor",
+   "pub": "The Slow Hour",
+   "handle": "@maraokafor@ani.social",
+   "avatar": "media/avatars/memo/memo_4.avif",
+   "bio": "Essays on attention, rest and the rooms we read in. A new letter every other Sunday.",
+   "subs": "4,210",
+   "paid": true,
+   "price": "$6",
+   "creator": true,
+   "verified": true,
+   "since": "March 2022"
+  },
+  "theo": {
+   "name": "Theo Lindqvist",
+   "pub": "Field Notes",
+   "handle": "@theo@writing.exchange",
+   "avatar": "media/avatars/dicebear/notionists/Theo-e9e4da.svg",
+   "bio": "A working notebook on craft, tools and the small mechanics of writing.",
+   "subs": "1,880",
+   "paid": true,
+   "price": "$5",
+   "creator": true,
+   "verified": true,
+   "since": "September 2022"
+  },
+  "noor": {
+   "name": "Noor Haddad",
+   "pub": "Marginalia",
+   "handle": "@noorhaddad@ani.social",
+   "avatar": "media/avatars/dicebear/lorelei/Noor-e9e4da.svg",
+   "bio": "Reading notes from the edges of the page. Poetry, translation and the occasional rant.",
+   "subs": "2,640",
+   "paid": true,
+   "price": "$5",
+   "creator": true,
+   "verified": true,
+   "since": "February 2023"
+  },
+  "inez": {
+   "locked": true,
+   "name": "Inez Calloway",
+   "pub": "Small Rooms",
+   "handle": "@inez@mastodon.social",
+   "avatar": "media/avatars/memo/memo_20.avif",
+   "bio": "Short fiction and long walks. Mostly written on the bus.",
+   "subs": "930",
+   "paid": false,
+   "creator": true,
+   "since": "November 2023"
+  },
+  "jonah": {
+   "name": "Jonah Reyes",
+   "pub": "Low Tide Radio",
+   "handle": "@jreyes@mastodon.social",
+   "avatar": "media/avatars/memo/memo_13.avif",
+   "bio": "A weekly conversation about independent media and the people making it.",
+   "subs": "6,105",
+   "paid": true,
+   "price": "$8",
+   "creator": true,
+   "verified": true,
+   "since": "June 2021"
+  },
+  "dami": {
+   "name": "Dami Adeyemi",
+   "pub": "Common Ground",
+   "handle": "@dami@social.commonground.news",
+   "avatar": "media/avatars/memo/memo_7.avif",
+   "bio": "Local politics, slowly explained. Council meetings so you don’t have to.",
+   "subs": "3,370",
+   "paid": true,
+   "price": "$7",
+   "creator": true,
+   "pro": true,
+   "verified": true,
+   "since": "January 2023",
+   "org": "Common Ground",
+   "server": "social.commonground.news",
+   "role": "Local politics editor"
+  },
+  "commonground": {
+   "name": "Common Ground",
+   "pub": "Common Ground",
+   "kind": "Member-funded newsroom",
+   "handle": "@commonground@social.commonground.news",
+   "avatar": "media/photos/ani-cg-logo-300x300.avif",
+   "bio": "Independent, member-funded local news for the city and county. Reporting since 2019.",
+   "subs": "48,900",
+   "paid": true,
+   "price": "$9",
+   "creator": true,
+   "orgAcct": true,
+   "verified": true,
+   "since": "April 2019",
+   "server": "social.commonground.news",
+   "founded": "2019",
+   "staffKeys": [
+    "dami",
+    "ruth",
+    "marco",
+    "priya"
+   ]
+  },
+  "ruth": {
+   "name": "Ruth Abernathy",
+   "pub": "Common Ground",
+   "handle": "@ruth@social.commonground.news",
+   "avatar": "media/avatars/memo/memo_25.avif",
+   "bio": "Transit and housing reporter at Common Ground.",
+   "subs": "1,240",
+   "paid": false,
+   "creator": true,
+   "pro": true,
+   "verified": true,
+   "since": "May 2023",
+   "org": "Common Ground",
+   "server": "social.commonground.news",
+   "role": "Transit and housing"
+  },
+  "marco": {
+   "name": "Marco Lune",
+   "pub": "Common Ground",
+   "handle": "@marco@social.commonground.news",
+   "avatar": "media/avatars/memo/memo_11.avif",
+   "bio": "Data reporter. Spreadsheets, public records and the occasional chart.",
+   "subs": "860",
+   "paid": false,
+   "creator": true,
+   "pro": true,
+   "verified": true,
+   "since": "August 2023",
+   "org": "Common Ground",
+   "server": "social.commonground.news",
+   "role": "Data reporter"
+  },
+  "priya": {
+   "locked": true,
+   "name": "Priya Nair",
+   "pub": "Common Ground",
+   "handle": "@priya@social.commonground.news",
+   "avatar": "media/avatars/memo/memo_16.avif",
+   "bio": "Schools reporter at Common Ground. Former teacher.",
+   "subs": "1,020",
+   "paid": false,
+   "creator": true,
+   "pro": true,
+   "verified": true,
+   "since": "January 2024",
+   "org": "Common Ground",
+   "server": "social.commonground.news",
+   "role": "Schools"
+  },
+  "luca": {
+   "name": "Luca Moretti",
+   "pub": "Long Take",
+   "handle": "@luca@peertube.film",
+   "avatar": "media/avatars/memo/memo_9.avif",
+   "bio": "Video essays about editing, light and the shots that stay too long. New film every month.",
+   "subs": "2,310",
+   "paid": true,
+   "price": "$4",
+   "creator": true,
+   "verified": true,
+   "since": "March 2024"
+  },
+  "sam": {
+   "name": "Sam Whitfield",
+   "pub": "",
+   "handle": "@sam@mastodon.social",
+   "avatar": "media/avatars/memo/memo_5.avif",
+   "bio": "Reading Middlemarch very slowly with strangers. Bus driver by day.",
+   "regular": true,
+   "since": "August 2022"
+  },
+  "alice": {
+   "name": "Alice Moreau",
+   "pub": "",
+   "handle": "@alice@mastodon.social",
+   "avatar": "media/avatars/memo/memo_9.avif",
+   "bio": "Librarian. Reads everything twice.",
+   "regular": true,
+   "since": "January 2025"
+  },
+  "keiko": {
+   "name": "Keiko Tan",
+   "pub": "",
+   "handle": "@keiko@ani.social",
+   "avatar": "media/avatars/memo/memo_22.avif",
+   "bio": "Home cook, library regular, occasional poet.",
+   "regular": true,
+   "since": "May 2024"
+  },
+  "tomas": {
+   "locked": true,
+   "name": "Tomás Rivera",
+   "pub": "",
+   "handle": "@tomas@hachyderm.io",
+   "avatar": "media/avatars/memo/memo_27.avif",
+   "bio": "Software by day, paperbacks by night.",
+   "regular": true,
+   "since": "January 2023"
+  },
+  "levybot": {
+   "name": "Levy Tracker",
+   "pub": "",
+   "handle": "@levytracker@social.commonground.news",
+   "avatar": "media/avatars/dicebear/shapes/LevyTracker-e9e4da.svg",
+   "bio": "Posts every new filing, poll and council vote on the 2026 transit levy within the hour. Run by the Common Ground data desk.",
+   "regular": true,
+   "bot": true,
+   "botBy": "marco",
+   "botVia": "qwerty.",
+   "since": "August 2026"
+  },
+  "poems": {
+   "name": "Public Domain Poems",
+   "pub": "",
+   "handle": "@poems@mastodon.art",
+   "avatar": "media/avatars/dicebear/shapes/PDPoems-dfe8e1.svg",
+   "bio": "One public-domain poem every morning, with the poet and source in every post.",
+   "regular": true,
+   "bot": true,
+   "botOpName": "Ines Albrecht",
+   "botContact": "pdpoems.org",
+   "botVia": "Mastodon",
+   "since": "March 2024"
+  },
+  "tides": {
+   "name": "Harbour Tides",
+   "pub": "",
+   "handle": "@harbourtides.bsky.social",
+   "avatar": "media/avatars/dicebear/shapes/HarbourTides-dde6f2.svg",
+   "bio": "High and low water for the harbour, twice a day.",
+   "regular": true,
+   "bot": true,
+   "botVia": "Bluesky",
+   "since": "May 2025"
+  },
+  "lina": {
+   "name": "Lina Sato",
+   "pub": "Paper Lanterns",
+   "handle": "@lina@ani.social",
+   "avatar": "media/avatars/memo/memo_2.avif",
+   "bio": "Notes from a reader learning to write.",
+   "subs": "112",
+   "paid": false,
+   "me": true
+  }
+ },
+ "A": {
+  "a1": {
+   "w": "mara",
+   "title": "The case for reading slowly",
+   "dek": "Speed was never the point. On relearning how to stay with a page.",
+   "img": "media/photos/ani-slow-900x600.avif",
+   "min": 11,
+   "paid": true,
+   "date": "Sunday",
+   "likes": 412,
+   "replies": 38,
+   "paras": [
+    "There is a chair by the window in the county library that gets the afternoon light for about forty minutes. I have started planning my week around it.",
+    "For most of the last decade I read the way I scrolled: fast, hungry, and with a faint sense that I was falling behind. I finished books the way you finish a chore. Somewhere along the way I stopped remembering them.",
+    "This winter I tried something smaller. One chapter a day, no more. A pencil, a notebook, and the rule that I could not pick up my phone until the chapter was done.",
+    "The first week was uncomfortable in the way that quiet is uncomfortable when you are not used to it. By the third week, sentences began to land differently. I noticed rhythm. I noticed when a writer was tired.",
+    "Slowness is not a virtue on its own. It is a condition — a room you make for attention to walk into. Most of our tools are designed to keep that room crowded.",
+    "What I am proposing is not a detox, and certainly not a purity test. It is a practice: a small, repeatable way of telling the work in front of you that it has your whole self, for a while."
+   ]
+  },
+  "a2": {
+   "w": "noor",
+   "title": "Notes in the margin of a borrowed book",
+   "dek": "What strangers’ pencil marks taught me about translation.",
+   "img": "media/photos/ani-natto2-900x600.avif",
+   "min": 7,
+   "paid": false,
+   "date": "Yesterday",
+   "likes": 188,
+   "replies": 14,
+   "paras": [
+    "The copy of Szymborska I borrowed had belonged to at least three people before me. Each of them underlined different lines.",
+    "One reader circled verbs. Another wrote tiny question marks beside every line break. The third, in green ink, translated single words back into Polish.",
+    "Reading all of them at once felt like sitting in on a conversation that had been going on for years. Translation, I think, is always that — a conversation you join late."
+   ]
+  },
+  "a3": {
+   "w": "theo",
+   "co": [
+    "hana"
+   ],
+   "title": "A desk is an argument",
+   "dek": "Every tool you keep within reach is a claim about the work.",
+   "img": "media/photos/ani-nook-900x600.avif",
+   "min": 6,
+   "paid": false,
+   "date": "Tuesday",
+   "likes": 96,
+   "replies": 9,
+   "paras": [
+    "Look at a writer’s desk and you can usually guess what they are avoiding.",
+    "Mine, for a long time, held three notebooks, two pens that did not work, and a second monitor dedicated to news. Each was a small vote for being interrupted.",
+    "Clearing it was not about minimalism. It was about deciding, out loud, what the desk was for."
+   ]
+  },
+  "a4": {
+   "w": "dami",
+   "title": "How a town budget actually gets made",
+   "dek": "Four months, nine meetings and one very long spreadsheet.",
+   "img": "media/photos/ani-door3-900x600.avif",
+   "min": 14,
+   "paid": false,
+   "date": "Monday",
+   "likes": 241,
+   "replies": 31,
+   "paras": [
+    "Most people meet their local budget once a year, as a headline. It starts much earlier, in rooms with bad coffee.",
+    "This is a walk through every stage, with the documents linked, so the next time a number shows up in the paper you will know where it came from.",
+    "None of it is secret. Almost all of it is boring. That is exactly why it matters."
+   ]
+  },
+  "a11": {
+   "w": "luca",
+   "title": "Why I stopped cutting on the beat",
+   "dek": "Music tells you where to cut. That is exactly why you shouldn’t always listen.",
+   "img": "media/photos/ani-luca-cut-900x600.avif",
+   "min": 5,
+   "paid": false,
+   "date": "Oct 8",
+   "likes": 64,
+   "replies": 11,
+   "paras": [
+    "For years I cut every montage on the downbeat. It felt musical. It also made every film I touched feel the same.",
+    "Cutting a frame or two early, before the beat, lets the image lead and the music answer. The viewer feels it before they notice it.",
+    "Below are three versions of the same sequence, so you can feel the difference for yourself."
+   ]
+  },
+  "a10": {
+   "w": "dami",
+   "co": [
+    "ruth"
+   ],
+   "title": "What the transit levy would actually pay for",
+   "dek": "Line by line, the $41 million on November’s ballot.",
+   "img": "media/photos/ani-bus14-900x600.avif",
+   "min": 9,
+   "paid": true,
+   "date": "Thursday",
+   "likes": 88,
+   "replies": 21,
+   "paras": [
+    "The levy on next month’s ballot is one sentence long. The plan behind it is ninety pages.",
+    "We read all of them. About a third of the money goes to running buses more often, a third to fixing what is already there, and the rest to a new crosstown line that would not open until 2031.",
+    "Below, every line item, who asked for it and what it would change on your street."
+   ]
+  },
+  "a9": {
+   "w": "dami",
+   "title": "Nine seats, explained",
+   "dek": "Who sits on the council, what they’ve voted for, and how to reach them.",
+   "img": "media/photos/council-900x600.avif",
+   "min": 6,
+   "paid": false,
+   "date": "Oct 1",
+   "likes": 54,
+   "replies": 9,
+   "paras": [
+    "Most people can name the mayor. Far fewer can name the council member who decides whether their street gets repaved.",
+    "This is a short guide to all nine, with their voting records on the issues you told us you care about most."
+   ]
+  },
+  "a5": {
+   "w": "inez",
+   "post": true,
+   "img": "media/photos/anilibrary-900x900.avif",
+   "title": "I keep a list of overheard sentences",
+   "dek": "Every few months I read the list from the start and try to write a story that could hold one of them.",
+   "min": 3,
+   "paid": false,
+   "date": "6h",
+   "likes": 57,
+   "replies": 8,
+   "paras": [
+    "I keep a list of overheard sentences in the back of my notebook. This week: “She only waters it when it’s sad.” “We’re not lost, we’re early.” “Tell your mother the soup is fine.”",
+    "Every few months I read the list from the start and try to write a story that could hold one of them. Most never make it. A few turned into the best things I’ve written.",
+    "If you have one from this week, reply with it. I promise to treat it gently."
+   ]
+  },
+  "a7": {
+   "w": "noor",
+   "title": "The translator’s second draft",
+   "dek": "Why the first version is always too faithful, and what I cut to make it true.",
+   "img": "media/photos/ani-notebook-900x900.avif",
+   "min": 9,
+   "paid": true,
+   "date": "June 14",
+   "paras": [
+    "My first drafts of a translation are almost unreadable, and that is on purpose. Every word is there. Nothing is alive.",
+    "The second draft is where I start betraying the original in small, careful ways — a comma moved, a clause folded into the one before it — so that it can breathe in English.",
+    "I keep a list of every betrayal in the margin. If I cannot defend one out loud, it goes back.",
+    "By the third draft the list is short. The poem is not mine, and it is not quite hers anymore either. That in-between place is where I want readers to land.",
+    "This month I am sharing the full margin list from the Szymborska piece, line by line."
+   ]
+  },
+  "a8": {
+   "w": "noor",
+   "title": "Ten words with no English twin",
+   "dek": "A small dictionary of the untranslatable, and how I fake it anyway.",
+   "img": "media/photos/ani-natto1-900x900.avif",
+   "min": 8,
+   "paid": true,
+   "date": "Monday",
+   "paras": [
+    "Every translator keeps a private list of words that refuse to cross over. Mine has ten on it this year.",
+    "Some are feelings, some are kitchen tools, one is a kind of light you only get in late October.",
+    "For each one I will show you three ways I have tried to carry it into English, and which one I would defend in court.",
+    "The first is the Polish word for the quiet after guests leave.",
+    "It is not loneliness, and it is not relief. It is closer to the sound a house makes when it exhales."
+   ]
+  },
+  "a6": {
+   "w": "jonah",
+   "title": "Who owns the feed?",
+   "dek": "Writers are leaving big platforms and taking their readers with them. Here is what the move actually looks like.",
+   "img": "media/photos/ani-doorway-900x600.avif",
+   "min": 9,
+   "paid": true,
+   "date": "Friday",
+   "likes": 530,
+   "replies": 62,
+   "paras": [
+    "When a platform decides what your readers see, you do not have readers. You have a lease.",
+    "Over the last year I talked with twenty-three writers who packed up their newsletters and moved to federated tools. Their reasons were less ideological than you might expect.",
+    "Mostly, they wanted to know that if they spoke, the people who asked to hear them would actually hear them.",
+    "The tradeoffs are real. Discovery is slower. Payments take more setup. But the relationship stays theirs."
+   ]
+  },
+  "g1": {
+   "w": "mara",
+   "guide": true,
+   "title": "How to find your way around our chats",
+   "dek": "Four rooms, who can join each one, and how to keep notifications quiet.",
+   "img": "media/photos/ani-door2-900x600.avif",
+   "min": 3,
+   "paid": false,
+   "date": "Aug 2",
+   "likes": 18,
+   "replies": 21,
+   "paras": [
+    "A few of you have asked how the chats here work, so this is the short version.",
+    "We keep everything inside qwerty. rather than a separate Discord. Your replies, your subscription and your chats all live in one place, and you never need another login.",
+    "<strong>The reading room</strong> is open to everyone who follows. Say what you’re reading, ask for recommendations, be kind.",
+    "<strong>Subscribers’ table</strong> is for paid subscribers. I share drafts of Sunday letters here first, and we do a Q&amp;A on the last Thursday of the month.",
+    "<strong>Slow book club</strong> runs in seasons. We’re reading Middlemarch through December, one chapter a week. Join any time; the earlier threads stay pinned.",
+    "<strong>Announcements</strong> is read-only. It’s where I post schedule changes and new chats, so it’s the one to keep notifications on for.",
+    "To mute a room, long-press it and choose Mute. You’ll still see it in the Chats tab, just without the badge."
+   ]
+  },
+  "g2": {
+   "w": "mara",
+   "guide": true,
+   "title": "What your subscription includes",
+   "dek": "Free, paid and patron, side by side.",
+   "img": "media/photos/ani-cast-sr-900x600.avif",
+   "min": 2,
+   "paid": false,
+   "date": "Jul 14",
+   "likes": 42,
+   "replies": 9,
+   "paras": [
+    "Following is free and always will be. You get every other Sunday letter, my notes and the reading room.",
+    "Paid subscribers get every letter, the full archive, audio versions read by me and a seat at the subscribers’ table.",
+    "Patrons get all of that, plus a printed zine each season and a say in what the book club reads next."
+   ]
+  },
+  "g3": {
+   "w": "mara",
+   "guide": true,
+   "title": "Yours to keep, explained",
+   "dek": "If you subscribed when a post went out, it stays yours.",
+   "img": "media/photos/aniroom-900x600.avif",
+   "min": 2,
+   "paid": false,
+   "date": "Jun 30",
+   "likes": 57,
+   "replies": 6,
+   "paras": [
+    "If you were a paid subscriber when a post was published, you keep it, even if you cancel later.",
+    "Look for the bookmark on a post. It means you got it as a subscriber, and it isn’t going anywhere."
+   ]
+  }
+ },
+ "N": {
+  "subs": [
+   {
+    "id": "n46",
+    "w": "noor",
+    "verb": "shared a link · 5h",
+    "text": "Short and right about index cards.",
+    "link": {
+     "big": false,
+     "domain": "thewritingdesk.org",
+     "title": "Index cards, a defence",
+     "desc": "Why the smallest tool on the desk keeps winning.",
+     "img": "media/photos/ani-corner-400x400.avif"
+    },
+    "replies": 3,
+    "likes": 41
+   },
+   {
+    "id": "n47",
+    "w": "mara",
+    "verb": "posted a photo · 2h",
+    "cw": "Spoilers: The Lantern Year, the ending",
+    "text": "Went and stood where the last chapter happens. If you’ve read it, you know.",
+    "image": "media/photos/ani-lantern-1280x720.avif",
+    "replies": 14,
+    "likes": 96
+   },
+   {
+    "id": "n48",
+    "w": "inez",
+    "verb": "posted a photo · 1h",
+    "sensitive": true,
+    "sensReason": "Close-up of a frog",
+    "text": "Found this one in the pond behind the library. Hidden in case amphibians aren’t your thing. #nature",
+    "image": "media/photos/ani-newsroom-1280x720.avif",
+    "replies": 12,
+    "likes": 158
+   },
+   {
+    "id": "n30",
+    "w": "luca",
+    "verb": "posted 2 videos · 1h",
+    "text": "Two cuts from Sintel I use to teach pacing. The first stays on her face until “A dragon.” The second cuts to black, then opens on the whole city. Which would you hold longer? #filmmaking #longtake",
+    "carousel": [
+     {
+      "v": "media/video/sintel-tent-16s.mp4",
+      "poster": "media/photos/sintel-tent-1280x720.avif",
+      "dur": "0:16"
+     },
+     {
+      "v": "media/video/sintel-city-11s.mp4",
+      "poster": "media/photos/sintel-city-1280x720.avif",
+      "dur": "0:11"
+     }
+    ],
+    "replies": 23,
+    "likes": 211
+   },
+   {
+    "id": "n31",
+    "w": "sam",
+    "verb": "posted a note · 2h",
+    "cw": "Middlemarch spoilers, chapters 28–30",
+    "text": "Dorothea in Rome is the loneliest I have felt reading a book in years. Casaubon never once asks her what she sees. I had to put it down and walk around the block. #slowbookclub",
+    "replies": 9,
+    "likes": 74
+   },
+   {
+    "id": "n33",
+    "w": "keiko",
+    "verb": "posted 2 photos · 3h",
+    "cw": "Grief: my grandmother’s garden",
+    "text": "Picked the last of my grandmother’s green beans this morning, and kept three seeds from her garden for next spring. First harvest without her.",
+    "carousel": [
+     "media/photos/ani-desk-cast-900x1100.avif",
+     "media/photos/ani-coffee-900x1100.avif"
+    ],
+    "replies": 12,
+    "likes": 96
+   },
+   {
+    "id": "n1",
+    "w": "mara",
+    "verb": "posted a photo · 2h",
+    "text": "Drafting Sunday’s letter in the library again. The radiators here clank like they’re applauding. #amwriting",
+    "image": "media/photos/nook-900x600.avif",
+    "replies": 12,
+    "likes": 86
+   },
+   {
+    "id": "n7",
+    "w": "noor",
+    "verb": "posted 3 photos · 3h",
+    "text": "Three bookshops in one afternoon, and somehow I only photographed the buildings on the walk between them. Look up more 🏙️📚 #bookshops #slowmedia",
+    "carousel": [
+     "media/photos/ani-shop1-900x1100.avif",
+     "media/photos/anitide3-900x1100.avif",
+     "media/photos/ani-shop3-900x1100.avif"
+    ],
+    "replies": 18,
+    "likes": 241
+   },
+   {
+    "id": "n4",
+    "w": "jonah",
+    "verb": "posted an episode · 5h",
+    "text": "New episode. Three writers who left big platforms and took their readers with them.",
+    "cast": true,
+    "replies": 19,
+    "likes": 158
+   },
+   {
+    "id": "n8",
+    "w": "theo",
+    "verb": "shared a link · 6h",
+    "text": "The best thing I’ve read on writing tools this month. Thanks @noor@ani.social for the tip. #craft",
+    "link": {
+     "big": true,
+     "creator": "hana",
+     "discuss": 23,
+     "domain": "thewritingdesk.org",
+     "title": "The quiet tools of the trade",
+     "desc": "Pencils, index cards and the case for software that gets out of the way.",
+     "img": "media/photos/anipencil-1200x630.avif"
+    },
+    "replies": 9,
+    "likes": 132
+   },
+   {
+    "id": "n9",
+    "w": "inez",
+    "verb": "posted a GIF · 8h",
+    "text": "Me, watching the edits finally balance out on draft four.",
+    "gif": "media/gifs/Newtons_cradle_animation_book_2.webp",
+    "replies": 24,
+    "likes": 310
+   },
+   {
+    "id": "n21",
+    "w": "mara",
+    "verb": "shared a link · 6h",
+    "text": "Jonah’s piece on leaving the big platforms is the one I’ll be sending people for a while.",
+    "link": {
+     "big": true,
+     "domain": "lowtide.fm",
+     "title": "We took our readers with us",
+     "desc": "Three writers on moving a whole audience to the open web, and what it cost.",
+     "img": "media/photos/ani-tide-1200x630.avif",
+     "creator": "jonah",
+     "discuss": 14
+    },
+    "replies": 9,
+    "likes": 121
+   },
+   {
+    "id": "n15",
+    "w": "mara",
+    "verb": "quoted · 7h",
+    "text": "This is exactly why I keep a pencil in every coat pocket ✏️ #craft",
+    "quote": "n8",
+    "replies": 11,
+    "likes": 97
+   },
+   {
+    "id": "n40",
+    "w": "mara",
+    "aud": "paid",
+    "verb": "posted a note · 2h",
+    "text": "For subscribers: the draft swap opens Friday. Send me up to 1,500 words by Sunday night and you’ll get line notes back within the week. #craft",
+    "replies": 9,
+    "likes": 64
+   },
+   {
+    "id": "n41",
+    "w": "theo",
+    "verb": "posted a note · 5h",
+    "text": "Opening this one up to everyone: my revision checklist is now free on the site. If it helps you finish something, that’s payment enough. #writing",
+    "replies": 12,
+    "likes": 140
+   },
+   {
+    "id": "n42",
+    "w": "theo",
+    "aud": "paid",
+    "verb": "posted a note · 7h",
+    "text": "Paid-only: next month’s workshop prompt and the three essays I’m pulling it from.",
+    "replies": 4,
+    "likes": 31
+   },
+   {
+    "id": "n18",
+    "w": "theo",
+    "verb": "posted a note · 8h",
+    "fmt": "md",
+    "text": "Revision rules, ranked by how often I ignore them:\n\n1. **Read it aloud.** Your ear catches what your eye forgives.\n2. Cut the first paragraph. *Every* time.\n3. Search for `very` and ~~delete~~ replace it.\n\n> Draft for yourself. Revise for the reader.\n\nThe long version is [on my site](https://theo.writing.exchange/revising) #craft",
+    "replies": 26,
+    "likes": 173
+   },
+   {
+    "id": "n2",
+    "w": "theo",
+    "verb": "posted a note · 9h",
+    "text": "Small rule I keep coming back to: if a sentence needs a semicolon to survive, it probably wants to be two sentences. #writing #craft",
+    "replies": 31,
+    "likes": 204
+   },
+   {
+    "id": "n3",
+    "w": "noor",
+    "verb": "shared a post · 1d",
+    "text": "Wrote about the three strangers who annotated the same library book before me.",
+    "attach": "a2",
+    "replies": 7,
+    "likes": 93
+   },
+   {
+    "id": "n16",
+    "w": "jonah",
+    "verb": "quoted · 1d",
+    "text": "Booking Noor for the show immediately. Translation as a conversation you join late — that’s an episode.",
+    "quote": "n3",
+    "replies": 8,
+    "likes": 64
+   }
+  ],
+  "popular": [
+   {
+    "id": "n35",
+    "w": "priya",
+    "verb": "posted a photo · 1h",
+    "sensitive": true,
+    "sensReason": "About a student who was hurt",
+    "text": "This is the rail line kids cross to reach Lincoln Middle from the Pine Hill side. No fence, no footbridge. A student was hurt here last month, and the district says it’s the railway’s problem. #schools #localnews",
+    "image": "media/photos/ani-shelf-1200x800.avif",
+    "replies": 31,
+    "likes": 340
+   },
+   {
+    "id": "n34",
+    "w": "marco",
+    "verb": "posted 3 photos · 2h",
+    "text": "Where the city’s parking ticket money goes, in three charts. Methodology in the replies. #data #localnews",
+    "carousel": [
+     "media/photos/ani-chart1-900x1100.avif",
+     "media/photos/ani-chart2-900x1100.avif",
+     "media/photos/ani-chart3-900x1100.avif"
+    ],
+    "replies": 18,
+    "likes": 152
+   },
+   {
+    "id": "n36",
+    "w": "luca",
+    "verb": "posted a video · 3h",
+    "cw": "Film spoilers",
+    "sensitive": true,
+    "sensReason": "Film spoilers",
+    "text": "A scene from an old black-and-white comedy I keep making everyone watch. Spoilers if you haven’t seen it. #filmmaking #classicfilm",
+    "video": {
+     "src": "media/video/friday.mp4",
+     "poster": "media/photos/ani-filmclip-1280x720.avif",
+     "dur": "0:06"
+    },
+    "replies": 7,
+    "likes": 88
+   },
+   {
+    "id": "n43",
+    "w": "levybot",
+    "verb": "posted a note · 25m",
+    "text": "New filing: the county clerk certified the ballot language for the transit levy. Read the 2-page summary on Common Ground. #transit #localnews",
+    "replies": 3,
+    "likes": 41
+   },
+   {
+    "id": "n44",
+    "w": "poems",
+    "verb": "posted a note · 3h",
+    "text": "“Hope” is the thing with feathers – / That perches in the soul – / And sings the tune without the words – / And never stops – at all –\n\nEmily Dickinson, c. 1861 · Public domain #poetry",
+    "replies": 6,
+    "likes": 220
+   },
+   {
+    "id": "n45",
+    "w": "tides",
+    "verb": "posted a note · 4h",
+    "text": "High water 14:52 (4.1 m). Low water 21:07 (0.9 m). #harbour",
+    "replies": 0,
+    "likes": 12
+   },
+   {
+    "id": "n37",
+    "w": "tomas",
+    "verb": "posted a note · 4h",
+    "text": "One year of only reading books people sent me directly. Fewer books, better ones. 📬 #slowmedia",
+    "replies": 5,
+    "likes": 61
+   },
+   {
+    "id": "n32",
+    "w": "ruth",
+    "verb": "posted a photo · 5h",
+    "text": "Rode the 14 end to end at rush hour so you don’t have to. 52 minutes for 9 miles, from the top of the hill to downtown. Full levy story tomorrow. #transit #localnews",
+    "image": "media/photos/ani-bus14-900x600.avif",
+    "replies": 26,
+    "likes": 190
+   },
+   {
+    "id": "n11",
+    "w": "mara",
+    "verb": "posted a note · 1h",
+    "text": "📚☕️🌧️",
+    "emoji": true,
+    "replies": 14,
+    "likes": 402
+   },
+   {
+    "id": "n10",
+    "w": "jonah",
+    "verb": "posted a video · 2h",
+    "text": "Left the phone filming the studio windowsill while we recorded this week. Spring finally showed up 🌸 #lowtideradio",
+    "video": {
+     "src": "media/video/flower.mp4",
+     "poster": "media/photos/ani-flower-1280x720.avif",
+     "dur": "0:05",
+     "silent": true
+    },
+    "replies": 21,
+    "likes": 288
+   },
+   {
+    "id": "n19",
+    "w": "inez",
+    "verb": "posted a note · 1h",
+    "fmt": "mfm",
+    "text": "$[x2 :books: Readathon starts **tonight**]\n<center>$[jelly 48 hours] · $[rainbow no doomscrolling] · $[spin.speed=3s :tea:]</center>\nChapter nine spoiler, tap to reveal: $[blur the narrator was the lighthouse keeper]\n<small>Join in with</small> #readathon",
+    "replies": 38,
+    "likes": 455
+   },
+   {
+    "id": "n13",
+    "w": "noor",
+    "repostOf": "n2",
+    "verb": "reposted · 2h"
+   },
+   {
+    "id": "n14",
+    "w": "inez",
+    "verb": "quoted · 2h",
+    "text": "Stealing this rule for my next draft. Semicolons, you’ve been warned 😤",
+    "quote": "n2",
+    "replies": 17,
+    "likes": 189
+   },
+   {
+    "id": "n5",
+    "w": "dami",
+    "verb": "posted a note · 3h",
+    "text": "Council voted 6–3 to keep the branch library open on Sundays 🎉 Full breakdown of who said what in tomorrow’s post. #localnews #libraries",
+    "replies": 54,
+    "likes": 611
+   },
+   {
+    "id": "n20",
+    "w": "dami",
+    "verb": "posted a note · 3h",
+    "fmt": "html",
+    "text": "<p>What changes at the branch library:</p><ul><li><strong>Sundays:</strong> open 12–5pm from next month</li><li>Thursday late hours <em>stay</em></li></ul><p>Thanks to everyone who came out. <a href=\"https://citycouncil.gov/minutes\">Read the minutes</a> <a href=\"#\" class=\"hashtag\">#libraries</a></p>",
+    "replies": 12,
+    "likes": 208
+   },
+   {
+    "id": "n38",
+    "w": "sam",
+    "verb": "posted a note · 3h",
+    "text": "Election forum at the branch library tonight. Bring one question and leave the hot takes at home. #localnews",
+    "replies": 4,
+    "likes": 33
+   },
+   {
+    "id": "n12",
+    "w": "dami",
+    "verb": "shared a link · 4h",
+    "text": "If you want to read the minutes yourself, they’re all here:",
+    "link": {
+     "big": false,
+     "domain": "citycouncil.gov",
+     "title": "Regular session minutes — Library services",
+     "desc": "Agenda item 7: Sunday hours at branch libraries.",
+     "img": "media/photos/council-400x400.avif"
+    },
+    "replies": 6,
+    "likes": 77
+   },
+   {
+    "id": "n17",
+    "w": "jonah",
+    "repostOf": "n7",
+    "verb": "reposted · 4h"
+   },
+   {
+    "id": "n6",
+    "w": "inez",
+    "verb": "posted a photo · 5h",
+    "text": "Overheard from the bench by the bridge: “We’re not lost, we’re early.” Going straight into the notebook. #overheard",
+    "image": "media/photos/ani-window-900x600.avif",
+    "replies": 22,
+    "likes": 340
+   }
+  ]
+ },
+ "replies": [
+  {
+   "id": "r1",
+   "w": "theo",
+   "time": "1d",
+   "text": "The chair-by-the-window detail is doing a lot of quiet work here. I want that forty minutes too.",
+   "replies": 2,
+   "likes": 48
+  },
+  {
+   "id": "r2",
+   "w": "mara",
+   "to": "r1",
+   "time": "1d",
+   "text": "It’s a very specific chair, Theo. Come test it 🪑☕️",
+   "replies": 1,
+   "likes": 31
+  },
+  {
+   "id": "r3",
+   "w": "theo",
+   "to": "r2",
+   "time": "23h",
+   "text": "On my way.",
+   "gif": "media/gifs/Rotating_earth_(large).webp",
+   "replies": 0,
+   "likes": 19
+  },
+  {
+   "id": "r4",
+   "w": "noor",
+   "time": "1d",
+   "text": "Pencil, notebook, one chapter. I tried this with Middlemarch last spring and it finally stuck. Related, from last week:",
+   "quote": "n2",
+   "replies": 1,
+   "likes": 27
+  },
+  {
+   "id": "r5",
+   "w": "inez",
+   "to": "r4",
+   "time": "22h",
+   "text": "📚✏️🕯️",
+   "emoji": true,
+   "replies": 0,
+   "likes": 14
+  },
+  {
+   "id": "r6",
+   "w": "dami",
+   "time": "20h",
+   "text": "“A room you make for attention to walk into” — saving this one. #slowmedia",
+   "replies": 1,
+   "likes": 22
+  },
+  {
+   "id": "r7",
+   "w": "jonah",
+   "to": "r6",
+   "time": "18h",
+   "text": "Same. Reading it aloud on Friday’s show if Mara says yes 👀",
+   "replies": 0,
+   "likes": 9
+  },
+  {
+   "id": "r9",
+   "w": "keiko",
+   "time": "10h",
+   "text": "Slightly off topic: the election forum at the branch library ran two hours over and nobody left early. Slow rooms work.",
+   "replies": 0,
+   "likes": 12
+  },
+  {
+   "id": "r8",
+   "w": "inez",
+   "time": "12h",
+   "text": "Me after reading this and immediately cancelling three subscriptions:",
+   "gif": "media/gifs/Newtons_cradle_animation_book_2.webp",
+   "replies": 0,
+   "likes": 36
+  }
+ ],
+ "CX": {
+  "mara": {
+   "bioLong": [
+    "I write about attention, rest and the rooms we read in. The Slow Hour started as a letter to six friends in 2022 and is now read by a few thousand people who would also rather be reading.",
+    "I live near a county library with very good light and very loud radiators."
+   ],
+   "topics": [
+    "Reading",
+    "Attention",
+    "Libraries",
+    "Essays"
+   ],
+   "site": "theslowhour.com",
+   "start": [
+    "g1",
+    "g2",
+    "g3"
+   ],
+   "media": [
+    {
+     "kind": "Video",
+     "icon": "ph-play",
+     "src": "PeerTube · video.ani.social",
+     "meta": "18:32",
+     "title": "A morning at the county library",
+     "img": "media/photos/nook-600x450.avif",
+     "play": true
+    },
+    {
+     "kind": "Audio",
+     "icon": "ph-headphones",
+     "src": "Read by Mara",
+     "meta": "22 min",
+     "title": "The case for reading slowly, read aloud",
+     "img": "media/photos/ani-slow-900x600.avif",
+     "play": true,
+     "paid": true
+    },
+    {
+     "kind": "Video",
+     "icon": "ph-youtube-logo",
+     "src": "YouTube",
+     "meta": "9:41",
+     "title": "A walk in the fog, then back to the book",
+     "img": "media/photos/ani-nightbus-600x450.avif",
+     "play": true
+    },
+    {
+     "kind": "Photos",
+     "icon": "ph-images",
+     "src": "6 photos",
+     "meta": "6",
+     "title": "Ferry Street on a Saturday",
+     "img": "media/photos/ani-cast-lt-600x450.avif"
+    },
+    {
+     "kind": "Art",
+     "icon": "ph-paint-brush",
+     "src": "Photo print",
+     "meta": "",
+     "title": "Blue table, a print",
+     "img": "media/photos/ani-shop-linocut-600x450.avif"
+    }
+   ],
+   "chats": [
+    {
+     "name": "Announcements",
+     "desc": "Only Mara posts here. Schedule changes and new rooms.",
+     "members": "4.2K",
+     "icon": "ph-megaphone-simple",
+     "tint": "var(--accent-500)",
+     "paid": false,
+     "unread": 1,
+     "ro": true
+    },
+    {
+     "name": "The reading room",
+     "desc": "Open to everyone. Say what you’re reading.",
+     "members": "1.2K",
+     "icon": "ph-chats-circle",
+     "tint": "var(--sage-500)",
+     "paid": false,
+     "unread": 4
+    },
+    {
+     "name": "Subscribers’ table",
+     "desc": "Drafts, early letters and a monthly Q&A.",
+     "members": "612",
+     "icon": "ph-coffee",
+     "tint": "var(--spine-500)",
+     "paid": true
+    },
+    {
+     "name": "Slow book club",
+     "desc": "Middlemarch, one chapter a week through December.",
+     "members": "204",
+     "icon": "ph-book-open",
+     "tint": "var(--sys-orange)",
+     "paid": true,
+     "tag": "Season 3"
+    }
+   ],
+   "shop": [
+    {
+     "name": "Half-ploughed field, art print",
+     "price": "$18",
+     "img": "media/photos/ani-shop-journal-600x600.avif"
+    },
+    {
+     "name": "Harvest light, art print",
+     "price": "$24",
+     "img": "media/photos/ani-shop-tote-600x600.avif"
+    },
+    {
+     "name": "Blue table, art print",
+     "price": "$30",
+     "img": "media/photos/ani-shop-linocut-600x600.avif",
+     "tag": "Limited"
+    },
+    {
+     "name": "Lake shore at dusk, wallpaper pack",
+     "price": "$8",
+     "img": "media/photos/ani-shop-ebook-600x600.avif",
+     "tag": "Digital"
+    }
+   ],
+   "perks": [
+    "Every letter and the full archive",
+    "Audio versions read by Mara",
+    "The subscribers’ table and book club"
+   ],
+   "patron": [
+    "A printed zine each season",
+    "Vote on the next book club pick"
+   ]
+  },
+  "commonground": {
+   "bioLong": [
+    "Common Ground is an independent, member-funded newsroom covering city hall, transit, housing and schools since 2019.",
+    "We run our own qwerty. server. Every reporter posts from a commonground.news address, so you always know who you are reading."
+   ],
+   "topics": [
+    "Local news",
+    "City hall",
+    "Transit",
+    "Housing",
+    "Schools"
+   ],
+   "site": "commonground.news",
+   "policy": "commonground.news/standards",
+   "lead": "a10",
+   "free": "Most stories, notes and the weekly briefing.",
+   "staff": [
+    [
+     "dami",
+     "Local politics editor"
+    ],
+    [
+     "ruth",
+     "Transit and housing"
+    ],
+    [
+     "marco",
+     "Data reporter"
+    ],
+    [
+     "priya",
+     "Schools"
+    ]
+   ],
+   "perks": [
+    "Every story and the full archive",
+    "The Sunday briefing, a day early",
+    "Ask-the-reporter threads"
+   ],
+   "patron": [
+    "Quarterly newsroom calls",
+    "Your name on the supporters page"
+   ]
+  },
+  "dami": {
+   "collections": [
+    {
+     "title": "Transit levy 2026",
+     "desc": "Everything on November’s $41 million ballot question.",
+     "ids": [
+      "a10"
+     ],
+     "img": "media/photos/ani-bus14-900x600.avif"
+    },
+    {
+     "title": "City hall, explained",
+     "desc": "Who decides what, and how to follow along.",
+     "ids": [
+      "a9",
+      "a4"
+     ],
+     "img": "media/photos/council-900x600.avif"
+    }
+   ],
+   "bioLong": [
+    "Dami Adeyemi edits local politics at Common Ground, a member-funded newsroom covering the city and county since 2019.",
+    "Common Ground runs its own qwerty. server, so every reporter posts from a commonground.news address."
+   ],
+   "topics": [
+    "Local politics",
+    "Budgets",
+    "Transit",
+    "Schools"
+   ],
+   "site": "commonground.news",
+   "policy": "commonground.news/standards",
+   "lead": "a10",
+   "free": "Most stories, notes and the weekly briefing.",
+   "staff": [
+    [
+     "dami",
+     "Local politics editor"
+    ],
+    [
+     "ruth",
+     "Transit and housing"
+    ],
+    [
+     "marco",
+     "Data reporter"
+    ],
+    [
+     "priya",
+     "Schools"
+    ]
+   ],
+   "shop": [
+    {
+     "name": "Deep woods, art print",
+     "price": "$22",
+     "img": "media/photos/ani-cg-tote-600x600.avif"
+    },
+    {
+     "name": "Hill road, postcard set",
+     "price": "$14",
+     "img": "media/photos/ani-cg-guide-600x600.avif"
+    },
+    {
+     "name": "Storm coast, art print",
+     "price": "$16",
+     "img": "media/photos/ani-cg-mug-600x600.avif",
+     "tag": "Limited"
+    },
+    {
+     "name": "Marsh at dusk, wallpaper pack",
+     "price": "$5",
+     "img": "media/photos/ani-cg-pdf-600x600.avif",
+     "tag": "Digital"
+    }
+   ],
+   "perks": [
+    "Every story and the full archive",
+    "The Sunday briefing, a day early",
+    "Ask-the-reporter threads"
+   ],
+   "patron": [
+    "Quarterly newsroom calls",
+    "Your name on the supporters page"
+   ]
+  },
+  "theo": {
+   "bioLong": [
+    "Field Notes is a working notebook on craft: the tools, habits and small mechanics that get a draft from the first line to the last.",
+    "I teach a night class in revision and keep far too many pencils."
+   ],
+   "topics": [
+    "Craft",
+    "Revision",
+    "Tools",
+    "Notebooks"
+   ],
+   "site": "fieldnotes.blog",
+   "chats": [
+    {
+     "name": "The workbench",
+     "desc": "Open to everyone. Share what you’re revising.",
+     "members": "640",
+     "icon": "ph-chats-circle",
+     "tint": "var(--sage-500)",
+     "paid": false,
+     "unread": 3
+    },
+    {
+     "name": "Draft swap",
+     "desc": "Trade pages with another subscriber each month.",
+     "members": "212",
+     "icon": "ph-swap",
+     "tint": "var(--spine-500)",
+     "paid": true,
+     "tag": "Monthly"
+    }
+   ],
+   "shop": [
+    {
+     "name": "Petunias, postcard set",
+     "price": "$14",
+     "img": "media/photos/ani-shop-cards-600x600.avif"
+    },
+    {
+     "name": "Forest in fog, art print",
+     "price": "$12",
+     "img": "media/photos/ani-shop-notebook-600x600.avif"
+    },
+    {
+     "name": "City lights, wallpaper pack",
+     "price": "$4",
+     "img": "media/photos/ani-shop-checklist-600x600.avif",
+     "tag": "Digital"
+    }
+   ],
+   "perks": [
+    "Every notebook entry and the archive",
+    "Line edits on one page a month",
+    "The draft swap"
+   ],
+   "patron": [
+    "A 30-minute craft call each quarter",
+    "Early access to new prints"
+   ]
+  },
+  "noor": {
+   "bioLong": [
+    "Marginalia collects reading notes from the edges of the page: poetry, translation and what other readers leave behind in borrowed books.",
+    "I translate from Polish and Arabic, and I write here between drafts."
+   ],
+   "topics": [
+    "Poetry",
+    "Translation",
+    "Reading notes"
+   ],
+   "site": "marginalia.page",
+   "chats": [
+    {
+     "name": "The margin",
+     "desc": "Open to everyone. Post a line you underlined.",
+     "members": "1.1K",
+     "icon": "ph-chats-circle",
+     "tint": "var(--sage-500)",
+     "paid": false,
+     "unread": 2
+    },
+    {
+     "name": "Translation table",
+     "desc": "Work through a poem together, one line a week.",
+     "members": "318",
+     "icon": "ph-translate",
+     "tint": "var(--spine-500)",
+     "paid": true,
+     "tag": "Weekly"
+    }
+   ],
+   "shop": [
+    {
+     "name": "Snowline, art print",
+     "price": "$22",
+     "img": "media/photos/ani-shop-print-600x600.avif"
+    },
+    {
+     "name": "Valley fog, postcard set",
+     "price": "$9",
+     "img": "media/photos/ani-shop-pencils-600x600.avif"
+    },
+    {
+     "name": "Mountain peaks, wallpaper pack",
+     "price": "$7",
+     "img": "media/photos/ani-shop-epub-600x600.avif",
+     "tag": "Digital"
+    }
+   ],
+   "perks": [
+    "Every post and the full archive",
+    "The complete margin lists",
+    "The translation table"
+   ],
+   "patron": [
+    "A hand-annotated postcard each season",
+    "Pick a poem for the table"
+   ]
+  },
+  "inez": {
+   "bioLong": [
+    "Small Rooms is short fiction, mostly under a thousand words, mostly written on the 14 bus.",
+    "Everything here is free. If a story stays with you, pass it on."
+   ],
+   "topics": [
+    "Short fiction",
+    "Overheard",
+    "Flash"
+   ],
+   "site": "smallrooms.ink",
+   "chats": [
+    {
+     "name": "Overheard",
+     "desc": "Post a sentence you heard this week.",
+     "members": "410",
+     "icon": "ph-ear",
+     "tint": "var(--sage-500)",
+     "paid": false,
+     "unread": 5
+    }
+   ],
+   "free": "Every story, note and the overheard thread. Small Rooms is free."
+  },
+  "ruth": {
+   "bioLong": [
+    "Ruth Abernathy covers transit and housing at Common Ground, a member-funded newsroom covering the city and county since 2019."
+   ],
+   "topics": [
+    "Transit",
+    "Housing",
+    "Zoning"
+   ],
+   "site": "commonground.news",
+   "policy": "commonground.news/standards",
+   "lead": "a10",
+   "free": "Ruth’s stories are included with a Common Ground membership."
+  },
+  "marco": {
+   "bioLong": [
+    "Marco Lune is the data reporter at Common Ground. He files public records requests and turns the results into charts you can check."
+   ],
+   "topics": [
+    "Data",
+    "Public records",
+    "Budgets"
+   ],
+   "site": "commonground.news",
+   "policy": "commonground.news/standards",
+   "free": "Marco’s stories are included with a Common Ground membership."
+  },
+  "priya": {
+   "bioLong": [
+    "Priya Nair covers schools at Common Ground. She taught middle-school science for eight years before becoming a reporter."
+   ],
+   "topics": [
+    "Schools",
+    "Education policy"
+   ],
+   "site": "commonground.news",
+   "policy": "commonground.news/standards",
+   "free": "Priya’s stories are included with a Common Ground membership."
+  },
+  "luca": {
+   "bioLong": [
+    "Long Take is a monthly video essay about editing: why a cut lands, why a shot lingers, and what the camera is not showing you.",
+    "I cut documentaries for a living and post everything first on PeerTube."
+   ],
+   "topics": [
+    "Film",
+    "Editing",
+    "Video essays"
+   ],
+   "site": "longtake.video",
+   "media": [
+    {
+     "kind": "Video",
+     "icon": "ph-play",
+     "src": "PeerTube · peertube.film",
+     "meta": "12:04",
+     "title": "One pineapple, three lenses",
+     "img": "media/photos/ani-luca1-600x450.avif",
+     "play": true
+    },
+    {
+     "kind": "Video",
+     "icon": "ph-play",
+     "src": "PeerTube · peertube.film",
+     "meta": "18:40",
+     "title": "The longest shot I ever kept",
+     "img": "media/photos/ani-luca2-600x450.avif",
+     "play": true,
+     "paid": true
+    },
+    {
+     "kind": "Photos",
+     "icon": "ph-images",
+     "src": "8 stills",
+     "meta": "8",
+     "title": "The breakwater, contact sheet",
+     "img": "media/photos/ani-luca3-600x450.avif"
+    }
+   ],
+   "perks": [
+    "Every essay a week early",
+    "Project files and rough cuts",
+    "Monthly Q&A"
+   ],
+   "patron": [
+    "Your name in the credits",
+    "Pick a film to break down"
+   ]
+  },
+  "jonah": {
+   "bioLong": [
+    "Low Tide Radio is a weekly conversation about independent media and the people making it. Hosted by Jonah Reyes from a converted closet in Oakland.",
+    "New episodes every Friday. Subscribers get them ad-free, a day early."
+   ],
+   "topics": [
+    "Podcast",
+    "Media",
+    "Interviews"
+   ],
+   "site": "lowtide.fm",
+   "episodes": [
+    {
+     "n": 112,
+     "title": "Who owns the feed?",
+     "meta": "2d ago",
+     "dur": "55:47",
+     "img": "media/photos/ani-doorway-600x600.avif"
+    },
+    {
+     "n": 111,
+     "title": "Leaving the big platforms, together",
+     "dur": "48:12",
+     "meta": "Oct 2",
+     "img": "media/photos/anitide1-600x600.avif",
+     "paid": true,
+     "preview": "4:06"
+    },
+    {
+     "n": 110,
+     "title": "The local paper that went co-op",
+     "dur": "1:02:30",
+     "meta": "Sep 25",
+     "img": "media/photos/anitide2-600x600.avif"
+    },
+    {
+     "n": 109,
+     "title": "Inside a listener-funded newsroom",
+     "dur": "51:20",
+     "meta": "Sep 18",
+     "img": "media/photos/anitide4-600x600.avif",
+     "paid": true,
+     "preview": "3:40"
+    }
+   ],
+   "chats": [
+    {
+     "name": "Listener lounge",
+     "desc": "Talk about this week’s episode.",
+     "members": "2.8K",
+     "icon": "ph-chats-circle",
+     "tint": "var(--sage-500)",
+     "paid": false,
+     "unread": 12
+    },
+    {
+     "name": "Backstage",
+     "desc": "Rough cuts, guest ideas and outtakes.",
+     "members": "940",
+     "icon": "ph-microphone",
+     "tint": "var(--spine-500)",
+     "paid": true
+    },
+    {
+     "name": "Live tapings",
+     "desc": "Join the chat while we record on Thursdays.",
+     "members": "388",
+     "icon": "ph-broadcast",
+     "tint": "var(--sys-orange)",
+     "paid": true,
+     "tag": "Thu 7pm"
+    }
+   ],
+   "shop": [
+    {
+     "name": "Fog road, art print",
+     "price": "$16",
+     "img": "media/photos/ani-shop-mug-600x600.avif"
+    },
+    {
+     "name": "Studio dog, sticker sheet",
+     "price": "$6",
+     "img": "media/photos/ani-shop-stickers-600x600.avif"
+    },
+    {
+     "name": "Sunset leap, wallpaper pack",
+     "price": "$10",
+     "img": "media/photos/ani-shop-headphones-600x600.avif",
+     "tag": "Digital"
+    },
+    {
+     "name": "Gold hall, art print",
+     "price": "$28",
+     "img": "media/photos/ani-shop-tee-600x600.avif"
+    }
+   ],
+   "perks": [
+    "Ad-free episodes, a day early",
+    "The full back catalogue",
+    "Backstage and live tapings"
+   ],
+   "patron": [
+    "Your name in the credits",
+    "A guest-question slot each month"
+   ]
+  }
+ },
+ "FREQS": [
+  {
+   "k": "alice",
+   "m": 35
+  },
+  {
+   "k": "ruth",
+   "m": 300
+  },
+  {
+   "k": "tomas",
+   "m": 1900
+  }
+ ],
+ "ALT": {
+  "n30": [
+   "Animated clip from Sintel: a wide shot of a dim tent lit by a small fire, then close-ups of a red-haired young woman holding a bowl of milky drink and an old bearded man smiling across from her. She tells him she is searching for a dragon.",
+   "Animated clip from Sintel: the screen stays black for a moment, then opens on a wide view of a vast city of low stone houses under a hazy sky, with a tall spire on the left and a huge stepped pyramid on the right."
+  ],
+  "n33": [
+   "A crate heaped with fresh green beans, long and slender, its wooden edge in the foreground.",
+   "Three small round brown seeds resting on a dry, curled leaf on a weathered wooden board."
+  ],
+  "n1": "Looking up inside a library at a curved wall of bookshelves packed with colourful spines, a metal railing along the walkway beside it and daylight coming in from above.",
+  "n7": [
+   "Looking up at the narrow, rounded corner of an ornate stone tower against a white sky.",
+   "Old brick apartment buildings packed close together, iron fire escapes zigzagging down their fronts, with sunlight on the upper floors.",
+   "A smooth white modern tower seen from below, a dark slot running up its middle, against a black sky."
+  ],
+  "n9": "A Newton’s cradle: the outer steel ball swings in, and the ball on the far side swings out in a steady rhythm.",
+  "n47": "A white lighthouse with its lamp lit, against a clear blue evening sky with the first stars out. Warm light catches one side of the tower.",
+  "n48": "A frog’s head poking up through a pond covered in bright green duckweed. Its eyes and back are speckled with the tiny leaves.",
+  "n35": "Two railway lines run straight into the distance between pine forests on a bright day. Long grass and a small house sit right beside the tracks on the left, with nothing between them and the rails.",
+  "n34": [
+   "Bar chart: parking ticket revenue by year, rising from $4.1M in 2019 to $7.8M in 2025.",
+   "Pie chart: 61% of revenue goes to the general fund, 24% to enforcement staff, 15% to street repair.",
+   "Map of the city with the densest ticketing in the two downtown wards, shaded dark red."
+  ],
+  "n36": "Black-and-white film clip: a smiling woman in a tall hat and striped jacket leans over a desk and talks with two switchboard operators wearing headsets. A clock hangs on the wall behind them.",
+  "n32": "A dense downtown skyline seen from a hill on a bright day, a tall pointed pyramid tower in the middle and rows of low houses in front.",
+  "n10": "Time-lapse of a single red flower opening among purple-edged leaves, from a tight bud to a full bloom with yellow stamens.",
+  "n6": "Two people sit on a wooden bench with a dog at their feet, seen from behind, looking across the water at a suspension bridge in the haze."
+ },
+ "CR": {
+  "hana": {
+   "name": "Hana Ito",
+   "handle": "@hana@mastodon.social",
+   "avatar": "media/avatars/memo/memo_30.avif",
+   "bio": "Writes about tools, rooms and attention. Editor at The Writing Desk.",
+   "site": "thewritingdesk.org",
+   "verified": true,
+   "latest": [
+    "The quiet tools of the trade",
+    "Index cards, a defence",
+    "A year without notifications"
+   ]
+  },
+  "ruth": {
+   "name": "Ruth Abernathy",
+   "handle": "@ruth@social.commonground.news",
+   "avatar": "media/avatars/memo/memo_25.avif",
+   "bio": "Transit and housing reporter at Common Ground.",
+   "site": "commonground.news",
+   "verified": true,
+   "latest": [
+    "What the transit levy would actually pay for",
+    "The bus lane that took nine years"
+   ]
+  },
+  "marco": {
+   "name": "Marco Lune",
+   "handle": "@marco@social.commonground.news",
+   "avatar": "media/avatars/memo/memo_11.avif",
+   "bio": "Data reporter. Spreadsheets, public records and the occasional chart.",
+   "site": "commonground.news",
+   "verified": true,
+   "latest": [
+    "Every pothole complaint, mapped"
+   ]
+  },
+  "priya": {
+   "locked": true,
+   "name": "Priya Nair",
+   "handle": "@priya@social.commonground.news",
+   "avatar": "media/avatars/memo/memo_16.avif",
+   "bio": "Schools reporter at Common Ground. Former teacher.",
+   "site": "commonground.news",
+   "verified": true,
+   "latest": [
+    "What the new school boundaries mean"
+   ]
+  }
+ },
+ "MINE": [
+  {
+   "id": "m1",
+   "w": "lina",
+   "verb": "posted a note · 1d",
+   "text": "Margins are where a book argues back. I’ve started reading with a pencil again and it changes everything. #slowmedia",
+   "replies": 6,
+   "likes": 41
+  },
+  {
+   "id": "m2",
+   "w": "lina",
+   "kind": "post",
+   "verb": "published · 3d",
+   "text": "Paper Lanterns no. 12: reading under the trees before the leaves are gone",
+   "image": "media/photos/ani-lina-banner-600x600.avif",
+   "replies": 9,
+   "likes": 88
+  },
+  {
+   "id": "m3",
+   "w": "lina",
+   "verb": "posted a note · 2d",
+   "text": "Small joy: the bookshop on Ferry Street now leaves a chair by the window for anyone who wants it.",
+   "replies": 3,
+   "likes": 27
+  }
+ ],
+ "EV_WRITER": [
+  {
+   "t": "like",
+   "w": "alice",
+   "on": "n2",
+   "rp": 1,
+   "m": 60,
+   "r": "like"
+  },
+  {
+   "t": "like",
+   "w": "noor",
+   "on": "n2",
+   "rp": 1,
+   "m": 66,
+   "r": "like"
+  },
+  {
+   "t": "like",
+   "w": "keiko",
+   "on": "n2",
+   "rp": 1,
+   "m": 74,
+   "r": "insightful",
+   "more": 4
+  },
+  {
+   "t": "update",
+   "w": "ruth",
+   "on": "n32",
+   "how": "reacted",
+   "m": 140
+  },
+  {
+   "t": "reply",
+   "w": "theo",
+   "on": "m1",
+   "m": 12,
+   "text": "Pencil people, unite. I keep a 2B tucked into every book I own, and my margins are mostly arguments with myself."
+  },
+  {
+   "t": "like",
+   "w": "noor",
+   "on": "m1",
+   "m": 18,
+   "r": "like"
+  },
+  {
+   "t": "like",
+   "w": "inez",
+   "on": "m1",
+   "m": 25,
+   "r": "like"
+  },
+  {
+   "t": "like",
+   "w": "mara",
+   "on": "m1",
+   "m": 31,
+   "r": "applause"
+  },
+  {
+   "t": "like",
+   "w": "sam",
+   "on": "m1",
+   "m": 40,
+   "r": "like"
+  },
+  {
+   "t": "like",
+   "w": "keiko",
+   "on": "m1",
+   "m": 52,
+   "r": "insightful",
+   "more": 14
+  },
+  {
+   "t": "sub",
+   "w": "jonah",
+   "m": 44
+  },
+  {
+   "t": "sub",
+   "w": "tomas",
+   "m": 70
+  },
+  {
+   "t": "sub",
+   "w": "priya",
+   "m": 95
+  },
+  {
+   "t": "quote",
+   "w": "inez",
+   "on": "m3",
+   "m": 110,
+   "text": "This is the whole argument for local bookshops, in one sentence."
+  },
+  {
+   "t": "follow",
+   "w": "sam",
+   "m": 130
+  },
+  {
+   "t": "follow",
+   "w": "keiko",
+   "m": 160
+  },
+  {
+   "t": "follow",
+   "w": "luca",
+   "m": 200,
+   "more": 2
+  },
+  {
+   "t": "repost",
+   "w": "mara",
+   "on": "m2",
+   "m": 240
+  },
+  {
+   "t": "repost",
+   "w": "dami",
+   "on": "m2",
+   "m": 300
+  },
+  {
+   "t": "post",
+   "w": "mara",
+   "a": "a1",
+   "m": 600
+  },
+  {
+   "t": "mention",
+   "w": "dami",
+   "m": 820,
+   "text": "@lina keeps the best list of branch libraries open on Sundays. Ask her, not me."
+  },
+  {
+   "t": "like",
+   "w": "jonah",
+   "on": "m2",
+   "m": 1600,
+   "r": "like"
+  },
+  {
+   "t": "like",
+   "w": "ruth",
+   "on": "m2",
+   "m": 1900,
+   "r": "agree"
+  },
+  {
+   "t": "like",
+   "w": "marco",
+   "on": "m2",
+   "m": 2400,
+   "r": "like",
+   "more": 22
+  },
+  {
+   "t": "milestone",
+   "m": 3000,
+   "text": "Paper Lanterns passed 100 subscribers.",
+   "sub": "One hundred people read you on purpose. Thank you for writing."
+  },
+  {
+   "t": "sub",
+   "w": "ruth",
+   "m": 3300
+  },
+  {
+   "t": "sub",
+   "w": "luca",
+   "m": 3900
+  },
+  {
+   "t": "update",
+   "w": "theo",
+   "on": "n2",
+   "how": "reposted",
+   "m": 4300
+  },
+  {
+   "t": "like",
+   "w": "theo",
+   "on": "m3",
+   "m": 5000,
+   "r": "like"
+  },
+  {
+   "t": "like",
+   "w": "priya",
+   "on": "m3",
+   "m": 5600,
+   "r": "like",
+   "more": 3
+  }
+ ],
+ "REQS_WRITER": [
+  {
+   "name": "Quill & Ash",
+   "handle": "@quill@mastodon.online",
+   "av": "media/avatars/dicebear/notionists/Quill-e9e4da.svg",
+   "why": "Mentioned you · not followed by you",
+   "text": "@lina would you review our new zine? Free copy attached."
+  },
+  {
+   "name": "deals4readers",
+   "handle": "@deals@newbooks.example",
+   "av": "media/avatars/dicebear/notionists/Deals-e9e4da.svg",
+   "why": "New account · 2 days old",
+   "text": "@lina 70% off audiobooks today only."
+  }
+ ],
+ "ACCT": {
+  "reader": {
+   "k": "sam",
+   "label": "Reader",
+   "desc": "Standard account. Follows people, subscribes to publications."
+  },
+  "writer": {
+   "k": "lina",
+   "label": "Writer",
+   "desc": "Free publication. Subscribers, milestones.",
+   "tab": "Subscribers",
+   "count": "112",
+   "unit": "subscribers",
+   "note": "Paper Lanterns is free. Turn on paid subscriptions any time; current readers keep what they have."
+  },
+  "creator": {
+   "k": "mara",
+   "label": "Creator",
+   "desc": "Paid publication. Paid subscribers, upgrades, cancellations, payouts, subscriber chat.",
+   "tab": "Subscribers",
+   "count": "4,210",
+   "unit": "subscribers",
+   "paidN": "612 paid"
+  },
+  "pro": {
+   "k": "dami",
+   "label": "Professional",
+   "desc": "Journalist on an organisation’s server. Corrections, newsroom activity, co-authors.",
+   "tab": "Newsroom"
+  },
+  "org": {
+   "k": "commonground",
+   "label": "Organisation",
+   "desc": "Newsroom account. Members, tips, corrections, staff stories.",
+   "tab": "Members",
+   "count": "2,512",
+   "unit": "members",
+   "paidN": "Member-funded"
+  }
+ },
+ "MINES": {
+  "reader": [
+   {
+    "id": "r1",
+    "w": "sam",
+    "text": "Finished Middlemarch at 2am. Dorothea deserved better and I will not be taking questions. #slowbookclub"
+   },
+   {
+    "id": "r2",
+    "w": "sam",
+    "kind": "comment",
+    "text": "Reading slowly is the only way I’ve ever finished anything long. Thank you for this."
+   }
+  ],
+  "creator": [
+   {
+    "id": "c1",
+    "w": "mara",
+    "kind": "post",
+    "art": "a1",
+    "text": "The case for reading slowly",
+    "image": "media/photos/ani-slow-600x600.avif"
+   },
+   {
+    "id": "c2",
+    "w": "mara",
+    "text": "Sunday’s letter is drafted. It’s about the chair by the window, again."
+   }
+  ],
+  "pro": [
+   {
+    "id": "p1",
+    "w": "dami",
+    "kind": "story",
+    "art": "a10",
+    "text": "What the transit levy would actually pay for",
+    "image": "media/photos/ani-bus14-600x600.avif"
+   },
+   {
+    "id": "p2",
+    "w": "dami",
+    "text": "Council voted 6–3 to keep the branch libraries open on Sundays. Full breakdown tomorrow."
+   }
+  ],
+  "org": [
+   {
+    "id": "o1",
+    "w": "commonground",
+    "kind": "story",
+    "art": "a10",
+    "text": "What the transit levy would actually pay for",
+    "image": "media/photos/ani-bus14-600x600.avif"
+   },
+   {
+    "id": "o2",
+    "w": "commonground",
+    "text": "The Sunday briefing is out: levy explainer, school board recap, and where to vote early."
+   }
+  ]
+ },
+ "INCOLS": [
+  {
+   "id": "c1",
+   "by": "mara",
+   "name": "Made with care",
+   "desc": "Writers and illustrators who sweat the small details.",
+   "n": 12,
+   "tag": "design",
+   "state": "pending",
+   "m": 35
+  },
+  {
+   "id": "c2",
+   "by": "theo",
+   "name": "Notebooks worth keeping",
+   "desc": "People who write about their craft as they go.",
+   "n": 8,
+   "tag": "craft",
+   "state": "accepted",
+   "m": 4320
+  },
+  {
+   "id": "c3",
+   "by": "noor",
+   "name": "Margins & footnotes",
+   "desc": "Readers who annotate in public.",
+   "n": 15,
+   "tag": "books",
+   "state": "accepted",
+   "m": 9000
+  }
+ ],
+ "ACOLS": [
+  {
+   "id": "l1",
+   "by": "lina",
+   "name": "Small presses I read",
+   "desc": "Independent publications I’d happily pay for twice.",
+   "tag": "books",
+   "lang": "en",
+   "disc": true,
+   "sens": false,
+   "items": [
+    [
+     "theo",
+     "a"
+    ],
+    [
+     "noor",
+     "a"
+    ],
+    [
+     "inez",
+     "a"
+    ],
+    [
+     "mara",
+     "a"
+    ],
+    [
+     "jonah",
+     "p"
+    ]
+   ]
+  },
+  {
+   "id": "l2",
+   "by": "lina",
+   "name": "Slow internet",
+   "desc": "People who post rarely and well.",
+   "tag": "writing",
+   "lang": "en",
+   "disc": false,
+   "sens": false,
+   "items": [
+    [
+     "sam",
+     "a"
+    ],
+    [
+     "keiko",
+     "a"
+    ],
+    [
+     "tomas",
+     "p"
+    ]
+   ]
+  },
+  {
+   "id": "c1",
+   "by": "mara",
+   "name": "Made with care",
+   "desc": "Writers and illustrators who sweat the small details.",
+   "tag": "design",
+   "lang": "en",
+   "disc": true,
+   "sens": false,
+   "items": [
+    [
+     "inez",
+     "a"
+    ],
+    [
+     "luca",
+     "a"
+    ],
+    [
+     "theo",
+     "a"
+    ],
+    [
+     "noor",
+     "a"
+    ],
+    [
+     "jonah",
+     "a"
+    ],
+    [
+     "lina",
+     "p"
+    ]
+   ]
+  },
+  {
+   "id": "c2",
+   "by": "theo",
+   "name": "Notebooks worth keeping",
+   "desc": "People who write about their craft as they go.",
+   "tag": "craft",
+   "lang": "en",
+   "disc": true,
+   "sens": false,
+   "items": [
+    [
+     "noor",
+     "a"
+    ],
+    [
+     "inez",
+     "a"
+    ],
+    [
+     "mara",
+     "a"
+    ],
+    [
+     "lina",
+     "a"
+    ]
+   ]
+  },
+  {
+   "id": "c3",
+   "by": "noor",
+   "name": "Margins & footnotes",
+   "desc": "Readers who annotate in public.",
+   "tag": "books",
+   "lang": "en",
+   "disc": true,
+   "sens": false,
+   "items": [
+    [
+     "theo",
+     "a"
+    ],
+    [
+     "mara",
+     "a"
+    ],
+    [
+     "keiko",
+     "a"
+    ],
+    [
+     "lina",
+     "a"
+    ]
+   ]
+  },
+  {
+   "id": "d1",
+   "by": "dami",
+   "name": "Following the levy",
+   "desc": "Reporters, data people and one bot tracking the transit levy.",
+   "tag": "localnews",
+   "lang": "en",
+   "disc": true,
+   "sens": false,
+   "items": [
+    [
+     "ruth",
+     "a"
+    ],
+    [
+     "marco",
+     "a"
+    ],
+    [
+     "priya",
+     "a"
+    ],
+    [
+     "levybot",
+     "a"
+    ],
+    [
+     "commonground",
+     "a"
+    ]
+   ]
+  }
+ ],
+ "EVS": {
+  "reader": [
+   {
+    "t": "like",
+    "w": "alice",
+    "on": "n2",
+    "rp": 1,
+    "m": 14,
+    "r": "like"
+   },
+   {
+    "t": "like",
+    "w": "noor",
+    "on": "n2",
+    "rp": 1,
+    "m": 19,
+    "r": "like"
+   },
+   {
+    "t": "like",
+    "w": "keiko",
+    "on": "n2",
+    "rp": 1,
+    "m": 27,
+    "r": "like",
+    "more": 4
+   },
+   {
+    "t": "update",
+    "w": "ruth",
+    "on": "n32",
+    "how": "reacted",
+    "m": 3
+   },
+   {
+    "t": "update",
+    "w": "mara",
+    "on": "n40",
+    "how": "bookmarked",
+    "m": 5
+   },
+   {
+    "t": "update",
+    "w": "theo",
+    "on": "n42",
+    "how": "reacted",
+    "m": 7
+   },
+   {
+    "t": "update",
+    "w": "theo",
+    "on": "n41",
+    "how": "reacted",
+    "m": 11
+   },
+   {
+    "t": "reply",
+    "w": "mara",
+    "on": "r2",
+    "m": 9,
+    "text": "This made my morning. Slow readers finish things; that’s the whole secret."
+   },
+   {
+    "t": "like",
+    "w": "keiko",
+    "on": "r1",
+    "m": 20,
+    "r": "like"
+   },
+   {
+    "t": "like",
+    "w": "noor",
+    "on": "r1",
+    "m": 34,
+    "r": "funny"
+   },
+   {
+    "t": "like",
+    "w": "tomas",
+    "on": "r1",
+    "m": 48,
+    "r": "like",
+    "more": 5
+   },
+   {
+    "t": "post",
+    "w": "theo",
+    "a": "a3",
+    "m": 70
+   },
+   {
+    "t": "follow",
+    "w": "keiko",
+    "m": 100
+   },
+   {
+    "t": "follow",
+    "w": "tomas",
+    "m": 115
+   },
+   {
+    "t": "mention",
+    "w": "keiko",
+    "m": 300,
+    "text": "@sam you’re the only person I know who’d finish Middlemarch in a week. Book club pick?"
+   },
+   {
+    "t": "repost",
+    "w": "tomas",
+    "on": "r1",
+    "m": 420
+   },
+   {
+    "t": "post",
+    "w": "mara",
+    "a": "a1",
+    "m": 900
+   },
+   {
+    "t": "renew",
+    "m": 1500,
+    "title": "Your Field Notes subscription renews Oct 21",
+    "text": "$5 a month to Theo Lindqvist. Cancel any time; you keep what you’ve read.",
+    "btn": "Manage subscription",
+    "msg": "Subscription settings for Field Notes",
+    "href": "/writer/theo/"
+   },
+   {
+    "t": "poll",
+    "m": 2600,
+    "title": "A poll you voted in has ended",
+    "text": "Inez asked “Next readathon: short stories or one long novel?” Short stories won, 62%.",
+    "href": "/writer/inez/"
+   },
+   {
+    "t": "quote",
+    "w": "inez",
+    "on": "r1",
+    "m": 3200,
+    "text": "Dorothea absolutely deserved better."
+   }
+  ],
+  "creator": [
+   {
+    "t": "like",
+    "w": "alice",
+    "on": "n6",
+    "rp": 1,
+    "m": 35,
+    "r": "like"
+   },
+   {
+    "t": "like",
+    "w": "noor",
+    "on": "n6",
+    "rp": 1,
+    "m": 47,
+    "r": "applause"
+   },
+   {
+    "t": "like",
+    "w": "keiko",
+    "on": "n6",
+    "rp": 1,
+    "m": 52,
+    "r": "like",
+    "more": 4
+   },
+   {
+    "t": "update",
+    "w": "ruth",
+    "on": "n32",
+    "how": "reacted",
+    "m": 95
+   },
+   {
+    "t": "paid",
+    "w": "theo",
+    "m": 8
+   },
+   {
+    "t": "paid",
+    "w": "noor",
+    "m": 22
+   },
+   {
+    "t": "paid",
+    "w": "sam",
+    "m": 41,
+    "more": 4
+   },
+   {
+    "t": "reply",
+    "w": "inez",
+    "on": "c1",
+    "m": 15,
+    "text": "The paragraph about rereading the same page three times. That’s me every night."
+   },
+   {
+    "t": "chat",
+    "w": "jonah",
+    "m": 30,
+    "text": "Subscribers’ table question: what are you all reading this weekend?"
+   },
+   {
+    "t": "upgrade",
+    "w": "keiko",
+    "m": 64
+   },
+   {
+    "t": "upgrade",
+    "w": "tomas",
+    "m": 90
+   },
+   {
+    "t": "like",
+    "w": "priya",
+    "on": "c1",
+    "m": 55,
+    "r": "like"
+   },
+   {
+    "t": "like",
+    "w": "luca",
+    "on": "c1",
+    "m": 70,
+    "r": "insightful"
+   },
+   {
+    "t": "like",
+    "w": "ruth",
+    "on": "c1",
+    "m": 80,
+    "r": "like",
+    "more": 48
+   },
+   {
+    "t": "sub",
+    "w": "luca",
+    "m": 150
+   },
+   {
+    "t": "sub",
+    "w": "priya",
+    "m": 180,
+    "more": 11
+   },
+   {
+    "t": "payout",
+    "m": 700,
+    "title": "$1,184.20 is on its way",
+    "text": "October’s payout for The Slow Hour arrives in your bank by Oct 21.",
+    "btn": "View payouts",
+    "msg": "Payouts and receipts"
+   },
+   {
+    "t": "mention",
+    "w": "dami",
+    "m": 900,
+    "text": "@maraokafor’s letter on Sunday rest is the best argument for closing the laptop I’ve read."
+   },
+   {
+    "t": "cancel",
+    "w": "ruth",
+    "m": 1700,
+    "sub": "Access continues until Nov 1."
+   },
+   {
+    "t": "quote",
+    "w": "noor",
+    "on": "c2",
+    "m": 2100,
+    "text": "The chair by the window has become a character and I’m here for it."
+   },
+   {
+    "t": "milestone",
+    "m": 3100,
+    "text": "The Slow Hour passed 4,000 subscribers.",
+    "sub": "Four thousand people chose this in their inbox. That’s a room worth writing for."
+   },
+   {
+    "t": "follow",
+    "w": "keiko",
+    "m": 3500
+   },
+   {
+    "t": "follow",
+    "w": "sam",
+    "m": 3700,
+    "more": 18
+   }
+  ],
+  "pro": [
+   {
+    "t": "like",
+    "w": "alice",
+    "on": "n34",
+    "rp": 1,
+    "m": 40,
+    "r": "like"
+   },
+   {
+    "t": "like",
+    "w": "noor",
+    "on": "n34",
+    "rp": 1,
+    "m": 50,
+    "r": "like"
+   },
+   {
+    "t": "like",
+    "w": "keiko",
+    "on": "n34",
+    "rp": 1,
+    "m": 62,
+    "r": "insightful",
+    "more": 4
+   },
+   {
+    "t": "update",
+    "w": "ruth",
+    "on": "n32",
+    "how": "reacted",
+    "m": 100,
+    "nr": 1
+   },
+   {
+    "t": "correction",
+    "w": "sam",
+    "on": "p1",
+    "m": 6,
+    "nr": 1,
+    "text": "Small one: early voting opens Oct 21, not Oct 22. The county page was updated this morning."
+   },
+   {
+    "t": "repost",
+    "w": "commonground",
+    "on": "p1",
+    "m": 18,
+    "nr": 1
+   },
+   {
+    "t": "reply",
+    "w": "keiko",
+    "on": "p1",
+    "m": 26,
+    "text": "Finally someone explained the bus line part. Sharing with my building."
+   },
+   {
+    "t": "like",
+    "w": "tomas",
+    "on": "p1",
+    "m": 30,
+    "r": "agree"
+   },
+   {
+    "t": "like",
+    "w": "noor",
+    "on": "p1",
+    "m": 44,
+    "r": "like"
+   },
+   {
+    "t": "like",
+    "w": "mara",
+    "on": "p1",
+    "m": 58,
+    "r": "insightful",
+    "more": 131
+   },
+   {
+    "t": "coauthor",
+    "w": "ruth",
+    "on": "p1",
+    "m": 110,
+    "nr": 1,
+    "title": "credited you as co-author",
+    "text": "Your byline now appears on the levy story and in both your profiles."
+   },
+   {
+    "t": "mention",
+    "w": "marco",
+    "m": 200,
+    "nr": 1,
+    "text": "@dami the precinct map is live in the story. Can you check the east side labels?"
+   },
+   {
+    "t": "collection",
+    "w": "commonground",
+    "on": "p1",
+    "m": 400,
+    "nr": 1,
+    "title": "added your story to a collection",
+    "text": "“Transit levy 2026” · 6 stories"
+   },
+   {
+    "t": "follow",
+    "w": "sam",
+    "m": 600
+   },
+   {
+    "t": "follow",
+    "w": "luca",
+    "m": 640,
+    "more": 26
+   },
+   {
+    "t": "quote",
+    "w": "jonah",
+    "on": "p2",
+    "m": 1500,
+    "text": "Libraries open on Sundays is the kind of local news that actually changes a week."
+   },
+   {
+    "t": "repost",
+    "w": "theo",
+    "on": "p2",
+    "m": 1800
+   },
+   {
+    "t": "repost",
+    "w": "inez",
+    "on": "p2",
+    "m": 2000,
+    "more": 9
+   },
+   {
+    "t": "mention",
+    "w": "keiko",
+    "m": 3200,
+    "text": "@dami any chance you’ll cover the school board budget next?"
+   }
+  ],
+  "org": [
+   {
+    "t": "like",
+    "w": "alice",
+    "on": "n5",
+    "rp": 1,
+    "m": 45,
+    "r": "like"
+   },
+   {
+    "t": "like",
+    "w": "noor",
+    "on": "n5",
+    "rp": 1,
+    "m": 55,
+    "r": "like"
+   },
+   {
+    "t": "like",
+    "w": "keiko",
+    "on": "n5",
+    "rp": 1,
+    "m": 70,
+    "r": "agree",
+    "more": 4
+   },
+   {
+    "t": "update",
+    "w": "ruth",
+    "on": "n32",
+    "how": "reacted",
+    "m": 130
+   },
+   {
+    "t": "member",
+    "w": "keiko",
+    "m": 10
+   },
+   {
+    "t": "member",
+    "w": "tomas",
+    "m": 25
+   },
+   {
+    "t": "member",
+    "w": "sam",
+    "m": 50,
+    "more": 37
+   },
+   {
+    "t": "tip",
+    "w": "luca",
+    "m": 20,
+    "text": "There’s a city contract for the new bus shelters that never went to council. Happy to share documents."
+   },
+   {
+    "t": "correction",
+    "w": "sam",
+    "on": "o1",
+    "m": 35,
+    "text": "Early voting opens Oct 21, not Oct 22."
+   },
+   {
+    "t": "post",
+    "w": "dami",
+    "a": "a9",
+    "m": 120
+   },
+   {
+    "t": "repost",
+    "w": "mara",
+    "on": "o1",
+    "m": 140
+   },
+   {
+    "t": "repost",
+    "w": "jonah",
+    "on": "o1",
+    "m": 160,
+    "more": 64
+   },
+   {
+    "t": "like",
+    "w": "noor",
+    "on": "o2",
+    "m": 300,
+    "r": "like"
+   },
+   {
+    "t": "like",
+    "w": "inez",
+    "on": "o2",
+    "m": 330,
+    "r": "like",
+    "more": 210
+   },
+   {
+    "t": "mention",
+    "w": "theo",
+    "m": 500,
+    "text": "Every town deserves something like @commonground. Member-funded, no ads, and they publish their corrections."
+   },
+   {
+    "t": "cancel",
+    "w": "ruth",
+    "m": 1600,
+    "sub": "One member left this week. Their access continues until Nov 1."
+   },
+   {
+    "t": "milestone",
+    "m": 2900,
+    "text": "Common Ground reached 2,500 members.",
+    "sub": "Every one of them pays for local news to stay free for everyone else."
+   },
+   {
+    "t": "follow",
+    "w": "keiko",
+    "m": 3400
+   },
+   {
+    "t": "follow",
+    "w": "luca",
+    "m": 3500,
+    "more": 142
+   }
+  ]
+ },
+ "REQSET": {
+  "reader": [
+   {
+    "name": "free-ebooks-now",
+    "handle": "@ebooks@spam.example",
+    "av": "media/avatars/dicebear/notionists/Ebook-e9e4da.svg",
+    "why": "New account · 1 day old",
+    "text": "@sam claim 500 free ebooks here"
+   }
+  ],
+  "creator": [
+   {
+    "name": "Quill & Ash",
+    "handle": "@quill@mastodon.online",
+    "av": "media/avatars/dicebear/notionists/Quill-e9e4da.svg",
+    "why": "Mentioned you · not followed by you",
+    "text": "@maraokafor would you consider a guest essay swap?"
+   }
+  ],
+  "pro": [
+   {
+    "name": "tipster",
+    "handle": "@tips@new.example",
+    "av": "media/avatars/dicebear/notionists/Tip-e9e4da.svg",
+    "why": "New account · 3 hours old",
+    "text": "@dami I have something on the levy. DM me."
+   }
+  ],
+  "org": []
+ },
+ "STATS": {
+  "writer": {
+   "paid": 0,
+   "arr": 0,
+   "all": 112,
+   "views": 3480,
+   "start": 84,
+   "free": true
+  },
+  "creator": {
+   "paid": 612,
+   "arr": 36720,
+   "all": 4210,
+   "views": 58940,
+   "start": 3890
+  },
+  "pro": {
+   "paid": 184,
+   "arr": 11040,
+   "all": 2960,
+   "views": 41200,
+   "start": 2790
+  },
+  "org": {
+   "paid": 2512,
+   "arr": 150720,
+   "all": 18940,
+   "views": 412300,
+   "start": 17620,
+   "members": true
+  }
+ },
+ "EDITS": {
+  "n32": [
+   {
+    "at": "5h",
+    "text": "Rode the 14 end to end at rush hour so you don’t have to. 52 minutes for 9 miles, from the top of the hill to downtown. Full levy story tomorrow. #transit #localnews"
+   },
+   {
+    "at": "6h",
+    "text": "Rode the 14 end to end at rush hour so you don’t have to. 58 minutes for 9 miles, from the top of the hill to downtown. Full levy story tomorrow. #transit"
+   },
+   {
+    "at": "6h",
+    "text": "Rode the 14 end to end at rush hour so you don’t have to. 58 minutes for 11 miles. Story tomorrow. #transit",
+    "original": true
+   }
+  ],
+  "n40": [
+   {
+    "at": "40m",
+    "text": "For subscribers: the draft swap opens Friday. Send me up to 1,500 words by Sunday night and you’ll get line notes back within the week. #craft"
+   },
+   {
+    "at": "1h",
+    "text": "For subscribers: the draft swap opens Friday. Send me up to 2,000 words by Sunday and you’ll get line notes back within the week. #craft"
+   },
+   {
+    "at": "2h",
+    "text": "For subscribers: the draft swap opens Friday. Send me up to 2,000 words by Sunday.",
+    "original": true
+   }
+  ],
+  "n41": [
+   {
+    "at": "5h",
+    "text": "Opening this one up to everyone: my revision checklist is now free on the site. If it helps you finish something, that’s payment enough. #writing"
+   },
+   {
+    "at": "2d",
+    "aud": "paid",
+    "text": "Subscribers only: my revision checklist, the one I run before every Field Notes issue. Download link below.",
+    "original": true
+   }
+  ],
+  "n42": [
+   {
+    "at": "6h",
+    "aud": "paid",
+    "text": "Paid-only: next month’s workshop prompt and the three essays I’m pulling it from."
+   },
+   {
+    "at": "7h",
+    "aud": "paid",
+    "text": "Paid-only: next month’s workshop prompt.",
+    "original": true
+   }
+  ],
+  "n2": [
+   {
+    "at": "9h",
+    "text": "Small rule I keep coming back to: if a sentence needs a semicolon to survive, it probably wants to be two sentences. #writing #craft"
+   },
+   {
+    "at": "10h",
+    "text": "Small rule I keep coming back to: if a sentence needs a semicolon, it probably wants to be two sentences. #writing",
+    "original": true
+   }
+  ]
+ },
+ "MOD": {
+  "words": [
+   "spoilers"
+  ],
+  "warn": [
+   "election"
+  ],
+  "blocked": [],
+  "servers": []
+ },
+ "SUG": {
+  "home-subs": [
+   [
+    "luca",
+    "simint",
+    "jonah",
+    "Writing"
+   ],
+   [
+    "commonground",
+    "popular",
+    "18.2k followers · 4.1k subscribers"
+   ],
+   [
+    "inez",
+    "similar",
+    "mara",
+    "Also writes short personal essays"
+   ],
+   [
+    "dami",
+    "interest",
+    "Local news"
+   ],
+   [
+    "ruth",
+    "simint",
+    "jonah",
+    "Local news"
+   ],
+   [
+    "priya",
+    "similar",
+    "theo",
+    "Also writes about working habits"
+   ],
+   [
+    "marco",
+    "interest",
+    "Transit"
+   ]
+  ],
+  "home-foryou": [
+   [
+    "luca",
+    "popular",
+    "24.5k followers · 3.2k subscribers"
+   ],
+   [
+    "tomas",
+    "them",
+    "Quoted your note"
+   ],
+   [
+    "poems",
+    "interest",
+    "Poetry"
+   ],
+   [
+    "commonground",
+    "popular",
+    "18.2k followers · 4.1k subscribers"
+   ],
+   [
+    "ruth",
+    "them",
+    "Replied to your note"
+   ],
+   [
+    "levybot",
+    "interest",
+    "Local news"
+   ],
+   [
+    "dami",
+    "you",
+    "You saved two of her stories"
+   ]
+  ],
+  "read-subs": [
+   [
+    "dami",
+    "simint",
+    "noor",
+    "Local news"
+   ],
+   [
+    "commonground",
+    "popular",
+    "18.2k followers · 4.1k subscribers"
+   ],
+   [
+    "inez",
+    "similar",
+    "mara",
+    "Also writes long personal essays"
+   ],
+   [
+    "luca",
+    "popular",
+    "24.5k followers · 3.2k subscribers"
+   ],
+   [
+    "ruth",
+    "interest",
+    "Local news"
+   ]
+  ],
+  "read-foryou": [
+   [
+    "inez",
+    "interest",
+    "Fiction"
+   ],
+   [
+    "luca",
+    "popular",
+    "24.5k followers · 3.2k subscribers"
+   ],
+   [
+    "marco",
+    "interest",
+    "Local news"
+   ],
+   [
+    "ruth",
+    "them",
+    "Replied to your note"
+   ],
+   [
+    "dami",
+    "you",
+    "You saved two of her stories"
+   ],
+   [
+    "commonground",
+    "popular",
+    "18.2k followers · 4.1k subscribers"
+   ],
+   [
+    "tomas",
+    "them",
+    "Quoted your note"
+   ],
+   [
+    "poems",
+    "interest",
+    "Poetry"
+   ],
+   [
+    "priya",
+    "them",
+    "Mentioned you"
+   ]
+  ],
+  "explore": [
+   [
+    "commonground",
+    "popular",
+    "18.2k followers · 4.1k subscribers"
+   ],
+   [
+    "luca",
+    "popular",
+    "24.5k followers · 3.2k subscribers"
+   ],
+   [
+    "ruth",
+    "them",
+    "Replied to your note"
+   ],
+   [
+    "dami",
+    "you",
+    "You saved two of her stories"
+   ],
+   [
+    "poems",
+    "interest",
+    "Poetry"
+   ],
+   [
+    "levybot",
+    "interest",
+    "Local news"
+   ],
+   [
+    "priya",
+    "them",
+    "Mentioned you"
+   ]
+  ]
+ },
+ "SUGR": {
+  "similar": [
+   "ph-users",
+   "Because you subscribe to "
+  ],
+  "simint": [
+   "ph-sparkle",
+   "Like "
+  ],
+  "new": [
+   "ph-clock",
+   "New this week"
+  ],
+  "listened": [
+   "ph-headphones",
+   "Because you listened to "
+  ],
+  "popular": [
+   "ph-trend-up",
+   "Popular"
+  ],
+  "them": [
+   "ph-arrow-bend-up-left",
+   "Interacted with you"
+  ],
+  "you": [
+   "ph-arrow-bend-up-right",
+   "You interacted with them"
+  ],
+  "interest": [
+   "ph-sparkle",
+   "Based on your interest in "
+  ]
+ },
+ "SHOWS": {
+  "lowtide": {
+   "name": "Low Tide Radio",
+   "w": "jonah",
+   "art": "media/photos/ani-tide-600x600.avif",
+   "tone": "#243248"
+  },
+  "slowhour": {
+   "name": "The Slow Hour, read aloud",
+   "w": "mara",
+   "art": "media/photos/ani-slow-600x600.avif",
+   "tone": "#4F1818"
+  },
+  "marg": {
+   "name": "Marginalia Audio",
+   "w": "noor",
+   "art": "media/photos/ani-shop2-600x600.avif",
+   "tone": "#354A3A"
+  },
+  "cgw": {
+   "name": "Common Ground Weekly",
+   "w": "commonground",
+   "art": "media/photos/ani-cast-cg-600x600.avif",
+   "tone": "#4A3418"
+  },
+  "fieldnotes": {
+   "name": "Field Notes, aloud",
+   "w": "theo",
+   "art": "media/photos/ani-cast-fn-600x600.avif",
+   "tone": "#2E2E36"
+  },
+  "smallrooms": {
+   "name": "Small Rooms",
+   "w": "inez",
+   "art": "media/photos/anitide3-600x600.avif",
+   "tone": "#3A2B44"
+  },
+  "longtake": {
+   "name": "Long Take",
+   "w": "luca",
+   "art": "media/photos/ani-studio-600x600.avif",
+   "tone": "#1F3A3A"
+  }
+ },
+ "FOLLOWED": [
+  "lowtide",
+  "slowhour",
+  "marg",
+  "cgw"
+ ],
+ "EP": {
+  "e1": {
+   "show": "lowtide",
+   "title": "Who owns the feed?",
+   "date": "Fri 24 Oct",
+   "dur": 48,
+   "desc": "Jonah talks to three newsletter writers about what changes when readers can follow you anywhere.",
+   "hl": 3,
+   "chapters": [
+    [
+     "Cold open",
+     0
+    ],
+    [
+     "Platforms and protocols",
+     4
+    ],
+    [
+     "Paying the people who write",
+     19
+    ],
+    [
+     "Listener questions",
+     38
+    ]
+   ],
+   "lines": [
+    [
+     "0:00",
+     "♪ Theme music: “Vibe Ace” by Kevin MacLeod ♪"
+    ],
+    [
+     "0:40",
+     "Every few years a platform changes the rules and a whole generation of writers starts over."
+    ],
+    [
+     "6:12",
+     "A protocol is a promise that your readers are yours, not a setting someone can switch off."
+    ],
+    [
+     "19:40",
+     "If writers can leave and take their readers with them, the platform has to earn them every week."
+    ],
+    [
+     "27:05",
+     "Most people will pay for something they love if you make it easy and ask plainly."
+    ],
+    [
+     "41:30",
+     "My advice is to own your list first and worry about the app second."
+    ]
+   ]
+  },
+  "e2": {
+   "show": "slowhour",
+   "title": "The case for reading slowly",
+   "date": "Sun 26 Oct",
+   "dur": 22,
+   "desc": "Mara reads this week’s essay aloud, then answers your notes about attention and long books. Opens with a LibriVox reading from Jane Austen’s Northanger Abbey, chapter 12.",
+   "hl": 1,
+   "chapters": [
+    [
+     "The essay",
+     0
+    ],
+    [
+     "Your notes",
+     14
+    ]
+   ],
+   "lines": [
+    [
+     "0:00",
+     "“Mrs. Allen,” said Catherine the next morning, “will there be any harm in my calling on Miss Tilney today? I shall not be easy till I have explained everything.” “Go, by all means, my dear; only put on a white gown; Miss Tilney always wears white.”"
+    ],
+    [
+     "1:10",
+     "A sentence you rush is a sentence someone spent an afternoon on."
+    ],
+    [
+     "5:48",
+     "I started reading one chapter a day, on paper, with my phone in another room."
+    ],
+    [
+     "11:20",
+     "Slowness isn’t a productivity hack. It’s how the book gets in."
+    ],
+    [
+     "15:02",
+     "Several of you asked how to track your progress without turning reading into homework."
+    ]
+   ]
+  },
+  "e3": {
+   "show": "marg",
+   "title": "Szymborska, three ways",
+   "date": "Wed 22 Oct",
+   "dur": 31,
+   "desc": "Noor compares three English translations of one poem and asks what each translator chose to keep.",
+   "hl": 0,
+   "chapters": [
+    [
+     "The poem",
+     0
+    ],
+    [
+     "Three translators",
+     6
+    ],
+    [
+     "What gets lost",
+     21
+    ]
+   ],
+   "lines": [
+    [
+     "2:30",
+     "Three translators, one poem, and not one of them is wrong."
+    ],
+    [
+     "9:15",
+     "Every translation is an argument about what the poem was really for."
+    ],
+    [
+     "22:40",
+     "What gets lost is usually the joke. Szymborska is funnier than her translators let her be."
+    ]
+   ]
+  },
+  "e4": {
+   "show": "lowtide",
+   "title": "Paying writers directly",
+   "date": "Fri 17 Oct",
+   "dur": 52,
+   "desc": "How tips, memberships and paid notes actually add up for independent writers.",
+   "hl": 1,
+   "chapters": [
+    [
+     "The numbers",
+     0
+    ],
+    [
+     "Memberships",
+     15
+    ],
+    [
+     "Paid notes",
+     33
+    ]
+   ],
+   "lines": [
+    [
+     "0:00",
+     "♪ Theme music: “Vibe Ace” by Kevin MacLeod ♪"
+    ],
+    [
+     "3:20",
+     "Two hundred readers paying five dollars a month is a real job in a lot of places."
+    ],
+    [
+     "16:45",
+     "A membership works when people feel they’re keeping something alive, not buying a product."
+    ],
+    [
+     "34:10",
+     "Paid notes surprised me. Short, frequent, and people renew because they’d miss them."
+    ]
+   ]
+  },
+  "e5": {
+   "show": "cgw",
+   "title": "The transit levy, line by line",
+   "date": "Thu 23 Oct",
+   "dur": 34,
+   "desc": "Ruth and Marco walk through the levy proposal and what it means for your commute.",
+   "hl": 1,
+   "chapters": [
+    [
+     "What’s proposed",
+     0
+    ],
+    [
+     "Who pays",
+     11
+    ],
+    [
+     "What happens next",
+     26
+    ]
+   ],
+   "lines": [
+    [
+     "1:50",
+     "The levy is small per person, which is exactly why it’s easy to overlook."
+    ],
+    [
+     "12:30",
+     "Who pays depends on where you live, and the map tells most of the story."
+    ],
+    [
+     "27:15",
+     "The council votes in December. Public comment closes two weeks before."
+    ]
+   ]
+  },
+  "e6": {
+   "show": "fieldnotes",
+   "title": "A desk is an argument",
+   "date": "Tue 21 Oct",
+   "dur": 12,
+   "desc": "Theo reads his essay on workspaces, habits and setting goals you can actually keep. Opens with a LibriVox reading from Marion Bryce’s The Ashiel Mystery, chapter 16.",
+   "hl": 1,
+   "chapters": [
+    [
+     "The essay",
+     0
+    ],
+    [
+     "Afterword",
+     9
+    ]
+   ],
+   "lines": [
+    [
+     "0:00",
+     "With her white paint and her scarlet smokestack, the Inverashiel—one of the two small steamers that during the summer months plied up and down the loch, and incidentally carried on communication between Inverashiel and Crianan…"
+    ],
+    [
+     "0:55",
+     "Every desk is an argument about what you think work is."
+    ],
+    [
+     "4:30",
+     "I stopped setting big goals and started setting small ones I could finish by lunch."
+    ],
+    [
+     "9:20",
+     "Motivation follows the work. It rarely shows up first."
+    ]
+   ]
+  },
+  "e7": {
+   "show": "smallrooms",
+   "title": "We’re not lost, we’re early",
+   "date": "Mon 20 Oct",
+   "dur": 9,
+   "desc": "Inez on starting over in a new city, and the small rooms that made it feel like home.",
+   "hl": 0,
+   "chapters": [
+    [
+     "Arrival",
+     0
+    ],
+    [
+     "Small rooms",
+     5
+    ]
+   ],
+   "lines": [
+    [
+     "0:30",
+     "We’re not lost. We’re just early to a place that doesn’t know us yet."
+    ],
+    [
+     "5:10",
+     "The first room that felt like mine was a library reading room with bad radiators."
+    ]
+   ]
+  },
+  "e9": {
+   "show": "longtake",
+   "title": "Starting a video newsletter? What I wish I’d known",
+   "date": "Wed 29 Oct",
+   "dur": 13,
+   "desc": "Luca on lighting a small room, recording on a phone, and why he stopped chasing views and started writing to the people already watching. The video version uses a scene from Sintel (Blender Foundation, CC BY 3.0) as his lighting example.",
+   "hl": 1,
+   "chapters": [
+    [
+     "Why video",
+     0
+    ],
+    [
+     "A small room, lit well",
+     3
+    ],
+    [
+     "Views versus readers",
+     8
+    ]
+   ],
+   "lines": [
+    [
+     "0:20",
+     "I went from a million views a month to almost nothing, just because I skipped one week."
+    ],
+    [
+     "3:40",
+     "One window and a lamp will beat any ring light you can buy."
+    ],
+    [
+     "8:15",
+     "Views come and go. The people who subscribe are the ones you’re actually making it for."
+    ],
+    [
+     "11:30",
+     "Post less often, but post where your readers can always find you."
+    ]
+   ]
+  },
+  "e10": {
+   "show": "marg",
+   "title": "Reading Celan after dark",
+   "date": "Thu 7 Aug",
+   "dur": 38,
+   "desc": "A subscriber episode: Noor reads three Celan poems twice, once in German and once in English, and talks through what changes.",
+   "hl": 0,
+   "chapters": [
+    [
+     "First reading",
+     0
+    ],
+    [
+     "Second reading",
+     14
+    ],
+    [
+     "What changes",
+     27
+    ]
+   ],
+   "lines": [
+    [
+     "1:30",
+     "Read it once for the sound. Read it again for what the sound is hiding."
+    ],
+    [
+     "15:10",
+     "In English the line slows down, and I’m not sure Celan would mind."
+    ],
+    [
+     "28:40",
+     "A translation you can hear is already a different poem."
+    ]
+   ]
+  },
+  "e11": {
+   "show": "slowhour",
+   "title": "At the desk: subscriber questions",
+   "date": "Sat 1 Nov",
+   "dur": 18,
+   "desc": "A paid episode. Mara describes her reading desk and answers questions from subscribers about notebooks, margins and slow mornings.",
+   "hl": 0,
+   "chapters": [
+    [
+     "The desk",
+     0
+    ],
+    [
+     "Your questions",
+     6
+    ]
+   ],
+   "lines": [
+    [
+     "0:45",
+     "This is the desk. It is smaller than people expect."
+    ],
+    [
+     "6:20",
+     "The first question is always about notebooks, so let’s start there."
+    ]
+   ]
+  },
+  "e8": {
+   "show": "slowhour",
+   "title": "Letters from a small press",
+   "date": "Sun 12 Oct",
+   "dur": 26,
+   "desc": "Mara visits a two-person press and reads from their spring list. Opens with a LibriVox reading from Thomas Bulfinch’s The Age of Chivalry, chapter 9, “The Adventure of the Cart.”",
+   "hl": 1,
+   "chapters": [
+    [
+     "The press",
+     0
+    ],
+    [
+     "Readings",
+     12
+    ]
+   ],
+   "lines": [
+    [
+     "0:00",
+     "The Adventure of the Cart. It befell in the month of May, Queen Guenever called to her knights of the Table Round, and gave them warning that early upon the morrow she would ride a-maying into the woods and fields beside Westminster…"
+    ],
+    [
+     "2:05",
+     "A small press is two people, one printer and a stubborn idea of what deserves to exist."
+    ],
+    [
+     "13:40",
+     "We print what we’d want to find on a shelf by accident."
+    ]
+   ]
+  }
+ },
+ "HIST": [
+  [
+   "e9",
+   "Today"
+  ],
+  [
+   "e2",
+   "Today"
+  ],
+  [
+   "e5",
+   "Yesterday"
+  ],
+  [
+   "e4",
+   "Earlier this week"
+  ],
+  [
+   "e10",
+   "Earlier this week"
+  ],
+  [
+   "e3",
+   "Earlier"
+  ],
+  [
+   "e8",
+   "Earlier"
+  ]
+ ],
+ "FEEDS": {
+  "new": [
+   "e2",
+   "e9",
+   "e1",
+   "e3"
+  ],
+  "popular": [
+   "e1",
+   "e5",
+   "e3",
+   "e4"
+  ],
+  "foryou": [
+   "e9",
+   "e5",
+   "e6",
+   "e7"
+  ]
+ },
+ "VID": {
+  "e9": {
+   "src": "media/video/sintel-dialogue-52s.mp4",
+   "poster": "media/photos/sintel-dialogue-1280x720.avif"
+  }
+ },
+ "RULES": [
+  "No harassment, threats or targeted abuse",
+  "No hate speech or slurs",
+  "Put sexual or graphic media behind a content warning",
+  "No spam, scams or unsolicited ads",
+  "Don’t share other people’s private information",
+  "Credit sources; no plagiarism"
+ ],
+ "LANGS": [
+  [
+   "es",
+   "Español"
+  ],
+  [
+   "fr",
+   "Français"
+  ],
+  [
+   "de",
+   "Deutsch"
+  ],
+  [
+   "pt",
+   "Português"
+  ],
+  [
+   "ja",
+   "日本語"
+  ]
+ ],
+ "MUTE_D": [
+  [
+   "Indefinitely",
+   0
+  ],
+  [
+   "5 minutes",
+   300000
+  ],
+  [
+   "30 minutes",
+   1800000
+  ],
+  [
+   "1 hour",
+   3600000
+  ],
+  [
+   "6 hours",
+   21600000
+  ],
+  [
+   "1 day",
+   86400000
+  ],
+  [
+   "3 days",
+   259200000
+  ],
+  [
+   "7 days",
+   604800000
+  ]
+ ],
+ "followed": {
+  "sam": true,
+  "keiko": true
+ },
+ "PAIDEP": {
+  "e4": "sub",
+  "e8": "sub",
+  "e11": "sub",
+  "e10": "kept"
+ },
+ "KEPTFROM": {
+  "e10": "your Marginalia Audio subscription, March to August 2026"
+ },
+ "EPST": {
+  "e1": [
+   412,
+   58,
+   31
+  ],
+  "e2": [
+   286,
+   41,
+   12
+  ],
+  "e3": [
+   133,
+   19,
+   6
+  ],
+  "e4": [
+   520,
+   74,
+   40
+  ],
+  "e5": [
+   198,
+   63,
+   27
+  ],
+  "e6": [
+   91,
+   8,
+   3
+  ],
+  "e7": [
+   64,
+   5,
+   2
+  ],
+  "e8": [
+   77,
+   9,
+   4
+  ],
+  "e9": [
+   604,
+   112,
+   16
+  ]
+ },
+ "EPR": {
+  "e9": [
+   {
+    "id": "q1",
+    "w": "noor",
+    "time": "2d",
+    "edited": true,
+    "text": "Six months in and I keep telling myself I’ll turn on paid once I have 200 readers. This was the push I needed. Thank you, Luca.",
+    "likes": 8,
+    "replies": 1
+   },
+   {
+    "id": "q2",
+    "w": "luca",
+    "to": "q1",
+    "time": "2d",
+    "text": "There’s no magic number. Fifty people who’d miss you is already a room full of readers. Turn it on when it feels right.",
+    "likes": 4,
+    "replies": 0
+   },
+   {
+    "id": "q3",
+    "w": "sam",
+    "time": "1d",
+    "text": "One window and a lamp beating a ring light is so true. My whole setup cost less than lunch.",
+    "likes": 12,
+    "replies": 0
+   },
+   {
+    "id": "q4",
+    "w": "keiko",
+    "time": "20h",
+    "text": "Would love a follow-up on captions. Do you write them yourself or edit the automatic ones?",
+    "likes": 3,
+    "replies": 0
+   }
+  ],
+  "_": [
+   {
+    "id": "g1",
+    "w": "theo",
+    "time": "1d",
+    "text": "Saved this for my commute. The second chapter alone was worth it.",
+    "likes": 6,
+    "replies": 0
+   },
+   {
+    "id": "g2",
+    "w": "inez",
+    "time": "14h",
+    "text": "Came for the topic, stayed for the tangents.",
+    "likes": 2,
+    "replies": 0
+   }
+  ]
+ },
+ "EPRP": {
+  "_": [
+   "mara",
+   "theo",
+   "sam",
+   "dami"
+  ]
+ },
+ "R": {
+  "like": {
+   "label": "Like",
+   "icon": "ph-heart",
+   "color": "#FF3B30"
+  },
+  "agree": {
+   "label": "Agree",
+   "icon": "ph-thumbs-up",
+   "color": "var(--accent-500)"
+  },
+  "applause": {
+   "label": "Applause",
+   "icon": "ph-hands-clapping",
+   "color": "var(--sage-500)"
+  },
+  "insightful": {
+   "label": "Insightful",
+   "icon": "ph-lightbulb",
+   "color": "var(--sys-orange)"
+  },
+  "funny": {
+   "label": "Funny",
+   "icon": "ph-smiley",
+   "color": "var(--sys-purple)"
+  },
+  "sad": {
+   "label": "Sad",
+   "icon": "ph-smiley-sad",
+   "color": "var(--accent-300)"
+  }
+ },
+ "EMO": {
+  "books": "1f4da",
+  "sparkles": "2728",
+  "tea": "1f375",
+  "coffee": "2615",
+  "heart": "2764",
+  "fire": "1f525",
+  "tada": "1f389",
+  "pencil": "270f",
+  "moon": "1f319"
+ },
+ "AUD": {
+  "e2": "bundle:librispeech-198-209-0000.aac.mp4",
+  "e4": "bundle:kevin-macleod-vibe-ace-30s.aac.mp4",
+  "e6": "bundle:librispeech-5703-47212-0000.aac.mp4",
+  "e8": "bundle:librispeech-3436-172162-0000.aac.mp4"
+ }
+}

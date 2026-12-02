@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="stylesheet" href="../../_ds/bookwyrm-pwa-design-system-4274cb5b-5ff4-4a86-b1a0-d0270052e9cf/colors_and_type.css">
+<script src="../../_ds/bookwyrm-pwa-design-system-4274cb5b-5ff4-4a86-b1a0-d0270052e9cf/_ds_bundle.js"></script>
+<style>body{margin:0;background:#E8E5DF}a{color:#2A3142}a:hover{opacity:.7}</style>
+</helmet>
+<section id="turn-10" data-theme="light" style="padding:56px 64px 80px;display:flex;flex-direction:column;gap:56px;font-family:var(--font-sans);color:#14141A;border-bottom:1px solid rgba(20,20,26,0.12)">
+  <header style="display:flex;flex-direction:column;gap:10px;max-width:780px">
+    <span style="font-size:12px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:#62626B">qwerty. · round 10 · onboarding</span>
+    <h2 style="margin:0;font-size:32px;font-weight:700;letter-spacing:-0.02em">Sign up and sign in, two ways</h2>
+    <p style="margin:0;font-size:16px;line-height:1.5;color:#3A3A42">Both flows share one smart sign-in field: type an email, an @handle@server, a server or a Bluesky handle and it suggests completions and works out where you sign in. Every phone is live; tap through. In the app, open Appearance and choose Replay onboarding, or add <code>onboard=a</code> / <code>onboard=b</code> to the URL.</p>
+  </header>
+  <div style="display:flex;flex-direction:column;gap:20px"><div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:20px;font-weight:700;color:#14141A">Flow A · Setup Assistant</span><span style="font-size:15px;line-height:1.45;color:#3A3A42;max-width:760px">Modelled on the macOS and iOS setup assistants: one question per screen, a large icon and title, Continue at the bottom and Set Up Later on optional steps. Wide screens split into an explanation pane and a controls pane.</span></div><div style="display:flex;flex-wrap:wrap;gap:72px;align-items:flex-start">
+    <div id="10a" style="display:flex;flex-direction:column;gap:16px"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#14141A;color:#F5F4F1">10a</span><span style="font-size:15px;font-weight:600;color:#14141A">iPhone · welcome</span></div><div style="width:390px;height:844px;padding:12px;border-radius:64px;background:#0B0B0E;box-shadow:0 30px 60px rgba(20,20,26,0.25)"><div style="width:390px;height:844px;border-radius:52px;overflow:hidden;position:relative;background:#F5F4F1"><iframe data-ani-src="{{ obA_ios }}" title="iPhone · welcome" style="width:390px;height:844px;border:0;display:block"></iframe></div></div></div>
+    <div id="10b" style="display:flex;flex-direction:column;gap:16px"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#14141A;color:#F5F4F1">10b</span><span style="font-size:15px;font-weight:600;color:#14141A">Android · choose a server</span></div><div style="width:412px;height:892px;padding:10px;border-radius:46px;background:#1A1A1E;box-shadow:0 30px 60px rgba(20,20,26,0.25)"><div style="width:412px;height:892px;border-radius:36px;overflow:hidden;position:relative;background:#F5F4F1"><iframe data-ani-src="{{ obA_md }}" title="Android · choose a server" style="width:412px;height:892px;border:0;display:block"></iframe></div></div></div>
+    <div id="10c" style="display:flex;flex-direction:column;gap:16px"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#14141A;color:#F5F4F1">10c</span><span style="font-size:15px;font-weight:600;color:#14141A">Desktop · sign in with autosuggest</span></div><div style="width:1280px;border-radius:14px;overflow:hidden;background:#F5F4F1;border:1px solid rgba(20,20,26,0.14);box-shadow:0 30px 60px rgba(20,20,26,0.22)"><div style="height:40px;display:flex;align-items:center;gap:8px;padding:0 16px;background:#E9E6E0;border-bottom:1px solid rgba(20,20,26,0.10)"><span style="width:12px;height:12px;border-radius:999px;background:#FF5F57"></span><span style="width:12px;height:12px;border-radius:999px;background:#FEBC2E"></span><span style="width:12px;height:12px;border-radius:999px;background:#28C840"></span><span style="margin-left:16px;flex:1;max-width:420px;height:26px;border-radius:999px;background:#F5F4F1;display:flex;align-items:center;padding:0 12px;font-size:12px;color:#62626B">qwerty.social</span></div><iframe data-ani-src="{{ obA_desk }}" title="Desktop · sign in with autosuggest" style="width:1280px;height:800px;border:0;display:block"></iframe></div></div>
+    <div id="10d" style="display:flex;flex-direction:column;gap:16px"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#14141A;color:#F5F4F1">10d</span><span style="font-size:15px;font-weight:600;color:#14141A">iPhone Duo · unfolded · profile</span></div><div style="width:890px;height:626px;padding:10px;border-radius:44px;background:#1A1A1E;box-shadow:0 30px 60px rgba(20,20,26,0.25)"><div style="width:890px;height:626px;border-radius:34px;overflow:hidden;position:relative;background:#F5F4F1"><iframe data-ani-src="{{ obA_duo }}" title="iPhone Duo · unfolded · profile" style="width:890px;height:626px;border:0;display:block"></iframe></div></div></div>
+  </div></div>
+  <div style="display:flex;flex-direction:column;gap:20px"><div style="display:flex;flex-direction:column;gap:4px"><span style="font-size:20px;font-weight:700;color:#14141A">Flow B · Guided</span><span style="font-size:15px;line-height:1.45;color:#3A3A42;max-width:760px">Closer to Bluesky: an editorial welcome, six grouped steps with a progress bar, and pages that combine related choices. Topics update the collections and writers below them as you pick.</span></div><div style="display:flex;flex-wrap:wrap;gap:72px;align-items:flex-start">
+    <div id="10e" style="display:flex;flex-direction:column;gap:16px"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#14141A;color:#F5F4F1">10e</span><span style="font-size:15px;font-weight:600;color:#14141A">iPhone · welcome</span></div><div style="width:390px;height:844px;padding:12px;border-radius:64px;background:#0B0B0E;box-shadow:0 30px 60px rgba(20,20,26,0.25)"><div style="width:390px;height:844px;border-radius:52px;overflow:hidden;position:relative;background:#F5F4F1"><iframe data-ani-src="{{ obB_ios }}" title="iPhone · welcome" style="width:390px;height:844px;border:0;display:block"></iframe></div></div></div>
+    <div id="10f" style="display:flex;flex-direction:column;gap:16px"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#14141A;color:#F5F4F1">10f</span><span style="font-size:15px;font-weight:600;color:#14141A">Android · build your feed</span></div><div style="width:412px;height:892px;padding:10px;border-radius:46px;background:#1A1A1E;box-shadow:0 30px 60px rgba(20,20,26,0.25)"><div style="width:412px;height:892px;border-radius:36px;overflow:hidden;position:relative;background:#F5F4F1"><iframe data-ani-src="{{ obB_md }}" title="Android · build your feed" style="width:412px;height:892px;border:0;display:block"></iframe></div></div></div>
+    <div id="10g" style="display:flex;flex-direction:column;gap:16px"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#14141A;color:#F5F4F1">10g</span><span style="font-size:15px;font-weight:600;color:#14141A">Desktop · create your account</span></div><div style="width:1280px;border-radius:14px;overflow:hidden;background:#F5F4F1;border:1px solid rgba(20,20,26,0.14);box-shadow:0 30px 60px rgba(20,20,26,0.22)"><div style="height:40px;display:flex;align-items:center;gap:8px;padding:0 16px;background:#E9E6E0;border-bottom:1px solid rgba(20,20,26,0.10)"><span style="width:12px;height:12px;border-radius:999px;background:#FF5F57"></span><span style="width:12px;height:12px;border-radius:999px;background:#FEBC2E"></span><span style="width:12px;height:12px;border-radius:999px;background:#28C840"></span><span style="margin-left:16px;flex:1;max-width:420px;height:26px;border-radius:999px;background:#F5F4F1;display:flex;align-items:center;padding:0 12px;font-size:12px;color:#62626B">qwerty.social</span></div><iframe data-ani-src="{{ obB_desk }}" title="Desktop · create your account" style="width:1280px;height:800px;border:0;display:block"></iframe></div></div>
+    <div id="10h" style="display:flex;flex-direction:column;gap:16px"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#14141A;color:#F5F4F1">10h</span><span style="font-size:15px;font-weight:600;color:#14141A">Pixel 10 Pro Fold · open · sign in</span></div><div style="width:755px;height:783px;padding:10px;border-radius:34px;background:#1A1A1E;box-shadow:0 30px 60px rgba(20,20,26,0.25)"><div style="width:755px;height:783px;border-radius:24px;overflow:hidden;position:relative;background:#F5F4F1"><iframe data-ani-src="{{ obB_fold }}" title="Pixel 10 Pro Fold · open · sign in" style="width:755px;height:783px;border:0;display:block"></iframe></div></div></div>
+  </div></div>
+</section>
+<section id="turn-9" data-theme="light" style="padding:56px 64px 80px;display:flex;flex-direction:column;gap:40px;font-family:var(--font-sans);color:#14141A;border-bottom:1px solid rgba(20,20,26,0.12)">
+  <header style="display:flex;flex-direction:column;gap:10px;max-width:780px">
+    <span style="font-size:12px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:#62626B">qwerty. · round 9 · iPhone Duo (checked against HIG, Oct 2026)</span>
+    <h1 style="margin:0;font-size:44px;font-weight:700;letter-spacing:-0.02em;line-height:1.05;color:#14141A">Folded and unfolded on iOS</h1>
+    <p style="margin:0;font-size:17px;line-height:1.5;color:#2E2E36;text-wrap:pretty">Following Apple’s “Designing for iPhone Duo”: the status bar, Dynamic Island and the glass tab bar move to the trailing edge, icon-only, with compose at the bottom of the column; content insets 84pt from that edge. Folded (<a href="#9a">9a</a>) is compact width at 466×678. Unfolded (<a href="#9b">9b</a>, <a href="#9c">9c</a>) is regular width at 890×626, held landscape, as a split view with the same hierarchy as folded. Half-open (<a href="#9d">9d</a>) treats the 40pt crease as reserved: the columns sit either side of it and sheets and alerts move to the trailing half. Titles and segmented controls stay horizontal, as the HIG allows for text controls.</p>
+  </header>
+  <div style="display:flex;flex-wrap:wrap;gap:72px;align-items:flex-start">
+    <div id="9a" style="display:flex;flex-direction:column;gap:16px"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#14141A;color:#F5F4F1">9a</span><span style="font-size:15px;font-weight:600;color:#14141A">iPhone Duo · folded · 466×678</span></div><div style="width:466px;height:678px;padding:10px;border-radius:44px;background:#1A1A1E;box-shadow:0 30px 60px rgba(20,20,26,0.25)"><div style="width:466px;height:678px;border-radius:34px;overflow:hidden;position:relative;background:#F5F4F1"><iframe data-ani-src="{{ srcDuoFolded }}" title="iPhone Duo · folded · 466×678" style="width:466px;height:678px;border:0;display:block"></iframe></div></div></div>
+    <div id="9b" style="display:flex;flex-direction:column;gap:16px"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#14141A;color:#F5F4F1">9b</span><span style="font-size:15px;font-weight:600;color:#14141A">iPhone Duo · unfolded · 890×626 · post</span></div><div style="width:890px;height:626px;padding:10px;border-radius:44px;background:#1A1A1E;box-shadow:0 30px 60px rgba(20,20,26,0.25)"><div style="width:890px;height:626px;border-radius:34px;overflow:hidden;position:relative;background:#F5F4F1"><iframe data-ani-src="{{ srcDuoPost }}" title="iPhone Duo · unfolded · 890×626 · post" style="width:890px;height:626px;border:0;display:block"></iframe></div></div></div>
+    <div id="9c" style="display:flex;flex-direction:column;gap:16px"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#14141A;color:#F5F4F1">9c</span><span style="font-size:15px;font-weight:600;color:#14141A">iPhone Duo · unfolded · 890×626 · profile</span></div><div style="width:890px;height:626px;padding:10px;border-radius:44px;background:#1A1A1E;box-shadow:0 30px 60px rgba(20,20,26,0.25)"><div style="width:890px;height:626px;border-radius:34px;overflow:hidden;position:relative;background:#F5F4F1"><iframe data-ani-src="{{ srcDuoMara }}" title="iPhone Duo · unfolded · 890×626 · profile" style="width:890px;height:626px;border:0;display:block"></iframe></div></div></div>
+    <div id="9d" style="display:flex;flex-direction:column;gap:16px"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#14141A;color:#F5F4F1">9d</span><span style="font-size:15px;font-weight:600;color:#14141A">iPhone Duo · half-open · crease reserved</span></div><div style="width:890px;height:626px;padding:10px;border-radius:44px;background:#1A1A1E;box-shadow:0 30px 60px rgba(20,20,26,0.25)"><div style="width:890px;height:626px;border-radius:34px;overflow:hidden;position:relative;background:#F5F4F1"><iframe data-ani-src="{{ srcDuoBook }}" title="iPhone Duo · half-open · crease reserved" style="width:890px;height:626px;border:0;display:block"></iframe><div aria-hidden="true" style="position:absolute;top:0;bottom:0;left:50%;width:40px;margin-left:-20px;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,0),rgba(0,0,0,0.10) 45%,rgba(255,255,255,0.10) 55%,rgba(0,0,0,0))"></div></div></div></div>
+  </div>
+</section>
+<section id="turn-8" data-theme="light" style="padding:56px 64px 80px;display:flex;flex-direction:column;gap:40px;font-family:var(--font-sans);color:#14141A;border-bottom:1px solid rgba(20,20,26,0.12)">
+  <header style="display:flex;flex-direction:column;gap:10px;max-width:780px">
+    <span style="font-size:12px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:#62626B">qwerty. · round 8 · Android foldables</span>
+    <h1 style="margin:0;font-size:44px;font-weight:700;letter-spacing:-0.02em;line-height:1.05;color:#14141A">Unfolded and half-folded</h1>
+    <p style="margin:0;font-size:17px;line-height:1.5;color:#2E2E36;text-wrap:pretty">Material 3 window sizes drive the layout. <a href="#8a">8a</a> is medium width: one column with a 96dp rail, compose at the top of the rail. <a href="#8b">8b</a> is expanded: feed on the left, the open post or profile on the right, with an empty state until you pick something. <a href="#8c">8c</a> is book posture: when the browser reports two screen segments, the feed fills the left half and the post fills the right, so nothing sits on the fold. Too narrow for a rail, so the left half keeps the phone navigation bar.</p>
+  </header>
+  <div style="display:flex;flex-wrap:wrap;gap:72px;align-items:flex-start">
+    <div id="8a" style="display:flex;flex-direction:column;gap:16px"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#14141A;color:#F5F4F1">8a</span><span style="font-size:15px;font-weight:600;color:#14141A">Pixel 10 Pro Fold · open · 755×783</span></div><div style="width:755px;height:783px;padding:10px;border-radius:34px;background:#1A1A1E;box-shadow:0 30px 60px rgba(20,20,26,0.25)"><div style="width:755px;height:783px;border-radius:24px;overflow:hidden;position:relative;background:#F5F4F1"><iframe data-ani-src="{{ srcFoldMd }}" title="Pixel 10 Pro Fold · open · 755×783" style="width:755px;height:783px;border:0;display:block"></iframe></div></div></div>
+    <div id="8b" style="display:flex;flex-direction:column;gap:16px"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#14141A;color:#F5F4F1">8b</span><span style="font-size:15px;font-weight:600;color:#14141A">Galaxy Z Fold 7 · open · 984×1092</span></div><div style="width:984px;height:1092px;padding:10px;border-radius:34px;background:#1A1A1E;box-shadow:0 30px 60px rgba(20,20,26,0.25)"><div style="width:984px;height:1092px;border-radius:24px;overflow:hidden;position:relative;background:#F5F4F1"><iframe data-ani-src="{{ srcFoldSplit }}" title="Galaxy Z Fold 7 · open · 984×1092" style="width:984px;height:1092px;border:0;display:block"></iframe></div></div></div>
+    <div id="8c" style="display:flex;flex-direction:column;gap:16px"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#14141A;color:#F5F4F1">8c</span><span style="font-size:15px;font-weight:600;color:#14141A">Pixel 10 Pro Fold · book posture (simulated)</span></div><div style="width:755px;height:783px;padding:10px;border-radius:34px;background:#1A1A1E;box-shadow:0 30px 60px rgba(20,20,26,0.25)"><div style="width:755px;height:783px;border-radius:24px;overflow:hidden;position:relative;background:#F5F4F1"><iframe data-ani-src="{{ srcFoldHinge }}" title="Pixel 10 Pro Fold · book posture (simulated)" style="width:755px;height:783px;border:0;display:block"></iframe><div aria-hidden="true" style="position:absolute;top:0;bottom:0;left:50%;width:28px;margin-left:-14px;pointer-events:none;background:linear-gradient(90deg,rgba(0,0,0,0),rgba(0,0,0,0.10) 45%,rgba(255,255,255,0.10) 55%,rgba(0,0,0,0))"></div></div></div></div>
+  </div>
+</section>
+<section id="turn-7" data-theme="light" style="padding:56px 64px 80px;display:flex;flex-direction:column;gap:40px;font-family:var(--font-sans);color:#14141A;border-bottom:1px solid rgba(20,20,26,0.12)">
+  <header style="display:flex;flex-direction:column;gap:10px;max-width:780px">
+    <span style="font-size:12px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:#62626B">qwerty. · round 7 · Android Home top bar</span>
+    <h1 style="margin:0;font-size:44px;font-weight:700;letter-spacing:-0.02em;line-height:1.05;color:#14141A">Title bar or search app bar</h1>
+    <p style="margin:0;font-size:17px;line-height:1.5;color:#2E2E36;text-wrap:pretty"><a href="#7a">7a</a> keeps the large “qwerty.” title with Explore and your avatar as icon buttons. <a href="#7b">7b</a> uses the Material 3 Expressive search app bar: a 56dp pill with search leading and Explore trailing, your avatar outside it. Search is one tap from Home, but the app name goes. Only Android Home changes; other tabs keep their titles.</p>
+  </header>
+  <div style="display:flex;flex-wrap:wrap;gap:72px;align-items:flex-start">
+    <div id="7a" style="display:flex;flex-direction:column;gap:16px"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#14141A;color:#F5F4F1">7a</span><span style="font-size:15px;font-weight:600;color:#14141A">Android · current title bar</span></div><div style="width:412px;height:892px;padding:10px;border-radius:46px;background:#1A1A1E;box-shadow:0 30px 60px rgba(20,20,26,0.25)"><div style="width:412px;height:892px;border-radius:36px;overflow:hidden;position:relative;background:#F5F4F1"><iframe data-ani-src="{{ srcMdTitle }}" title="Android · current title bar" style="width:412px;height:892px;border:0;display:block"></iframe></div></div></div>
+    <div id="7b" style="display:flex;flex-direction:column;gap:16px"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#14141A;color:#F5F4F1">7b</span><span style="font-size:15px;font-weight:600;color:#14141A">Android · search app bar</span></div><div style="width:412px;height:892px;padding:10px;border-radius:46px;background:#1A1A1E;box-shadow:0 30px 60px rgba(20,20,26,0.25)"><div style="width:412px;height:892px;border-radius:36px;overflow:hidden;position:relative;background:#F5F4F1"><iframe data-ani-src="{{ srcMdSearch }}" title="Android · search app bar" style="width:412px;height:892px;border:0;display:block"></iframe></div></div></div>
+  </div>
+</section>
+<section id="turn-6" data-theme="light" style="padding:56px 64px 80px;display:flex;flex-direction:column;gap:40px;font-family:var(--font-sans);color:#14141A;border-bottom:1px solid rgba(20,20,26,0.12)">
+  <header style="display:flex;flex-direction:column;gap:10px;max-width:780px">
+    <span style="font-size:12px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:#62626B">qwerty. · round 6 · desktop web</span>
+    <h1 style="margin:0;font-size:44px;font-weight:700;letter-spacing:-0.02em;line-height:1.05;color:#14141A">Same app, wider window</h1>
+    <p style="margin:0;font-size:17px;line-height:1.5;color:#2E2E36;text-wrap:pretty">At 1024px and up, the bottom tab bar and compose button turn into a sidebar, and every page reads in a centred 680px column. Below 1280px the sidebar collapses to an icon rail. Sheets open as a centred 520px panel. Phones are unchanged.</p>
+  </header>
+  <div style="display:flex;flex-direction:column;gap:72px;align-items:flex-start">
+    <div id="6a" style="display:flex;flex-direction:column;gap:16px"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#14141A;color:#F5F4F1">6a</span><span style="font-size:15px;font-weight:600;color:#14141A">Desktop · Home</span></div><div style="width:1280px;border-radius:14px;overflow:hidden;background:#F5F4F1;border:1px solid rgba(20,20,26,0.14);box-shadow:0 30px 60px rgba(20,20,26,0.22)"><div style="height:40px;display:flex;align-items:center;gap:8px;padding:0 16px;background:#E9E6E0;border-bottom:1px solid rgba(20,20,26,0.10)"><span style="width:12px;height:12px;border-radius:999px;background:#FF5F57"></span><span style="width:12px;height:12px;border-radius:999px;background:#FEBC2E"></span><span style="width:12px;height:12px;border-radius:999px;background:#28C840"></span><span style="margin-left:16px;flex:1;max-width:420px;height:26px;border-radius:999px;background:#F5F4F1;display:flex;align-items:center;padding:0 12px;font-size:12px;color:#62626B">ani.social</span></div><iframe data-ani-src="{{ srcDeskHome }}" title="Desktop · Home" style="width:1280px;height:800px;border:0;display:block"></iframe></div></div>
+    <div id="6b" style="display:flex;flex-direction:column;gap:16px"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#14141A;color:#F5F4F1">6b</span><span style="font-size:15px;font-weight:600;color:#14141A">Desktop · Mara · creator profile</span></div><div style="width:1280px;border-radius:14px;overflow:hidden;background:#F5F4F1;border:1px solid rgba(20,20,26,0.14);box-shadow:0 30px 60px rgba(20,20,26,0.22)"><div style="height:40px;display:flex;align-items:center;gap:8px;padding:0 16px;background:#E9E6E0;border-bottom:1px solid rgba(20,20,26,0.10)"><span style="width:12px;height:12px;border-radius:999px;background:#FF5F57"></span><span style="width:12px;height:12px;border-radius:999px;background:#FEBC2E"></span><span style="width:12px;height:12px;border-radius:999px;background:#28C840"></span><span style="margin-left:16px;flex:1;max-width:420px;height:26px;border-radius:999px;background:#F5F4F1;display:flex;align-items:center;padding:0 12px;font-size:12px;color:#62626B">ani.social</span></div><iframe data-ani-src="{{ srcDeskMara }}" title="Desktop · Mara · creator profile" style="width:1280px;height:800px;border:0;display:block"></iframe></div></div>
+  </div>
+</section>
+<section id="turn-5" data-theme="light" style="padding:56px 64px 80px;display:flex;flex-direction:column;gap:40px;font-family:var(--font-sans);color:#14141A;border-bottom:1px solid rgba(20,20,26,0.12)">
+  <header style="display:flex;flex-direction:column;gap:10px;max-width:780px">
+    <span style="font-size:12px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:#62626B">qwerty. · round 5 · creator profiles</span>
+    <h1 style="margin:0;font-size:44px;font-weight:700;letter-spacing:-0.02em;line-height:1.05;color:#14141A">Overview, Chats, Shop</h1>
+    <p style="margin:0;font-size:17px;line-height:1.5;color:#2E2E36;text-wrap:pretty">Creator accounts get Overview · Posts · Notes · Chats · Shop in a scrolling capsule tab bar. Every profile shows its bio under the name; on creator profiles it clamps to two lines and “more” opens a full bio page with Mastodon-style verified links. Verified creators get a check by their name. Overview is built by the creator: Mara’s mixes a Start here guide carousel (each guide opens as an article with replies and actions), a who-can-see-what explainer, mixed media (PeerTube, YouTube, audio, photos, art) and recent posts. Jonah’s is podcast-only: latest episode, then recent episodes. Standard accounts are unchanged.</p>
+  </header>
+  <div style="display:flex;flex-wrap:wrap;gap:72px;align-items:flex-start">
+    <div id="5a" style="display:flex;flex-direction:column;gap:16px"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#14141A;color:#F5F4F1">5a</span><span style="font-size:15px;font-weight:600;color:#14141A">iOS · Mara · Overview with guides</span></div><div style="width:390px;height:844px;padding:12px;border-radius:64px;background:#0B0B0E;box-shadow:0 30px 60px rgba(20,20,26,0.25)"><div style="width:390px;height:844px;border-radius:52px;overflow:hidden;position:relative;background:#F5F4F1"><iframe data-ani-src="{{ srcIosMara }}" title="iOS · Mara · Overview with guides" style="width:390px;height:844px;border:0;display:block"></iframe></div></div></div>
+    <div id="5b" style="display:flex;flex-direction:column;gap:16px"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#14141A;color:#F5F4F1">5b</span><span style="font-size:15px;font-weight:600;color:#14141A">Android · Mara · Overview with guides</span></div><div style="width:412px;height:892px;padding:10px;border-radius:46px;background:#1A1A1E;box-shadow:0 30px 60px rgba(20,20,26,0.25)"><div style="width:412px;height:892px;border-radius:36px;overflow:hidden;position:relative;background:#F5F4F1"><iframe data-ani-src="{{ srcMdMara }}" title="Android · Mara · Overview with guides" style="width:412px;height:892px;border:0;display:block"></iframe></div></div></div>
+    <div id="5c" style="display:flex;flex-direction:column;gap:16px"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#14141A;color:#F5F4F1">5c</span><span style="font-size:15px;font-weight:600;color:#14141A">iOS · Jonah · podcast-only Overview</span></div><div style="width:390px;height:844px;padding:12px;border-radius:64px;background:#0B0B0E;box-shadow:0 30px 60px rgba(20,20,26,0.25)"><div style="width:390px;height:844px;border-radius:52px;overflow:hidden;position:relative;background:#F5F4F1"><iframe data-ani-src="{{ srcIosJonah }}" title="iOS · Jonah · podcast-only Overview" style="width:390px;height:844px;border:0;display:block"></iframe></div></div></div>
+    <div id="5d" style="display:flex;flex-direction:column;gap:16px"><div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#14141A;color:#F5F4F1">5d</span><span style="font-size:15px;font-weight:600;color:#14141A">Android · Jonah · podcast-only Overview</span></div><div style="width:412px;height:892px;padding:10px;border-radius:46px;background:#1A1A1E;box-shadow:0 30px 60px rgba(20,20,26,0.25)"><div style="width:412px;height:892px;border-radius:36px;overflow:hidden;position:relative;background:#F5F4F1"><iframe data-ani-src="{{ srcMdJonah }}" title="Android · Jonah · podcast-only Overview" style="width:412px;height:892px;border:0;display:block"></iframe></div></div></div>
+  </div>
+</section>
+<section id="turn-4" data-theme="light" style="padding:56px 64px 80px;display:flex;flex-direction:column;gap:40px;font-family:var(--font-sans);color:#14141A;border-bottom:1px solid rgba(20,20,26,0.12)">
+  <header style="display:flex;flex-direction:column;gap:10px;max-width:780px">
+    <span style="font-size:12px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:#62626B">qwerty. · round 4 · Framework7 9.2.0 + iOS HIG pass</span>
+    <h1 style="margin:0;font-size:44px;font-weight:700;letter-spacing:-0.02em;line-height:1.05;color:#14141A">Rounder, more Apple</h1>
+    <p style="margin:0;font-size:17px;line-height:1.5;color:#2E2E36;text-wrap:pretty">A Human Interface Guidelines pass on round 3, following Apple Connect’s rounded, capsule language. On iOS: Subscriptions / For you is a capsule with a sliding raised thumb, back and toolbar buttons are glass circles, lists are rounded inset groups, sheets and action sheets use large continuous corners, toasts are capsules. On both: separators are inset capsule grooves, the featured story is a rounded card, and post actions sit in capsules with 44pt targets.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <span style="display:flex;align-items:center;gap:8px;height:32px;padding:0 14px;border-radius:999px;background:#FFFFFF;border:1px solid rgba(20,20,26,0.12);font-size:13px;font-weight:500;color:#14141A">This device detected as: <strong>{{ detected }}</strong></span>
+      <a href="AniF7v4.dc.html" target="_blank" style="display:flex;align-items:center;height:32px;padding:0 14px;border-radius:999px;background:#14141A;color:#F5F4F1;font-size:13px;font-weight:600;text-decoration:none">Open on this device →</a>
+    </div>
+  </header>
+  <div style="display:flex;flex-wrap:wrap;gap:72px;align-items:flex-start">
+    <div id="4a" style="display:flex;flex-direction:column;gap:16px">
+      <div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#14141A;color:#F5F4F1">4a</span><span style="font-size:15px;font-weight:600;color:#14141A">iOS · Framework7 theme: ios</span></div>
+      <div style="width:390px;height:844px;padding:12px;border-radius:64px;background:#0B0B0E;box-shadow:0 30px 60px rgba(20,20,26,0.25)">
+        <div style="width:390px;height:844px;border-radius:52px;overflow:hidden;position:relative;background:#F5F4F1">
+          <iframe data-ani-src="{{ srcIos4 }}" title="qwerty. iOS" style="width:390px;height:844px;border:0;display:block"></iframe>
+        </div>
+      </div>
+    </div>
+    <div id="4b" style="display:flex;flex-direction:column;gap:16px">
+      <div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#14141A;color:#F5F4F1">4b</span><span style="font-size:15px;font-weight:600;color:#14141A">Android · Framework7 theme: md</span></div>
+      <div style="width:412px;height:892px;padding:10px;border-radius:46px;background:#1A1A1E;box-shadow:0 30px 60px rgba(20,20,26,0.25)">
+        <div style="width:412px;height:892px;border-radius:36px;overflow:hidden;position:relative;background:#F5F4F1">
+          <iframe data-ani-src="{{ srcMd4 }}" title="qwerty. Android" style="width:412px;height:892px;border:0;display:block"></iframe>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="turn-3" data-theme="light" style="padding:56px 64px 80px;display:flex;flex-direction:column;gap:40px;font-family:var(--font-sans);color:#14141A;border-bottom:1px solid rgba(20,20,26,0.12)">
+  <header style="display:flex;flex-direction:column;gap:10px;max-width:780px">
+    <span style="font-size:12px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:#62626B">qwerty. · round 3 · Framework7 9.2.0</span>
+    <h1 style="margin:0;font-size:44px;font-weight:700;letter-spacing:-0.02em;line-height:1.05;color:#14141A">Running on real Framework7</h1>
+    <p style="margin:0;font-size:17px;line-height:1.5;color:#2E2E36;text-wrap:pretty">Each phone is a live copy of the app on Framework7 9.2.0, with the round 2 Apple Connect styling. Navigation, back gestures, segmented tabs, pull-to-refresh, the subscribe sheet, action sheets and toasts are all Framework7's own components. Open the app on its own and it picks iOS or Material from your device.</p>
+    <div style="display:flex;gap:10px;flex-wrap:wrap">
+      <span style="display:flex;align-items:center;gap:8px;height:32px;padding:0 14px;border-radius:999px;background:#FFFFFF;border:1px solid rgba(20,20,26,0.12);font-size:13px;font-weight:500;color:#14141A">This device detected as: <strong>{{ detected }}</strong></span>
+      <a href="AniF7.dc.html" target="_blank" style="display:flex;align-items:center;height:32px;padding:0 14px;border-radius:999px;background:#14141A;color:#F5F4F1;font-size:13px;font-weight:600;text-decoration:none">Open on this device →</a>
+    </div>
+  </header>
+  <div style="display:flex;flex-wrap:wrap;gap:72px;align-items:flex-start">
+    <div id="3a" style="display:flex;flex-direction:column;gap:16px">
+      <div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#14141A;color:#F5F4F1">3a</span><span style="font-size:15px;font-weight:600;color:#14141A">iOS · Framework7 theme: ios</span></div>
+      <div style="width:390px;height:844px;padding:12px;border-radius:64px;background:#0B0B0E;box-shadow:0 30px 60px rgba(20,20,26,0.25)">
+        <div style="width:390px;height:844px;border-radius:52px;overflow:hidden;position:relative;background:#F5F4F1">
+          <iframe data-ani-src="AniF7.dc.html?theme=ios&amp;frame=1" title="qwerty. iOS" style="width:390px;height:844px;border:0;display:block"></iframe>
+        </div>
+      </div>
+    </div>
+    <div id="3b" style="display:flex;flex-direction:column;gap:16px">
+      <div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#14141A;color:#F5F4F1">3b</span><span style="font-size:15px;font-weight:600;color:#14141A">Android · Framework7 theme: md</span></div>
+      <div style="width:412px;height:892px;padding:10px;border-radius:46px;background:#1A1A1E;box-shadow:0 30px 60px rgba(20,20,26,0.25)">
+        <div style="width:412px;height:892px;border-radius:36px;overflow:hidden;position:relative;background:#F5F4F1">
+          <iframe data-ani-src="AniF7.dc.html?theme=md&amp;frame=1" title="qwerty. Android" style="width:412px;height:892px;border:0;display:block"></iframe>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="turn-2" data-theme="light" style="padding:56px 64px 80px;display:flex;flex-direction:column;gap:40px;font-family:var(--font-sans);color:#14141A;border-bottom:1px solid rgba(20,20,26,0.12)">
+  <header style="display:flex;flex-direction:column;gap:10px;max-width:780px">
+    <span style="font-size:12px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:#62626B">qwerty. · round 2 · Apple Connect language</span>
+    <h1 style="margin:0;font-size:44px;font-weight:700;letter-spacing:-0.02em;line-height:1.05;color:#14141A">Soft, flat, full-bleed</h1>
+    <p style="margin:0;font-size:17px;line-height:1.5;color:#2E2E36;text-wrap:pretty">Taken from the Apple Connect concept: no cards, full-width posts divided by soft embossed grooves, an activity line under each name, a recessed pill holding compose and your avatar, recessed reaction counts, inset media cards with a round play button, and a centered profile with a raised segmented control. Platform chrome still adapts: iOS on the left, Material You on the right.</p>
+    <span style="align-self:flex-start;display:flex;align-items:center;gap:8px;height:32px;padding:0 14px;border-radius:999px;background:#FFFFFF;border:1px solid rgba(20,20,26,0.12);font-size:13px;font-weight:500;color:#14141A">This device detected as: <strong>{{ detected }}</strong></span>
+  </header>
+  <div style="display:flex;flex-wrap:wrap;gap:72px;align-items:flex-start">
+    <div id="2a" style="display:flex;flex-direction:column;gap:16px">
+      <div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#14141A;color:#F5F4F1">2a</span><span style="font-size:15px;font-weight:600;color:#14141A">iOS · F7 ios theme</span></div>
+      <div style="width:390px;height:844px;padding:12px;border-radius:64px;background:#0B0B0E;box-shadow:0 30px 60px rgba(20,20,26,0.25)">
+        <div style="width:390px;height:844px;border-radius:52px;overflow:hidden;position:relative">
+          <dc-import name="AniApp v2" platform="ios" theme="{{ theme }}" ios-tab-style="{{ iosTabStyle }}" hint-size="390px,844px" style="width:390px;height:844px"></dc-import>
+        </div>
+      </div>
+    </div>
+    <div id="2b" style="display:flex;flex-direction:column;gap:16px">
+      <div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#14141A;color:#F5F4F1">2b</span><span style="font-size:15px;font-weight:600;color:#14141A">Android · F7 md theme</span></div>
+      <div style="width:412px;height:892px;padding:10px;border-radius:46px;background:#1A1A1E;box-shadow:0 30px 60px rgba(20,20,26,0.25)">
+        <div style="width:412px;height:892px;border-radius:36px;overflow:hidden;position:relative">
+          <dc-import name="AniApp v2" platform="android" theme="{{ theme }}" hint-size="412px,892px" style="width:412px;height:892px"></dc-import>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="turn-1" data-theme="light" style="padding:56px 64px 80px;display:flex;flex-direction:column;gap:40px;font-family:var(--font-sans);color:#14141A">
+  <header style="display:flex;flex-direction:column;gap:10px;max-width:760px">
+    <span style="font-size:12px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:#62626B">qwerty. · Framework7 PWA · round 1</span>
+    <h1 style="margin:0;font-size:44px;font-weight:700;letter-spacing:-0.02em;line-height:1.05">One app, two native skins</h1>
+    <p style="margin:0;font-size:17px;line-height:1.5;color:#2E2E36;text-wrap:pretty">On launch qwerty. reads the device and loads the matching Framework7 theme: iOS gets HIG chrome (large titles, glass tab bar, segmented controls), Android gets Material You (top app bar, nav bar with indicator, FAB). Both phones are clickable. Tap writers, posts, and the paywall.</p>
+    <span style="align-self:flex-start;display:flex;align-items:center;gap:8px;height:32px;padding:0 14px;border-radius:999px;background:#FFFFFF;border:1px solid rgba(20,20,26,0.12);font-size:13px;font-weight:500">This device detected as: <strong>{{ detected }}</strong></span>
+  </header>
+  <div style="display:flex;flex-wrap:wrap;gap:72px;align-items:flex-start">
+    <div id="1a" style="display:flex;flex-direction:column;gap:16px">
+      <div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#14141A;color:#F5F4F1">1a</span><span style="font-size:15px;font-weight:600">iOS · F7 ios theme</span></div>
+      <div style="width:390px;height:844px;padding:12px;border-radius:64px;background:#0B0B0E;box-shadow:0 30px 60px rgba(20,20,26,0.25)">
+        <div style="width:390px;height:844px;border-radius:52px;overflow:hidden;position:relative">
+          <dc-import name="AniApp" platform="ios" theme="{{ theme }}" ios-tab-style="{{ iosTabStyle }}" hint-size="390px,844px" style="width:390px;height:844px"></dc-import>
+        </div>
+      </div>
+    </div>
+    <div id="1b" style="display:flex;flex-direction:column;gap:16px">
+      <div style="display:flex;align-items:center;gap:10px"><span style="font-size:13px;font-weight:700;padding:4px 10px;border-radius:999px;background:#14141A;color:#F5F4F1">1b</span><span style="font-size:15px;font-weight:600">Android · F7 md theme (Material You)</span></div>
+      <div style="width:412px;height:892px;padding:10px;border-radius:46px;background:#1A1A1E;box-shadow:0 30px 60px rgba(20,20,26,0.25)">
+        <div style="width:412px;height:892px;border-radius:36px;overflow:hidden;position:relative">
+          <dc-import name="AniApp" platform="android" theme="{{ theme }}" hint-size="412px,892px" style="width:412px;height:892px"></dc-import>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dim&quot;,&quot;dark&quot;],&quot;default&quot;:&quot;light&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;accent&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;ink&quot;,&quot;claret&quot;,&quot;ochre&quot;,&quot;sage&quot;,&quot;slate&quot;,&quot;blue&quot;],&quot;default&quot;:&quot;ink&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;iosTabStyle&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;glass&quot;,&quot;classic&quot;],&quot;default&quot;:&quot;glass&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+class Component extends DCLogic {
+  componentDidMount() { this._q = setTimeout(() => this.loadNext(), 50); }
+  componentDidUpdate() { document.querySelectorAll('iframe[data-ani-src][data-ani-on]').forEach(f => { const s = f.getAttribute('data-ani-src'); if (f.getAttribute('src') !== s) f.setAttribute('src', s); }); }
+  componentWillUnmount() { clearTimeout(this._q); }
+  loadNext() {
+    const f = document.querySelector('iframe[data-ani-src]:not([data-ani-on])');
+    if (!f) return;
+    f.setAttribute('data-ani-on', '1');
+    let done = false;
+    const next = () => { if (done) return; done = true; clearTimeout(this._q); this._q = setTimeout(() => this.loadNext(), 150); };
+    f.addEventListener('load', next, { once: true });
+    this._q = setTimeout(next, 6000);
+    f.setAttribute('src', f.getAttribute('data-ani-src'));
+  }
+  renderVals() {
+    const ua = navigator.userAgent;
+    const detected = /android/i.test(ua) ? 'Android → md theme' : /iphone|ipad|ipod/i.test(ua) || (/macintosh/i.test(ua) && navigator.maxTouchPoints > 1) ? 'iOS → ios theme' : 'Desktop → ios theme (default)';
+    const q = '&frame=1&mode=' + ({ dark: 'dark', dim: 'dark', auto: 'auto' }[this.props.theme] || 'light') + '&accent=' + (this.props.accent ?? 'ink');
+    const r = k => '&route=' + encodeURIComponent('/writer/' + k + '/');
+    const dq = '&layout=desktop&mode=' + ({ dark: 'dark', dim: 'dark', auto: 'auto' }[this.props.theme] || 'light') + '&accent=' + (this.props.accent ?? 'ink');
+    const md = 'AniF7v4.dc.html?theme=md' + q, ra = '&route=' + encodeURIComponent('/article/a1/');
+    const ios = 'AniF7v4.dc.html?theme=ios' + q;
+    const om = '&frame=1&mode=' + (this.props.theme || 'light') + '&accent=' + (this.props.accent ?? 'ink'), ob = (f, t, x) => 'Onboarding.dc.html?flow=' + f + '&theme=' + t + om + (x || '');
+    const obv = { obA_ios: ob('a', 'ios'), obA_md: ob('a', 'md', '&step=server'), obA_desk: ob('a', 'ios', '&step=signin&si=%40lina%40mast').replace('&frame=1', ''), obA_duo: ob('a', 'ios', '&step=profile'), obB_ios: ob('b', 'ios'), obB_md: ob('b', 'md', '&step=feed'), obB_desk: ob('b', 'ios', '&step=account').replace('&frame=1', ''), obB_fold: ob('b', 'md', '&step=signin') };
+    return { ...obv, srcMdTitle: md + '&mdbar=title', srcDuoFolded: ios + '&duo=1', srcDuoPost: ios + '&duo=1' + ra, srcDuoMara: ios + '&duo=1' + r('mara'), srcDuoBook: ios + '&duo=fold' + ra, srcFoldMd: md, srcFoldSplit: md + ra, srcFoldHinge: md + '&hinge=1' + ra, srcMdSearch: 'AniF7v4.dc.html?theme=md' + q + '&mdbar=search', srcDeskHome: 'AniF7v4.dc.html?theme=ios' + dq, srcDeskMara: 'AniF7v4.dc.html?theme=ios' + dq + r('mara'), srcIosMara: 'AniF7v4.dc.html?theme=ios' + q + r('mara'), srcMdMara: 'AniF7v4.dc.html?theme=md' + q + r('mara'), srcIosJonah: 'AniF7v4.dc.html?theme=ios' + q + r('jonah'), srcMdJonah: 'AniF7v4.dc.html?theme=md' + q + r('jonah'), srcIos4: 'AniF7v4.dc.html?theme=ios' + q, srcMd4: 'AniF7v4.dc.html?theme=md' + q, detected, theme: this.props.theme ?? 'light', iosTabStyle: this.props.iosTabStyle ?? 'glass' };
+  }
+}
+</script>
+</body>
+</html>

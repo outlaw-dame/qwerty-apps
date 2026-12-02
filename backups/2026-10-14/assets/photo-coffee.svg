@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" preserveAspectRatio="xMidYMid slice">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0.4" y2="1">
+    <stop offset="0" stop-color="#D8C7AD"></stop><stop offset="0.5" stop-color="#9C8664A"></stop><stop offset="1" stop-color="#9C664A"></stop>
+  </linearGradient>
+  <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"></feTurbulence><feColorMatrix type="saturate" values="0"></feColorMatrix><feComponentTransfer><feFuncA type="linear" slope="0.06"></feFuncA></feComponentTransfer><feComposite operator="over" in2="SourceGraphic"></feComposite></filter>
+  </defs>
+  <rect width="480" height="300" fill="url(#g)"></rect>
+  
+      <ellipse cx="160" cy="200" rx="90" ry="30" fill="#3A2A1E"></ellipse>
+      <rect x="80" y="120" width="160" height="90" rx="10" fill="#F0E9DC"></rect>
+      <ellipse cx="160" cy="120" rx="80" ry="22" fill="#4A2E1E"></ellipse>
+      <rect x="280" y="90" width="150" height="170" rx="4" fill="#56705B"></rect>
+      <rect x="296" y="106" width="118" height="20" fill="#F0E9DC" opacity="0.5"></rect>
+  <rect width="480" height="300" filter="url(#grain)" opacity="0.5"></rect>
+</svg>

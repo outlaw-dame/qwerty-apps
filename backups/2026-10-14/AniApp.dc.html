@@ -1,0 +1,676 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="../../_ds/bookwyrm-pwa-design-system-4274cb5b-5ff4-4a86-b1a0-d0270052e9cf/colors_and_type.css">
+<link rel="stylesheet" href="../../vendor/phosphor-2.1.1/regular/style.css">
+<link rel="stylesheet" href="../../vendor/phosphor-2.1.1/fill/style.css">
+<script src="../../_ds/bookwyrm-pwa-design-system-4274cb5b-5ff4-4a86-b1a0-d0270052e9cf/_ds_bundle.js"></script>
+<style>
+.ani-scroll::-webkit-scrollbar{display:none}
+.ani-hscroll::-webkit-scrollbar{display:none}
+button{font-family:inherit;-webkit-tap-highlight-color:transparent}
+</style>
+</helmet>
+<div data-theme="{{ theme }}" style="position:relative;width:100%;height:100%;overflow:hidden;background:var(--bg);color:var(--fg1);font-family:var(--font-sans);-webkit-font-smoothing:antialiased">
+
+  <div class="ani-scroll" ref="{{ scrollRef }}" onScroll="{{ onScroll }}" style="position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;scrollbar-width:none">
+    <div style="height:{{ spacerTop }}px"></div>
+
+    <sc-if value="{{ iosRootTitle }}" hint-placeholder-val="{{ true }}">
+      <h1 style="margin:0;padding:0 16px 8px;font-family:var(--font-sans);font-size:34px;font-weight:700;letter-spacing:-0.4px;line-height:1.2;color:var(--fg1)">{{ title }}</h1>
+    </sc-if>
+
+    <sc-if value="{{ iosFeedTabs }}" hint-placeholder-val="{{ true }}">
+      <div style="margin:4px 16px 16px;display:flex;padding:2px;border-radius:9px;background:var(--bg-recess)">
+        <sc-for list="{{ feedTabs }}" as="t" hint-placeholder-count="2">
+          <sc-if value="{{ t.active }}"><button onClick="{{ t.onClick }}" style="flex:1;height:32px;border:0;border-radius:7px;background:var(--bg-elevated);box-shadow:0 3px 8px rgba(0,0,0,0.12),0 1px 1px rgba(0,0,0,0.04);font-size:13px;font-weight:600;color:var(--fg1);cursor:pointer">{{ t.label }}</button></sc-if>
+          <sc-if value="{{ t.inactive }}"><button onClick="{{ t.onClick }}" style="flex:1;height:32px;border:0;border-radius:7px;background:transparent;font-size:13px;font-weight:500;color:var(--fg2);cursor:pointer">{{ t.label }}</button></sc-if>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{ mdRootGap }}"><div style="height:12px"></div></sc-if>
+
+    <!-- HOME · SUBSCRIPTIONS -->
+    <sc-if value="{{ isHomeSubs }}" hint-placeholder-val="{{ true }}">
+      <div class="ani-hscroll" style="display:flex;gap:14px;overflow-x:auto;padding:4px 16px 20px;scrollbar-width:none">
+        <sc-for list="{{ storyRow }}" as="s" hint-placeholder-count="5">
+          <button onClick="{{ s.open }}" style="flex:none;width:68px;display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:transparent;padding:0;cursor:pointer">
+            <img src="{{ s.avatar }}" alt="" style="width:60px;height:60px;border-radius:999px;object-fit:cover;border:2px solid var(--bg);box-shadow:0 0 0 2px var(--fg1)">
+            <span style="width:68px;font-size:12px;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;text-align:center">{{ s.short }}</span>
+          </button>
+        </sc-for>
+      </div>
+      <div style="display:flex;flex-direction:column;gap:12px;padding:0 16px">
+        <sc-for list="{{ notesSubs }}" as="item" hint-placeholder-count="3">
+          <div style="background:var(--bg-elevated);border:1px solid var(--hairline);border-radius:22px;box-shadow:var(--shadow-2);padding:16px;display:flex;flex-direction:column;gap:12px">
+            <div style="display:flex;align-items:center;gap:12px">
+              <img src="{{ item.avatar }}" alt="" onClick="{{ item.openAuthor }}" style="width:40px;height:40px;border-radius:999px;object-fit:cover;cursor:pointer">
+              <div onClick="{{ item.openAuthor }}" style="flex:1;min-width:0;display:flex;flex-direction:column;cursor:pointer">
+                <span style="font-size:15px;font-weight:600;color:var(--fg1)">{{ item.name }}</span>
+                <span style="font-size:13px;color:var(--fg3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ item.handle }} · {{ item.time }}</span>
+              </div>
+              <i class="ph ph-dots-three" style="font-size:22px;color:var(--fg3)"></i>
+            </div>
+            <p style="margin:0;font-family:var(--font-body);font-size:16px;line-height:1.5;color:var(--fg1);text-wrap:pretty">{{ item.text }}</p>
+            <sc-if value="{{ item.hasImage }}"><img src="{{ item.image }}" alt="" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;display:block"></sc-if>
+            <sc-if value="{{ item.hasAttach }}">
+              <button onClick="{{ item.attach.open }}" style="display:flex;gap:12px;align-items:center;padding:10px;border-radius:14px;border:1px solid var(--line);background:var(--bg);text-align:left;cursor:pointer">
+                <img src="{{ item.attach.img }}" alt="" style="width:56px;height:56px;border-radius:8px;object-fit:cover;flex:none">
+                <span style="display:flex;flex-direction:column;gap:2px;min-width:0">
+                  <span style="font-size:12px;font-weight:500;color:var(--fg3)">{{ item.attach.sub }}</span>
+                  <span style="font-family:var(--font-serif);font-size:17px;font-weight:500;line-height:1.2;color:var(--fg1)">{{ item.attach.title }}</span>
+                </span>
+              </button>
+            </sc-if>
+            <div style="display:flex;justify-content:space-between;margin:-6px -10px -10px">
+              <button style="display:flex;align-items:center;gap:6px;height:44px;padding:0 10px;border:0;background:transparent;color:var(--fg3);font-size:13px;font-variant-numeric:tabular-nums;cursor:pointer"><i class="ph ph-chat-circle" style="font-size:20px"></i>{{ item.replies }}</button>
+              <button style="display:flex;align-items:center;gap:6px;height:44px;padding:0 10px;border:0;background:transparent;color:var(--fg3);font-size:13px;font-variant-numeric:tabular-nums;cursor:pointer"><i class="ph ph-repeat" style="font-size:20px"></i>{{ item.boosts }}</button>
+              <button onClick="{{ item.onLike }}" style="display:flex;align-items:center;gap:6px;height:44px;padding:0 10px;border:0;background:transparent;color:var(--fg3);font-size:13px;font-variant-numeric:tabular-nums;cursor:pointer">
+                <sc-if value="{{ item.liked }}"><i class="ph-fill ph-heart" style="font-size:20px;color:var(--spine-500)"></i></sc-if>
+                <sc-if value="{{ item.notLiked }}"><i class="ph ph-heart" style="font-size:20px"></i></sc-if>
+                {{ item.likes }}
+              </button>
+              <button style="display:flex;align-items:center;height:44px;padding:0 10px;border:0;background:transparent;color:var(--fg3);cursor:pointer"><i class="ph ph-share-fat" style="font-size:20px"></i></button>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <!-- HOME · FOR YOU -->
+    <sc-if value="{{ isHomeForYou }}">
+      <h3 style="margin:0;padding:4px 16px 12px;font-size:20px;font-weight:600;color:var(--fg1)">Your hashtags</h3>
+      <div class="ani-hscroll" style="display:flex;gap:8px;overflow-x:auto;padding:0 16px 24px;scrollbar-width:none">
+        <sc-for list="{{ hashtags }}" as="h" hint-placeholder-count="4">
+          <span style="flex:none;height:34px;padding:0 14px;display:flex;align-items:center;border-radius:999px;background:var(--bg-elevated);border:1px solid var(--line);font-size:14px;font-weight:500;color:var(--fg1)">{{ h }}</span>
+        </sc-for>
+      </div>
+      <h3 style="margin:0;padding:0 16px 12px;font-size:20px;font-weight:600;color:var(--fg1)">Writers you might like</h3>
+      <div class="ani-hscroll" style="display:flex;gap:12px;overflow-x:auto;padding:0 16px 28px;scrollbar-width:none">
+        <sc-for list="{{ recommended }}" as="w" hint-placeholder-count="3">
+          <div style="flex:none;width:208px;background:var(--bg-elevated);border:1px solid var(--hairline);border-radius:22px;box-shadow:var(--shadow-2);padding:16px;display:flex;flex-direction:column;gap:10px">
+            <img src="{{ w.avatar }}" alt="" onClick="{{ w.open }}" style="width:52px;height:52px;border-radius:999px;object-fit:cover;cursor:pointer">
+            <div onClick="{{ w.open }}" style="display:flex;flex-direction:column;gap:2px;cursor:pointer">
+              <span style="font-size:15px;font-weight:600;color:var(--fg1)">{{ w.name }}</span>
+              <span style="font-family:var(--font-serif);font-style:italic;font-size:16px;color:var(--fg2)">{{ w.pub }}</span>
+            </div>
+            <p style="margin:0;font-size:13px;line-height:1.4;color:var(--fg3);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{{ w.bio }}</p>
+            <sc-if value="{{ w.subscribed }}"><button onClick="{{ w.toggle }}" style="height:36px;border-radius:999px;border:0;background:var(--bg-recess);color:var(--fg1);font-size:14px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer"><i class="ph ph-check" style="font-size:16px"></i>Subscribed</button></sc-if>
+            <sc-if value="{{ w.notSubscribed }}"><button onClick="{{ w.toggle }}" style="height:36px;border-radius:999px;border:0;background:var(--fg1);color:var(--bg);font-size:14px;font-weight:600;cursor:pointer">Subscribe</button></sc-if>
+          </div>
+        </sc-for>
+      </div>
+      <h3 style="margin:0;padding:0 16px 12px;font-size:20px;font-weight:600;color:var(--fg1)">Popular today</h3>
+      <div style="display:flex;flex-direction:column;gap:12px;padding:0 16px">
+        <sc-for list="{{ notesPopular }}" as="item" hint-placeholder-count="2">
+          <div style="background:var(--bg-elevated);border:1px solid var(--hairline);border-radius:22px;box-shadow:var(--shadow-2);padding:16px;display:flex;flex-direction:column;gap:12px">
+            <div style="display:flex;align-items:center;gap:12px">
+              <img src="{{ item.avatar }}" alt="" onClick="{{ item.openAuthor }}" style="width:40px;height:40px;border-radius:999px;object-fit:cover;cursor:pointer">
+              <div onClick="{{ item.openAuthor }}" style="flex:1;min-width:0;display:flex;flex-direction:column;cursor:pointer">
+                <span style="font-size:15px;font-weight:600;color:var(--fg1)">{{ item.name }}</span>
+                <span style="font-size:13px;color:var(--fg3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ item.handle }} · {{ item.time }}</span>
+              </div>
+              <i class="ph ph-dots-three" style="font-size:22px;color:var(--fg3)"></i>
+            </div>
+            <p style="margin:0;font-family:var(--font-body);font-size:16px;line-height:1.5;color:var(--fg1);text-wrap:pretty">{{ item.text }}</p>
+            <sc-if value="{{ item.hasImage }}"><img src="{{ item.image }}" alt="" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;display:block"></sc-if>
+            <div style="display:flex;justify-content:space-between;margin:-6px -10px -10px">
+              <button style="display:flex;align-items:center;gap:6px;height:44px;padding:0 10px;border:0;background:transparent;color:var(--fg3);font-size:13px;cursor:pointer"><i class="ph ph-chat-circle" style="font-size:20px"></i>{{ item.replies }}</button>
+              <button style="display:flex;align-items:center;gap:6px;height:44px;padding:0 10px;border:0;background:transparent;color:var(--fg3);font-size:13px;cursor:pointer"><i class="ph ph-repeat" style="font-size:20px"></i>{{ item.boosts }}</button>
+              <button onClick="{{ item.onLike }}" style="display:flex;align-items:center;gap:6px;height:44px;padding:0 10px;border:0;background:transparent;color:var(--fg3);font-size:13px;cursor:pointer">
+                <sc-if value="{{ item.liked }}"><i class="ph-fill ph-heart" style="font-size:20px;color:var(--spine-500)"></i></sc-if>
+                <sc-if value="{{ item.notLiked }}"><i class="ph ph-heart" style="font-size:20px"></i></sc-if>
+                {{ item.likes }}
+              </button>
+              <button style="display:flex;align-items:center;height:44px;padding:0 10px;border:0;background:transparent;color:var(--fg3);cursor:pointer"><i class="ph ph-share-fat" style="font-size:20px"></i></button>
+            </div>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <!-- READ -->
+    <sc-if value="{{ isRead }}">
+      <div onClick="{{ featured.open }}" style="position:relative;margin:0 16px 20px;height:440px;border-radius:22px;overflow:hidden;box-shadow:var(--shadow-3);cursor:pointer">
+        <img src="{{ featured.image }}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
+        <div style="position:absolute;left:0;right:0;bottom:0;height:70%;background:linear-gradient(to top,rgba(0,0,0,0.78),rgba(0,0,0,0))"></div>
+        <div style="position:absolute;left:20px;right:20px;bottom:20px;display:flex;flex-direction:column;gap:8px;color:#FFFFFF">
+          <div style="display:flex;align-items:center;gap:8px">
+            <img src="{{ featured.pubAvatar }}" alt="" style="width:22px;height:22px;border-radius:999px;object-fit:cover">
+            <span style="font-size:12px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase">{{ featured.pubLabel }}</span>
+          </div>
+          <h2 style="margin:0;font-family:var(--font-serif);font-size:30px;font-weight:500;line-height:1.1;letter-spacing:-0.01em;color:#FFFFFF;text-wrap:balance">{{ featured.title }}</h2>
+          <p style="margin:0;font-size:15px;line-height:1.4;color:#FFFFFF;text-wrap:pretty">{{ featured.dek }}</p>
+          <span style="font-size:13px;font-weight:500;display:flex;align-items:center;gap:6px"><sc-if value="{{ featured.paid }}"><i class="ph-fill ph-lock-simple" style="font-size:13px"></i></sc-if>{{ featured.meta }}</span>
+        </div>
+      </div>
+      <div style="margin:0 16px;background:var(--bg-elevated);border:1px solid var(--hairline);border-radius:22px;box-shadow:var(--shadow-2);overflow:hidden">
+        <sc-for list="{{ readList }}" as="r" hint-placeholder-count="3">
+          <div onClick="{{ r.open }}" style="display:flex;gap:14px;padding:16px;border-bottom:1px solid var(--hairline);cursor:pointer">
+            <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px">
+              <div style="display:flex;align-items:center;gap:6px">
+                <img src="{{ r.pubAvatar }}" alt="" style="width:20px;height:20px;border-radius:999px;object-fit:cover">
+                <span style="font-size:13px;font-weight:600;color:var(--fg2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ r.pubLabel }}</span>
+              </div>
+              <span style="font-family:var(--font-serif);font-size:20px;font-weight:500;line-height:1.18;color:var(--fg1);text-wrap:pretty">{{ r.title }}</span>
+              <span style="font-size:14px;line-height:1.4;color:var(--fg3);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{{ r.dek }}</span>
+              <span style="font-size:12px;font-weight:500;color:var(--fg3);display:flex;align-items:center;gap:5px;font-variant-numeric:tabular-nums"><sc-if value="{{ r.paid }}"><i class="ph-fill ph-lock-simple" style="font-size:12px"></i></sc-if>{{ r.meta }}</span>
+            </div>
+            <sc-if value="{{ r.hasImage }}"><img src="{{ r.image }}" alt="" style="flex:none;width:88px;height:88px;border-radius:12px;object-fit:cover"></sc-if>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <!-- CASTS -->
+    <sc-if value="{{ isCasts }}">
+      <h3 style="margin:0;padding:4px 16px 12px;font-size:20px;font-weight:600;color:var(--fg1)">Your shows</h3>
+      <div class="ani-hscroll" style="display:flex;gap:14px;overflow-x:auto;padding:0 16px 28px;scrollbar-width:none">
+        <sc-for list="{{ shows }}" as="s" hint-placeholder-count="3">
+          <div onClick="{{ s.open }}" style="flex:none;width:148px;display:flex;flex-direction:column;gap:8px;cursor:pointer">
+            <img src="{{ s.image }}" alt="" style="width:148px;height:148px;border-radius:16px;object-fit:cover;box-shadow:var(--shadow-2)">
+            <span style="font-size:14px;font-weight:600;line-height:1.25;color:var(--fg1)">{{ s.title }}</span>
+            <span style="font-size:13px;color:var(--fg3);margin-top:-6px">{{ s.host }}</span>
+          </div>
+        </sc-for>
+      </div>
+      <h3 style="margin:0;padding:0 16px 12px;font-size:20px;font-weight:600;color:var(--fg1)">New episodes</h3>
+      <div style="margin:0 16px;background:var(--bg-elevated);border:1px solid var(--hairline);border-radius:22px;box-shadow:var(--shadow-2);overflow:hidden">
+        <sc-for list="{{ episodes }}" as="e" hint-placeholder-count="3">
+          <div style="display:flex;gap:12px;align-items:center;padding:14px 16px;border-bottom:1px solid var(--hairline)">
+            <img src="{{ e.image }}" alt="" style="flex:none;width:56px;height:56px;border-radius:10px;object-fit:cover">
+            <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
+              <span style="font-size:15px;font-weight:600;line-height:1.3;color:var(--fg1)">{{ e.title }}</span>
+              <span style="font-size:13px;color:var(--fg3);font-variant-numeric:tabular-nums">{{ e.meta }}</span>
+            </div>
+            <button onClick="{{ e.toggle }}" aria-label="Play" style="flex:none;width:44px;height:44px;border-radius:999px;border:0;background:var(--bg-recess);color:var(--fg1);display:grid;place-items:center;cursor:pointer">
+              <sc-if value="{{ e.playing }}"><i class="ph-fill ph-pause" style="font-size:18px"></i></sc-if>
+              <sc-if value="{{ e.paused }}"><i class="ph-fill ph-play" style="font-size:18px"></i></sc-if>
+            </button>
+          </div>
+        </sc-for>
+      </div>
+    </sc-if>
+
+    <!-- ACTIVITY / COMMUNITIES -->
+    <sc-if value="{{ isEmptyTab }}">
+      <div style="padding:96px 40px;display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center">
+        <i class="ph {{ emptyIcon }}" style="font-size:40px;color:var(--fg3)"></i>
+        <p style="margin:0;max-width:280px;font-size:15px;line-height:1.5;color:var(--fg2);text-wrap:pretty">{{ emptyText }}</p>
+      </div>
+    </sc-if>
+
+    <!-- ARTICLE -->
+    <sc-if value="{{ isArticle }}">
+      <sc-if value="{{ article.hasImage }}"><img src="{{ article.image }}" alt="" style="display:block;width:100%;height:360px;object-fit:cover"></sc-if>
+      <div style="padding:24px 20px 0;max-width:640px;margin:0 auto">
+        <span style="font-size:12px;font-weight:600;letter-spacing:0.1em;text-transform:uppercase;color:var(--fg3)">{{ article.pubLabel }}</span>
+        <h1 style="margin:10px 0 12px;font-family:var(--font-serif);font-size:32px;font-weight:500;line-height:1.12;letter-spacing:-0.01em;color:var(--fg1);text-wrap:balance">{{ article.title }}</h1>
+        <sc-if value="{{ article.hasDek }}"><p style="margin:0 0 20px;font-size:18px;line-height:1.45;color:var(--fg2);text-wrap:pretty">{{ article.dek }}</p></sc-if>
+        <div style="display:flex;align-items:center;gap:12px;padding:12px 0;border-top:1px solid var(--hairline);border-bottom:1px solid var(--hairline)">
+          <img src="{{ article.avatar }}" alt="" onClick="{{ article.openAuthor }}" style="width:40px;height:40px;border-radius:999px;object-fit:cover;cursor:pointer">
+          <div onClick="{{ article.openAuthor }}" style="flex:1;min-width:0;display:flex;flex-direction:column;cursor:pointer">
+            <span style="font-size:15px;font-weight:600;color:var(--fg1)">{{ article.author }}</span>
+            <span style="font-size:13px;color:var(--fg3);font-variant-numeric:tabular-nums">{{ article.meta }}</span>
+          </div>
+          <sc-if value="{{ article.subscribed }}"><button onClick="{{ article.toggleSub }}" style="height:34px;padding:0 14px;border-radius:999px;border:0;background:var(--bg-recess);color:var(--fg1);font-size:14px;font-weight:600;cursor:pointer">Subscribed</button></sc-if>
+          <sc-if value="{{ article.notSubscribed }}"><button onClick="{{ article.toggleSub }}" style="height:34px;padding:0 14px;border-radius:999px;border:0;background:var(--fg1);color:var(--bg);font-size:14px;font-weight:600;cursor:pointer">Subscribe</button></sc-if>
+        </div>
+        <button style="margin:16px 0 24px;height:40px;padding:0 16px 0 12px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--fg1);font-size:14px;font-weight:500;display:flex;align-items:center;gap:8px;cursor:pointer"><i class="ph-fill ph-play-circle" style="font-size:22px"></i>Listen · {{ article.listen }}</button>
+        <div style="position:relative">
+          <sc-for list="{{ article.paras }}" as="p" hint-placeholder-count="3">
+            <p style="margin:0 0 20px;font-family:var(--font-body);font-size:18px;line-height:1.62;color:var(--fg1);text-wrap:pretty">{{ p }}</p>
+          </sc-for>
+          <sc-if value="{{ article.locked }}"><div style="position:absolute;left:0;right:0;bottom:0;height:140px;background:linear-gradient(to bottom,transparent,var(--bg))"></div></sc-if>
+        </div>
+        <sc-if value="{{ article.locked }}">
+          <div style="margin:4px 0 32px;padding:24px 20px;background:var(--bg-elevated);border:1px solid var(--hairline);border-radius:22px;box-shadow:var(--shadow-3);display:flex;flex-direction:column;gap:14px">
+            <div style="display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center">
+              <i class="ph ph-lock-simple" style="font-size:28px;color:var(--fg2)"></i>
+              <h3 style="margin:0;font-family:var(--font-serif);font-size:24px;font-weight:500;color:var(--fg1)">Keep reading</h3>
+              <p style="margin:0;font-size:15px;line-height:1.45;color:var(--fg2);text-wrap:pretty">This post is for paid subscribers of {{ article.pub }}. Your subscription goes straight to {{ article.authorFirst }}.</p>
+            </div>
+            <sc-for list="{{ plans }}" as="pl" hint-placeholder-count="2">
+              <sc-if value="{{ pl.active }}">
+                <button onClick="{{ pl.select }}" style="display:flex;align-items:center;gap:12px;padding:0 16px;height:60px;border-radius:14px;border:2px solid var(--fg1);background:var(--bg);text-align:left;cursor:pointer">
+                  <i class="ph-fill ph-check-circle" style="font-size:22px;color:var(--fg1)"></i>
+                  <span style="flex:1;font-size:16px;font-weight:600;color:var(--fg1)">{{ pl.label }}</span>
+                  <span style="font-size:15px;color:var(--fg2);font-variant-numeric:tabular-nums">{{ pl.price }}</span>
+                </button>
+              </sc-if>
+              <sc-if value="{{ pl.inactive }}">
+                <button onClick="{{ pl.select }}" style="display:flex;align-items:center;gap:12px;padding:0 16px;height:60px;border-radius:14px;border:1px solid var(--line);background:var(--bg);text-align:left;cursor:pointer">
+                  <i class="ph ph-circle" style="font-size:22px;color:var(--fg3)"></i>
+                  <span style="flex:1;font-size:16px;font-weight:500;color:var(--fg1)">{{ pl.label }}</span>
+                  <span style="font-size:15px;color:var(--fg2);font-variant-numeric:tabular-nums">{{ pl.price }}</span>
+                </button>
+              </sc-if>
+            </sc-for>
+            <button onClick="{{ article.unlock }}" style="height:50px;border-radius:12px;border:0;background:var(--fg1);color:var(--bg);font-size:17px;font-weight:600;cursor:pointer">Subscribe</button>
+            <span style="font-size:12px;line-height:1.4;color:var(--fg3);text-align:center">Cancel anytime. Free posts stay free.</span>
+          </div>
+        </sc-if>
+        <sc-if value="{{ article.open }}">
+          <div style="display:flex;justify-content:center;padding:4px 0 28px;color:var(--fg4);font-size:13px;letter-spacing:0.4em">· · ·</div>
+          <div style="display:flex;align-items:baseline;justify-content:space-between;padding-bottom:12px;border-bottom:1px solid var(--hairline)">
+            <h3 style="margin:0;font-size:20px;font-weight:600;color:var(--fg1)">Replies</h3>
+            <span style="font-size:13px;color:var(--fg3);font-variant-numeric:tabular-nums">{{ article.replyCount }}</span>
+          </div>
+          <sc-for list="{{ replies }}" as="rp" hint-placeholder-count="3">
+            <div style="display:flex;gap:12px;padding:16px 0;border-bottom:1px solid var(--hairline)">
+              <img src="{{ rp.avatar }}" alt="" style="flex:none;width:32px;height:32px;border-radius:999px;object-fit:cover">
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:4px">
+                <span style="font-size:14px;font-weight:600;color:var(--fg1)">{{ rp.name }} <span style="font-weight:400;color:var(--fg3)">{{ rp.handle }} · {{ rp.time }}</span></span>
+                <p style="margin:0;font-family:var(--font-body);font-size:15px;line-height:1.5;color:var(--fg1);text-wrap:pretty">{{ rp.text }}</p>
+              </div>
+            </div>
+          </sc-for>
+          <div style="display:flex;align-items:center;gap:10px;margin:16px 0 0;height:44px;padding:0 6px 0 16px;border-radius:999px;background:var(--bg-recess)">
+            <span style="flex:1;font-size:15px;color:var(--fg3)">Write a reply…</span>
+            <img src="assets/avatar-lina.svg" alt="" style="width:32px;height:32px;border-radius:999px">
+          </div>
+        </sc-if>
+      </div>
+    </sc-if>
+
+    <!-- PROFILE -->
+    <sc-if value="{{ isProfile }}">
+      <img src="{{ profile.cover }}" alt="" style="display:block;width:100%;height:210px;object-fit:cover">
+      <div style="padding:0 20px">
+        <img src="{{ profile.avatar }}" alt="" style="display:block;width:88px;height:88px;margin-top:-44px;border-radius:999px;object-fit:cover;border:4px solid var(--bg)">
+        <h2 style="margin:12px 0 2px;font-size:26px;font-weight:700;letter-spacing:-0.3px;color:var(--fg1)">{{ profile.name }}</h2>
+        <span style="display:block;font-family:var(--font-serif);font-style:italic;font-size:19px;color:var(--fg2)">{{ profile.pub }}</span>
+        <span style="display:block;margin-top:4px;font-family:var(--font-mono);font-size:13px;color:var(--fg3)">{{ profile.handle }}</span>
+        <p style="margin:12px 0 8px;font-size:15px;line-height:1.5;color:var(--fg2);text-wrap:pretty">{{ profile.bio }}</p>
+        <span style="display:block;font-size:13px;font-weight:500;color:var(--fg3);font-variant-numeric:tabular-nums">{{ profile.subsLabel }}</span>
+        <div style="display:flex;gap:10px;margin:18px 0 22px">
+          <sc-if value="{{ profile.isMe }}">
+            <button style="flex:1;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg-elevated);color:var(--fg1);font-size:15px;font-weight:600;cursor:pointer">Edit profile</button>
+            <button style="flex:1;height:44px;border-radius:12px;border:0;background:var(--fg1);color:var(--bg);font-size:15px;font-weight:600;cursor:pointer">New post</button>
+          </sc-if>
+          <sc-if value="{{ profile.showSubscribe }}"><button onClick="{{ profile.toggleSub }}" style="flex:1;height:44px;border-radius:12px;border:0;background:var(--fg1);color:var(--bg);font-size:15px;font-weight:600;cursor:pointer">{{ profile.subLabel }}</button></sc-if>
+          <sc-if value="{{ profile.showSubscribed }}"><button onClick="{{ profile.toggleSub }}" style="flex:1;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg-elevated);color:var(--fg1);font-size:15px;font-weight:600;display:flex;align-items:center;justify-content:center;gap:6px;cursor:pointer"><i class="ph ph-check" style="font-size:16px"></i>Subscribed</button></sc-if>
+          <sc-if value="{{ profile.notMe }}"><button aria-label="Notifications" style="flex:none;width:44px;height:44px;border-radius:12px;border:1px solid var(--line);background:var(--bg-elevated);color:var(--fg1);display:grid;place-items:center;cursor:pointer"><i class="ph ph-bell" style="font-size:20px"></i></button></sc-if>
+        </div>
+      </div>
+      <sc-if value="{{ ios }}">
+        <div style="margin:0 16px 16px;display:flex;padding:2px;border-radius:9px;background:var(--bg-recess)">
+          <sc-for list="{{ profileTabs }}" as="t" hint-placeholder-count="2">
+            <sc-if value="{{ t.active }}"><button onClick="{{ t.onClick }}" style="flex:1;height:32px;border:0;border-radius:7px;background:var(--bg-elevated);box-shadow:0 3px 8px rgba(0,0,0,0.12),0 1px 1px rgba(0,0,0,0.04);font-size:13px;font-weight:600;color:var(--fg1);cursor:pointer">{{ t.label }}</button></sc-if>
+            <sc-if value="{{ t.inactive }}"><button onClick="{{ t.onClick }}" style="flex:1;height:32px;border:0;border-radius:7px;background:transparent;font-size:13px;font-weight:500;color:var(--fg2);cursor:pointer">{{ t.label }}</button></sc-if>
+          </sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{ md }}">
+        <div style="display:flex;border-bottom:1px solid var(--line);margin-bottom:16px">
+          <sc-for list="{{ profileTabs }}" as="t" hint-placeholder-count="2">
+            <button onClick="{{ t.onClick }}" style="flex:1;height:48px;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;justify-content:flex-end;cursor:pointer">
+              <span style="flex:1;display:flex;align-items:center;font-size:14px;font-weight:500;color:var(--fg1)">{{ t.label }}</span>
+              <sc-if value="{{ t.active }}"><span style="width:56px;height:3px;border-radius:3px 3px 0 0;background:var(--fg1)"></span></sc-if>
+              <sc-if value="{{ t.inactive }}"><span style="height:3px"></span></sc-if>
+            </button>
+          </sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{ profileShowPosts }}">
+        <div style="margin:0 16px;background:var(--bg-elevated);border:1px solid var(--hairline);border-radius:22px;box-shadow:var(--shadow-2);overflow:hidden">
+          <sc-for list="{{ profilePosts }}" as="r" hint-placeholder-count="2">
+            <div onClick="{{ r.open }}" style="display:flex;gap:14px;padding:16px;border-bottom:1px solid var(--hairline);cursor:pointer">
+              <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:6px">
+                <span style="font-family:var(--font-serif);font-size:20px;font-weight:500;line-height:1.18;color:var(--fg1)">{{ r.title }}</span>
+                <span style="font-size:14px;line-height:1.4;color:var(--fg3);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{{ r.dek }}</span>
+                <span style="font-size:12px;font-weight:500;color:var(--fg3);display:flex;align-items:center;gap:5px"><sc-if value="{{ r.paid }}"><i class="ph-fill ph-lock-simple" style="font-size:12px"></i></sc-if>{{ r.meta }}</span>
+              </div>
+              <sc-if value="{{ r.hasImage }}"><img src="{{ r.image }}" alt="" style="flex:none;width:80px;height:80px;border-radius:12px;object-fit:cover"></sc-if>
+            </div>
+          </sc-for>
+        </div>
+      </sc-if>
+      <sc-if value="{{ profileShowNotes }}">
+        <div style="display:flex;flex-direction:column;gap:12px;padding:0 16px">
+          <sc-for list="{{ profileNotes }}" as="item" hint-placeholder-count="2">
+            <div style="background:var(--bg-elevated);border:1px solid var(--hairline);border-radius:22px;box-shadow:var(--shadow-2);padding:16px;display:flex;flex-direction:column;gap:10px">
+              <span style="font-size:13px;color:var(--fg3)">{{ item.time }}</span>
+              <p style="margin:0;font-family:var(--font-body);font-size:16px;line-height:1.5;color:var(--fg1);text-wrap:pretty">{{ item.text }}</p>
+              <sc-if value="{{ item.hasImage }}"><img src="{{ item.image }}" alt="" style="width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:14px;display:block"></sc-if>
+            </div>
+          </sc-for>
+          <sc-if value="{{ profileNoNotes }}"><p style="margin:0;padding:32px 8px;text-align:center;font-size:15px;color:var(--fg3)">No notes yet.</p></sc-if>
+        </div>
+      </sc-if>
+    </sc-if>
+
+    <div style="height:{{ spacerBottom }}px"></div>
+  </div>
+
+  <!-- ================= iOS CHROME ================= -->
+  <sc-if value="{{ ios }}" hint-placeholder-val="{{ true }}">
+    <div style="position:absolute;top:0;left:0;right:0;height:98px;z-index:20;pointer-events:none">
+      <sc-if value="{{ collapsed }}"><div style="position:absolute;inset:0;background:var(--material-regular);-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);border-bottom:1px solid var(--hairline)"></div></sc-if>
+      <div style="position:absolute;left:0;right:0;top:0;height:54px;display:flex;align-items:center;justify-content:space-between;padding:6px 34px 0 44px;font-size:17px;font-weight:600;color:var(--fg1)">
+        <span style="font-variant-numeric:tabular-nums">9:41</span>
+        <span style="display:flex;gap:6px;align-items:center;font-size:18px"><i class="ph-fill ph-cell-signal-full"></i><i class="ph-fill ph-wifi-high"></i><i class="ph-fill ph-battery-full" style="font-size:24px"></i></span>
+      </div>
+      <div style="position:absolute;top:11px;left:50%;transform:translateX(-50%);width:124px;height:36px;border-radius:20px;background:#000000"></div>
+      <div style="position:absolute;left:0;right:0;top:54px;height:44px;display:flex;align-items:center;justify-content:space-between;padding:0 16px;pointer-events:auto">
+        <sc-if value="{{ isPushed }}">
+          <button onClick="{{ back }}" aria-label="Back" style="width:44px;height:44px;border-radius:999px;border:1px solid var(--hairline);background:var(--material-regular);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:var(--shadow-2);color:var(--fg1);display:grid;place-items:center;cursor:pointer"><i class="ph ph-caret-left" style="font-size:22px"></i></button>
+        </sc-if>
+        <sc-if value="{{ isRoot }}"><span></span></sc-if>
+        <sc-if value="{{ collapsed }}"><span style="position:absolute;left:80px;right:80px;text-align:center;font-size:17px;font-weight:600;color:var(--fg1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ title }}</span></sc-if>
+        <div style="display:flex;gap:10px;align-items:center">
+          <sc-if value="{{ isRoot }}">
+            <button aria-label="Compose" style="width:44px;height:44px;border-radius:999px;border:1px solid var(--hairline);background:var(--material-regular);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:var(--shadow-2);color:var(--fg1);display:grid;place-items:center;cursor:pointer"><i class="ph ph-note-pencil" style="font-size:21px"></i></button>
+            <button onClick="{{ openMe }}" aria-label="Profile" style="width:44px;height:44px;padding:0;border-radius:999px;border:0;background:transparent;cursor:pointer;display:grid;place-items:center"><img src="assets/avatar-lina.svg" alt="" style="width:36px;height:36px;border-radius:999px;object-fit:cover"></button>
+          </sc-if>
+          <sc-if value="{{ isPushed }}">
+            <button aria-label="Share" style="width:44px;height:44px;border-radius:999px;border:1px solid var(--hairline);background:var(--material-regular);-webkit-backdrop-filter:blur(20px);backdrop-filter:blur(20px);box-shadow:var(--shadow-2);color:var(--fg1);display:grid;place-items:center;cursor:pointer"><i class="ph ph-export" style="font-size:20px"></i></button>
+          </sc-if>
+        </div>
+      </div>
+    </div>
+
+    <sc-if value="{{ showTabsGlass }}">
+      <div style="position:absolute;left:12px;right:12px;bottom:24px;height:64px;z-index:20;display:flex;align-items:center;padding:0 4px;border-radius:999px;background:var(--material-regular);-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);border:1px solid var(--hairline);box-shadow:var(--shadow-3)">
+        <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="5">
+          <sc-if value="{{ t.active }}">
+            <button onClick="{{ t.onClick }}" style="flex:1;height:56px;border:0;border-radius:999px;background:var(--bg-recess);color:var(--fg1);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;padding:0">
+              <i class="ph-fill {{ t.icon }}" style="font-size:24px"></i><span style="font-size:10px;font-weight:600">{{ t.label }}</span>
+            </button>
+          </sc-if>
+          <sc-if value="{{ t.inactive }}">
+            <button onClick="{{ t.onClick }}" style="flex:1;height:56px;border:0;border-radius:999px;background:transparent;color:var(--fg2);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;padding:0">
+              <i class="ph {{ t.icon }}" style="font-size:24px"></i><span style="font-size:10px;font-weight:500">{{ t.label }}</span>
+            </button>
+          </sc-if>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{ showTabsClassic }}">
+      <div style="position:absolute;left:0;right:0;bottom:0;height:83px;z-index:20;display:flex;align-items:flex-start;padding:6px 4px 0;background:var(--material-regular);-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);border-top:1px solid var(--hairline)">
+        <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="5">
+          <sc-if value="{{ t.active }}"><button onClick="{{ t.onClick }}" style="flex:1;height:48px;border:0;background:transparent;color:var(--fg1);display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;padding:0"><i class="ph-fill {{ t.icon }}" style="font-size:26px"></i><span style="font-size:10px;font-weight:600">{{ t.label }}</span></button></sc-if>
+          <sc-if value="{{ t.inactive }}"><button onClick="{{ t.onClick }}" style="flex:1;height:48px;border:0;background:transparent;color:var(--fg3);display:flex;flex-direction:column;align-items:center;gap:2px;cursor:pointer;padding:0"><i class="ph {{ t.icon }}" style="font-size:26px"></i><span style="font-size:10px;font-weight:500">{{ t.label }}</span></button></sc-if>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{ isArticle }}">
+      <div style="position:absolute;left:16px;right:16px;bottom:24px;height:56px;z-index:20;display:flex;align-items:center;justify-content:space-around;border-radius:999px;background:var(--material-regular);-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);border:1px solid var(--hairline);box-shadow:var(--shadow-3);color:var(--fg1)">
+        <button onClick="{{ article.onLike }}" style="height:44px;padding:0 10px;border:0;background:transparent;color:var(--fg1);display:flex;align-items:center;gap:6px;font-size:14px;font-variant-numeric:tabular-nums;cursor:pointer"><sc-if value="{{ article.liked }}"><i class="ph-fill ph-heart" style="font-size:22px;color:var(--spine-500)"></i></sc-if><sc-if value="{{ article.notLiked }}"><i class="ph ph-heart" style="font-size:22px"></i></sc-if>{{ article.likes }}</button>
+        <button style="height:44px;padding:0 10px;border:0;background:transparent;color:var(--fg1);display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer"><i class="ph ph-chat-circle" style="font-size:22px"></i>{{ article.replyCount }}</button>
+        <button aria-label="Boost" style="width:44px;height:44px;border:0;background:transparent;color:var(--fg1);cursor:pointer"><i class="ph ph-repeat" style="font-size:22px"></i></button>
+        <button aria-label="Save" style="width:44px;height:44px;border:0;background:transparent;color:var(--fg1);cursor:pointer"><i class="ph ph-bookmark-simple" style="font-size:22px"></i></button>
+      </div>
+    </sc-if>
+    <div style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:var(--fg1);z-index:30;pointer-events:none"></div>
+  </sc-if>
+
+  <!-- ================= ANDROID / MATERIAL CHROME ================= -->
+  <sc-if value="{{ md }}">
+    <div style="position:absolute;top:0;left:0;right:0;z-index:20">
+      <sc-if value="{{ mdRaised }}"><div style="position:absolute;inset:0;background:var(--bg-recess)"></div></sc-if>
+      <sc-if value="{{ mdFlat }}"><div style="position:absolute;inset:0;background:var(--bg)"></div></sc-if>
+      <div style="position:relative;height:32px;display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-size:14px;font-weight:500;color:var(--fg1)">
+        <span style="font-variant-numeric:tabular-nums">9:41</span>
+        <span style="position:absolute;left:50%;top:8px;transform:translateX(-50%);width:14px;height:14px;border-radius:999px;background:#000000"></span>
+        <span style="display:flex;gap:5px;align-items:center;font-size:16px"><i class="ph-fill ph-wifi-high"></i><i class="ph-fill ph-cell-signal-full"></i><i class="ph-fill ph-battery-full" style="font-size:20px"></i></span>
+      </div>
+      <div style="position:relative;height:64px;display:flex;align-items:center;gap:4px;padding:0 4px 0 4px">
+        <sc-if value="{{ isPushed }}"><button onClick="{{ back }}" aria-label="Back" style="flex:none;width:48px;height:48px;border-radius:999px;border:0;background:transparent;color:var(--fg1);display:grid;place-items:center;cursor:pointer"><i class="ph ph-arrow-left" style="font-size:24px"></i></button></sc-if>
+        <sc-if value="{{ isRoot }}"><span style="width:12px"></span></sc-if>
+        <span style="flex:1;min-width:0;font-size:22px;font-weight:400;color:var(--fg1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ title }}</span>
+        <sc-if value="{{ isRoot }}">
+          <button aria-label="Search" style="flex:none;width:48px;height:48px;border-radius:999px;border:0;background:transparent;color:var(--fg1);display:grid;place-items:center;cursor:pointer"><i class="ph ph-magnifying-glass" style="font-size:24px"></i></button>
+          <button onClick="{{ openMe }}" aria-label="Profile" style="flex:none;width:48px;height:48px;padding:0;border-radius:999px;border:0;background:transparent;display:grid;place-items:center;cursor:pointer"><img src="assets/avatar-lina.svg" alt="" style="width:32px;height:32px;border-radius:999px;object-fit:cover"></button>
+        </sc-if>
+        <sc-if value="{{ isPushed }}">
+          <button aria-label="Share" style="flex:none;width:48px;height:48px;border-radius:999px;border:0;background:transparent;color:var(--fg1);display:grid;place-items:center;cursor:pointer"><i class="ph ph-share-network" style="font-size:24px"></i></button>
+          <button aria-label="More" style="flex:none;width:48px;height:48px;border-radius:999px;border:0;background:transparent;color:var(--fg1);display:grid;place-items:center;cursor:pointer"><i class="ph ph-dots-three-vertical" style="font-size:24px"></i></button>
+        </sc-if>
+      </div>
+      <sc-if value="{{ mdFeedTabs }}">
+        <div style="position:relative;height:48px;display:flex;border-bottom:1px solid var(--line)">
+          <sc-for list="{{ feedTabs }}" as="t" hint-placeholder-count="2">
+            <button onClick="{{ t.onClick }}" style="flex:1;height:48px;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;cursor:pointer;padding:0">
+              <sc-if value="{{ t.active }}"><span style="flex:1;display:flex;align-items:center;font-size:14px;font-weight:600;color:var(--fg1)">{{ t.label }}</span><span style="width:72px;height:3px;border-radius:3px 3px 0 0;background:var(--fg1)"></span></sc-if>
+              <sc-if value="{{ t.inactive }}"><span style="flex:1;display:flex;align-items:center;font-size:14px;font-weight:500;color:var(--fg2)">{{ t.label }}</span><span style="height:3px"></span></sc-if>
+            </button>
+          </sc-for>
+        </div>
+      </sc-if>
+    </div>
+
+    <sc-if value="{{ mdFab }}">
+      <button aria-label="Compose" style="position:absolute;right:16px;bottom:112px;z-index:21;width:56px;height:56px;border-radius:16px;border:0;background:var(--accent-500);color:var(--fg-on-accent);box-shadow:var(--shadow-3);display:grid;place-items:center;cursor:pointer"><i class="ph ph-pencil-simple-line" style="font-size:24px"></i></button>
+    </sc-if>
+
+    <sc-if value="{{ showTabBar }}">
+      <div style="position:absolute;left:0;right:0;bottom:0;height:96px;z-index:20;background:var(--bg-recess);display:flex;padding:12px 0 0">
+        <sc-for list="{{ tabs }}" as="t" hint-placeholder-count="5">
+          <button onClick="{{ t.onClick }}" style="flex:1;height:64px;border:0;background:transparent;display:flex;flex-direction:column;align-items:center;gap:4px;cursor:pointer;padding:0">
+            <sc-if value="{{ t.active }}">
+              <span style="width:64px;height:32px;border-radius:16px;background:var(--bg-well);color:var(--fg1);display:grid;place-items:center"><i class="ph-fill {{ t.icon }}" style="font-size:22px"></i></span>
+              <span style="font-size:12px;font-weight:600;color:var(--fg1)">{{ t.label }}</span>
+            </sc-if>
+            <sc-if value="{{ t.inactive }}">
+              <span style="width:64px;height:32px;border-radius:16px;color:var(--fg2);display:grid;place-items:center"><i class="ph {{ t.icon }}" style="font-size:22px"></i></span>
+              <span style="font-size:12px;font-weight:500;color:var(--fg2)">{{ t.label }}</span>
+            </sc-if>
+          </button>
+        </sc-for>
+      </div>
+    </sc-if>
+    <sc-if value="{{ isArticle }}">
+      <div style="position:absolute;left:0;right:0;bottom:0;height:96px;z-index:20;background:var(--bg-recess);display:flex;align-items:flex-start;padding:12px 8px 0;gap:4px">
+        <button onClick="{{ article.onLike }}" style="height:48px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:var(--fg1);display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer"><sc-if value="{{ article.liked }}"><i class="ph-fill ph-heart" style="font-size:24px;color:var(--spine-500)"></i></sc-if><sc-if value="{{ article.notLiked }}"><i class="ph ph-heart" style="font-size:24px"></i></sc-if>{{ article.likes }}</button>
+        <button style="height:48px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:var(--fg1);display:flex;align-items:center;gap:6px;font-size:14px;cursor:pointer"><i class="ph ph-chat-circle" style="font-size:24px"></i>{{ article.replyCount }}</button>
+        <button aria-label="Save" style="width:48px;height:48px;border:0;background:transparent;color:var(--fg1);cursor:pointer"><i class="ph ph-bookmark-simple" style="font-size:24px"></i></button>
+        <span style="flex:1"></span>
+        <button aria-label="Listen" style="width:56px;height:56px;margin-top:-4px;border-radius:16px;border:0;background:var(--accent-500);color:var(--fg-on-accent);box-shadow:var(--shadow-2);display:grid;place-items:center;cursor:pointer"><i class="ph-fill ph-headphones" style="font-size:24px"></i></button>
+      </div>
+    </sc-if>
+    <div style="position:absolute;bottom:8px;left:50%;transform:translateX(-50%);width:108px;height:4px;border-radius:2px;background:var(--fg2);z-index:30;pointer-events:none"></div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;$preview&quot;:{&quot;width&quot;:390,&quot;height&quot;:844},&quot;platform&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;ios&quot;,&quot;android&quot;,&quot;auto&quot;],&quot;default&quot;:&quot;ios&quot;,&quot;tsType&quot;:&quot;'ios'|'android'|'auto'&quot;},&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;light&quot;,&quot;dim&quot;,&quot;dark&quot;],&quot;default&quot;:&quot;light&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;iosTabStyle&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;glass&quot;,&quot;classic&quot;],&quot;default&quot;:&quot;glass&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;startTab&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;home&quot;,&quot;read&quot;,&quot;casts&quot;,&quot;activity&quot;,&quot;communities&quot;],&quot;default&quot;:&quot;home&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+class Component extends DCLogic {
+  state = { tab: this.props.startTab || 'home', homeFeed: 'subs', readFeed: 'subs', stack: [], collapsed: false, raised: false,
+    unlocked: {}, subs: { mara: true, theo: true, noor: true, jonah: true }, liked: {}, plan: 'month', profileTab: 'posts', playing: null };
+  scrollRef = React.createRef();
+
+  W = {
+    mara: { name: 'Mara Okafor', pub: 'The Slow Hour', handle: '@mara@ani.social', avatar: 'assets/avatar-mara.svg', cover: 'assets/photo-window.svg', bio: 'Essays on attention, rest and the rooms we read in. A new letter every other Sunday.', subs: '4,210', paid: true, price: '$6' },
+    theo: { name: 'Theo Lindqvist', pub: 'Field Notes', handle: '@theo@writing.exchange', avatar: 'assets/avatar-theo.svg', cover: 'assets/photo-desk.svg', bio: 'A working notebook on craft, tools and the small mechanics of writing.', subs: '1,880', paid: false },
+    noor: { name: 'Noor Haddad', pub: 'Marginalia', handle: '@noor@ani.social', avatar: 'assets/avatar-noor.svg', cover: 'assets/photo-books.svg', bio: 'Reading notes from the edges of the page. Poetry, translation and the occasional rant.', subs: '2,640', paid: true, price: '$5' },
+    inez: { name: 'Inez Calloway', pub: 'Small Rooms', handle: '@inez@mastodon.social', avatar: 'assets/avatar-inez.svg', cover: 'assets/photo-nook.svg', bio: 'Short fiction and long walks. Mostly written on the bus.', subs: '930', paid: false },
+    jonah: { name: 'Jonah Reyes', pub: 'Low Tide Radio', handle: '@jonah@ani.social', avatar: 'assets/avatar-jonah.svg', cover: 'assets/photo-coffee.svg', bio: 'A weekly conversation about independent media and the people making it.', subs: '6,105', paid: true, price: '$8' },
+    dami: { name: 'Dami Adeyemi', pub: 'Common Ground', handle: '@dami@ani.social', avatar: 'assets/avatar-dami.svg', cover: 'assets/photo-shelf.svg', bio: 'Local politics, slowly explained. Council meetings so you don’t have to.', subs: '3,370', paid: false },
+    lina: { name: 'Lina Sato', pub: 'Paper Lanterns', handle: '@lina@ani.social', avatar: 'assets/avatar-lina.svg', cover: 'assets/photo-coffee.svg', bio: 'Notes from a reader learning to write.', subs: '112', paid: false, me: true }
+  };
+
+  A = {
+    a1: { w: 'mara', title: 'The case for reading slowly', dek: 'Speed was never the point. On relearning how to stay with a page.', img: 'assets/photo-window.svg', min: 11, paid: true, date: 'Sunday', likes: 412, replies: 38, paras: [
+      'There is a chair by the window in the county library that gets the afternoon light for about forty minutes. I have started planning my week around it.',
+      'For most of the last decade I read the way I scrolled: fast, hungry, and with a faint sense that I was falling behind. I finished books the way you finish a chore. Somewhere along the way I stopped remembering them.',
+      'This winter I tried something smaller. One chapter a day, no more. A pencil, a notebook, and the rule that I could not pick up my phone until the chapter was done.',
+      'The first week was uncomfortable in the way that quiet is uncomfortable when you are not used to it. By the third week, sentences began to land differently. I noticed rhythm. I noticed when a writer was tired.',
+      'Slowness is not a virtue on its own. It is a condition — a room you make for attention to walk into. Most of our tools are designed to keep that room crowded.',
+      'What I am proposing is not a detox, and certainly not a purity test. It is a practice: a small, repeatable way of telling the work in front of you that it has your whole self, for a while.'] },
+    a2: { w: 'noor', title: 'Notes in the margin of a borrowed book', dek: 'What strangers’ pencil marks taught me about translation.', img: 'assets/photo-books.svg', min: 7, paid: false, date: 'Yesterday', likes: 188, replies: 14, paras: [
+      'The copy of Szymborska I borrowed had belonged to at least three people before me. Each of them underlined different lines.',
+      'One reader circled verbs. Another wrote tiny question marks beside every line break. The third, in green ink, translated single words back into Polish.',
+      'Reading all of them at once felt like sitting in on a conversation that had been going on for years. Translation, I think, is always that — a conversation you join late.'] },
+    a3: { w: 'theo', title: 'A desk is an argument', dek: 'Every tool you keep within reach is a claim about the work.', img: 'assets/photo-desk.svg', min: 6, paid: false, date: 'Tuesday', likes: 96, replies: 9, paras: [
+      'Look at a writer’s desk and you can usually guess what they are avoiding.',
+      'Mine, for a long time, held three notebooks, two pens that did not work, and a second monitor dedicated to news. Each was a small vote for being interrupted.',
+      'Clearing it was not about minimalism. It was about deciding, out loud, what the desk was for.'] },
+    a4: { w: 'dami', title: 'How a town budget actually gets made', dek: 'Four months, nine meetings and one very long spreadsheet.', img: 'assets/photo-shelf.svg', min: 14, paid: false, date: 'Monday', likes: 241, replies: 31, paras: [
+      'Most people meet their local budget once a year, as a headline. It starts much earlier, in rooms with bad coffee.',
+      'This is a walk through every stage, with the documents linked, so the next time a number shows up in the paper you will know where it came from.',
+      'None of it is secret. Almost all of it is boring. That is exactly why it matters.'] },
+    a5: { w: 'inez', post: true, title: 'I keep a list of overheard sentences', dek: 'I keep a list of overheard sentences in the back of my notebook. This week: “She only waters it when it’s sad.” “We’re not lost, we’re early.”', min: 3, paid: false, date: '6h', likes: 57, replies: 8, paras: [
+      'I keep a list of overheard sentences in the back of my notebook. This week: “She only waters it when it’s sad.” “We’re not lost, we’re early.” “Tell your mother the soup is fine.”',
+      'Every few months I read the list from the start and try to write a story that could hold one of them. Most never make it. A few turned into the best things I’ve written.',
+      'If you have one from this week, reply with it. I promise to treat it gently.'] },
+    a6: { w: 'jonah', title: 'Who owns the feed?', dek: 'Writers are leaving big platforms and taking their readers with them. Here is what the move actually looks like.', img: 'assets/photo-coffee.svg', min: 9, paid: true, date: 'Friday', likes: 530, replies: 62, paras: [
+      'When a platform decides what your readers see, you do not have readers. You have a lease.',
+      'Over the last year I talked with twenty-three writers who packed up their newsletters and moved to federated tools. Their reasons were less ideological than you might expect.',
+      'Mostly, they wanted to know that if they spoke, the people who asked to hear them would actually hear them.',
+      'The tradeoffs are real. Discovery is slower. Payments take more setup. But the relationship stays theirs.'] }
+  };
+
+  N = {
+    subs: [
+      { id: 'n1', w: 'mara', time: '2h', text: 'Drafting Sunday’s letter in the library again. The radiators here clank like they’re applauding.', image: 'assets/photo-nook.svg', replies: 12, boosts: 4, likes: 86 },
+      { id: 'n2', w: 'theo', time: '4h', text: 'Small rule I keep coming back to: if a sentence needs a semicolon to survive, it probably wants to be two sentences.', replies: 31, boosts: 18, likes: 204 },
+      { id: 'n3', w: 'noor', time: '1d', text: 'Wrote about the three strangers who annotated the same library book before me.', attach: 'a2', replies: 7, boosts: 11, likes: 93 },
+      { id: 'n4', w: 'jonah', time: '1d', text: 'New episode. Three writers who left big platforms and took their readers with them.', cast: true, replies: 19, boosts: 40, likes: 158 }
+    ],
+    popular: [
+      { id: 'n5', w: 'dami', time: '3h', text: 'Council voted 6–3 to keep the branch library open on Sundays. Full breakdown of who said what in tomorrow’s post.', replies: 54, boosts: 120, likes: 611 },
+      { id: 'n6', w: 'inez', time: '5h', text: 'Overheard on the 14 bus: “We’re not lost, we’re early.” Going straight into the notebook.', image: 'assets/photo-window.svg', replies: 22, boosts: 35, likes: 340 }
+    ]
+  };
+
+  replies = [
+    { w: 'theo', time: '1d', text: 'The chair-by-the-window detail is doing a lot of quiet work here. I want that forty minutes too.' },
+    { w: 'noor', time: '1d', text: 'Pencil, notebook, one chapter. I tried this with Middlemarch last spring and it finally stuck.' },
+    { w: 'dami', time: '20h', text: '“A room you make for attention to walk into” — saving this one.' }
+  ];
+
+  platform() {
+    let p = this.props.platform || 'ios';
+    if (p === 'auto') p = /android/i.test(navigator.userAgent) ? 'md' : 'ios';
+    return p === 'android' ? 'md' : p;
+  }
+  resetScroll() { const el = this.scrollRef.current; if (el) el.scrollTop = 0; }
+  go(tab) { this.setState({ tab, stack: [], collapsed: false, raised: false }, () => this.resetScroll()); }
+  push(s) { this.setState(st => ({ stack: [...st.stack, s], collapsed: false, raised: false, profileTab: 'posts' }), () => this.resetScroll()); }
+  back = () => this.setState(st => ({ stack: st.stack.slice(0, -1), collapsed: false, raised: false }), () => this.resetScroll());
+  onScroll = e => {
+    const t = e.currentTarget.scrollTop;
+    const c = t > 40, r = t > 4;
+    if (c !== this.state.collapsed || r !== this.state.raised) this.setState({ collapsed: c, raised: r });
+  };
+  toggleSub(id) { this.setState(s => ({ subs: { ...s.subs, [id]: !s.subs[id] } })); }
+  toggleLike(id) { this.setState(s => ({ liked: { ...s.liked, [id]: !s.liked[id] } })); }
+
+  openArticle = id => () => this.push({ type: 'article', id });
+  openWriter = id => () => this.push({ type: 'profile', id });
+
+  note(n) {
+    const w = this.W[n.w], liked = !!this.state.liked[n.id];
+    let attach = null;
+    if (n.attach) { const a = this.A[n.attach]; attach = { title: a.title, sub: w.pub + ' · ' + a.min + ' min read', img: a.img, open: this.openArticle(n.attach) }; }
+    if (n.cast) attach = { title: 'Who owns the feed?', sub: 'Low Tide Radio · 48 min episode', img: 'assets/photo-coffee.svg', open: () => this.go('casts') };
+    return { ...n, name: w.name, handle: w.handle, avatar: w.avatar, hasImage: !!n.image, hasAttach: !!attach, attach: attach || {},
+      liked, notLiked: !liked, likes: n.likes + (liked ? 1 : 0), openAuthor: this.openWriter(n.w), onLike: () => this.toggleLike(n.id) };
+  }
+  row(id) {
+    const a = this.A[id], w = this.W[a.w];
+    return { id, title: a.title, dek: a.dek, image: a.img, hasImage: !!a.img, paid: a.paid, pubAvatar: w.avatar,
+      pubLabel: a.post ? w.handle : w.pub, meta: a.min + ' min read · ' + a.date + (a.paid ? ' · Paid' : ''), open: this.openArticle(id) };
+  }
+
+  renderVals() {
+    const P = this.platform(), ios = P === 'ios', md = !ios;
+    const st = this.state, cur = st.stack[st.stack.length - 1];
+    const isRoot = !cur, isPushed = !!cur;
+    const isArticle = cur && cur.type === 'article', isProfile = cur && cur.type === 'profile';
+    const T = { home: 'Home', read: 'Read', casts: 'Casts', activity: 'Activity', communities: 'Communities' };
+    const homeTab = isRoot && st.tab === 'home', readTab = isRoot && st.tab === 'read';
+    const hasFeedTabs = homeTab || readTab;
+    let title = T[st.tab];
+    if (isArticle) title = this.W[this.A[cur.id].w].pub;
+    if (isProfile) title = this.W[cur.id].name;
+
+    const feedKey = homeTab ? 'homeFeed' : 'readFeed';
+    const feedTabs = [['subs', homeTab ? 'Subscriptions' : 'Subscribed'], ['foryou', 'For you']].map(([k, label]) => {
+      const active = st[feedKey] === k;
+      return { label, active, inactive: !active, onClick: () => this.setState({ [feedKey]: k }) };
+    });
+
+    const icons = { home: 'ph-house', read: 'ph-book-open-text', casts: 'ph-headphones', activity: 'ph-bell', communities: 'ph-users-three' };
+    const tabs = Object.keys(T).map(k => {
+      const active = st.tab === k;
+      return { label: T[k], icon: icons[k], active, inactive: !active, onClick: () => this.go(k) };
+    });
+
+    const showTabBar = !isArticle;
+    const glass = (this.props.iosTabStyle || 'glass') === 'glass';
+
+    let spacerTop;
+    if (ios) spacerTop = (isRoot ? 98 : 0);
+    else spacerTop = 96 + (hasFeedTabs ? 48 : 0);
+    if (isArticle && !this.A[cur.id].img) spacerTop = ios ? 110 : 96;
+    const spacerBottom = ios ? (isArticle ? 110 : (glass ? 110 : 100)) : 120;
+
+    let article = {}, replies = [];
+    if (isArticle) {
+      const a = this.A[cur.id], w = this.W[a.w], sub = !!st.subs[a.w];
+      const locked = a.paid && !st.unlocked[cur.id];
+      const liked = !!st.liked[cur.id];
+      article = { title: a.title, dek: a.dek, hasDek: !a.post, image: a.img, hasImage: !!a.img,
+        pubLabel: a.post ? 'Long post' : w.pub, pub: w.pub, author: w.name, authorFirst: w.name.split(' ')[0], avatar: w.avatar,
+        meta: a.date + ' · ' + a.min + ' min read', listen: a.min + ' min', subscribed: sub, notSubscribed: !sub,
+        toggleSub: () => this.toggleSub(a.w), openAuthor: this.openWriter(a.w), locked, open: !locked,
+        paras: locked ? a.paras.slice(0, 3) : a.paras, replyCount: a.replies, liked, notLiked: !liked, likes: a.likes + (liked ? 1 : 0),
+        onLike: () => this.toggleLike(cur.id),
+        unlock: () => this.setState(s => ({ unlocked: { ...s.unlocked, [cur.id]: true }, subs: { ...s.subs, [a.w]: true } })) };
+      replies = this.replies.map(r => ({ ...r, name: this.W[r.w].name, handle: this.W[r.w].handle, avatar: this.W[r.w].avatar }));
+      var plans = [['month', 'Monthly', w.price + ' / month'], ['year', 'Yearly', '$' + (parseInt((w.price || '$6').slice(1)) * 10) + ' / year']].map(([k, label, price]) => ({
+        label, price, active: st.plan === k, inactive: st.plan !== k, select: () => this.setState({ plan: k }) }));
+    }
+
+    let profile = {}, profilePosts = [], profileNotes = [];
+    if (isProfile) {
+      const w = this.W[cur.id], sub = !!st.subs[cur.id];
+      profile = { ...w, isMe: !!w.me, notMe: !w.me, showSubscribe: !w.me && !sub, showSubscribed: !w.me && sub,
+        subLabel: w.paid ? 'Subscribe · ' + w.price + '/mo' : 'Subscribe for free', subsLabel: w.subs + ' subscribers',
+        toggleSub: () => this.toggleSub(cur.id) };
+      profilePosts = Object.keys(this.A).filter(k => this.A[k].w === cur.id).map(k => this.row(k));
+      profileNotes = [...this.N.subs, ...this.N.popular].filter(n => n.w === cur.id).map(n => this.note(n));
+    }
+    const profileTabs = [['posts', 'Posts'], ['notes', 'Notes']].map(([k, label]) => ({ label, active: st.profileTab === k, inactive: st.profileTab !== k, onClick: () => this.setState({ profileTab: k }) }));
+
+    const readIds = st.readFeed === 'subs' ? ['a1', 'a2', 'a5', 'a3'] : ['a6', 'a4', 'a3'];
+    const emptyMap = {
+      activity: ['ph-bell', 'You’re all caught up. Replies, boosts and new subscribers will gather here.'],
+      communities: ['ph-users-three', 'Communities are on the way: small groups of readers and writers, federated with the rest of the fediverse.']
+    };
+    const isEmptyTab = isRoot && !!emptyMap[st.tab];
+
+    return {
+      theme: this.props.theme || 'light', ios, md, isRoot, isPushed, title, collapsed: st.collapsed,
+      scrollRef: this.scrollRef, onScroll: this.onScroll, back: this.back, openMe: this.openWriter('lina'),
+      spacerTop, spacerBottom,
+      iosRootTitle: ios && isRoot, iosFeedTabs: ios && hasFeedTabs, mdFeedTabs: md && hasFeedTabs, mdRootGap: md && isRoot && !hasFeedTabs,
+      mdRaised: st.raised, mdFlat: !st.raised, mdFab: md && isRoot && (homeTab || readTab),
+      feedTabs, tabs, showTabBar, showTabsGlass: showTabBar && glass, showTabsClassic: showTabBar && !glass,
+      isHomeSubs: homeTab && st.homeFeed === 'subs', isHomeForYou: homeTab && st.homeFeed === 'foryou',
+      storyRow: ['mara', 'theo', 'noor', 'jonah', 'inez', 'dami'].map(k => ({ avatar: this.W[k].avatar, short: this.W[k].pub, open: this.openWriter(k) })),
+      notesSubs: this.N.subs.map(n => this.note(n)), notesPopular: this.N.popular.map(n => this.note(n)),
+      hashtags: ['#slowmedia', '#essays', '#translation', '#localnews', '#poetry'],
+      recommended: ['dami', 'inez', 'jonah'].map(k => { const s = !!st.subs[k]; return { ...this.W[k], subscribed: s, notSubscribed: !s, toggle: () => this.toggleSub(k), open: this.openWriter(k) }; }),
+      isRead: readTab, featured: this.row(readIds[0]), readList: readIds.slice(1).map(id => this.row(id)),
+      isCasts: isRoot && st.tab === 'casts',
+      shows: [['Low Tide Radio', 'Jonah Reyes', 'assets/photo-coffee.svg', 'jonah'], ['The Slow Hour, read aloud', 'Mara Okafor', 'assets/photo-window.svg', 'mara'], ['Marginalia Audio', 'Noor Haddad', 'assets/photo-books.svg', 'noor']].map(([title, host, image, w]) => ({ title, host, image, open: this.openWriter(w) })),
+      episodes: [['e1', 'Who owns the feed?', 'Low Tide Radio · Fri · 48 min', 'assets/photo-coffee.svg'], ['e2', 'The case for reading slowly', 'The Slow Hour · Sun · 22 min', 'assets/photo-window.svg'], ['e3', 'Szymborska, three ways', 'Marginalia Audio · Wed · 31 min', 'assets/photo-books.svg'], ['e4', 'Paying writers directly', 'Low Tide Radio · Last week · 52 min', 'assets/photo-desk.svg']].map(([id, title, meta, image]) => ({ title, meta, image, playing: st.playing === id, paused: st.playing !== id, toggle: () => this.setState(s => ({ playing: s.playing === id ? null : id })) })),
+      isEmptyTab, emptyIcon: isEmptyTab ? emptyMap[st.tab][0] : '', emptyText: isEmptyTab ? emptyMap[st.tab][1] : '',
+      isArticle: !!isArticle, article, replies, plans: plans || [],
+      isProfile: !!isProfile, profile, profileTabs, profilePosts, profileNotes,
+      profileShowPosts: st.profileTab === 'posts', profileShowNotes: st.profileTab === 'notes', profileNoNotes: profileNotes.length === 0
+    };
+  }
+}
+</script>
+</body>
+</html>

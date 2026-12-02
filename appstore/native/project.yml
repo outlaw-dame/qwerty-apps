@@ -1,0 +1,50 @@
+# XcodeGen spec — run "xcodegen generate" to create Qwerty.xcodeproj
+name: Qwerty
+options:
+  bundleIdPrefix: social.qwerty
+  deploymentTarget:
+    iOS: "26.0"
+  xcodeVersion: "27.1"
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_STRICT_CONCURRENCY: complete
+    MARKETING_VERSION: "1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    DEVELOPMENT_TEAM: ""          # set your team
+targets:
+  Qwerty:
+    type: application
+    platform: iOS
+    sources:
+      - path: Qwerty
+        excludes:
+          - "Resources/media/**"
+      # The PWA's media files the app uses, kept as a folder so paths match the PWA ("media/photos/…").
+      # Model/SampleJSON.swift `PWA.local` reads them. Refresh with scratchpad/audpatch/swift_media.py.
+      - path: Qwerty/Resources/media
+        type: folder
+        buildPhase: resources
+    info:
+      path: Qwerty/Resources/Info.plist
+    entitlements:
+      path: Qwerty/Resources/Qwerty.entitlements
+    scheme:                         # shared "Qwerty" scheme, so xcodebuild (and CI) can build and test it
+      testTargets: [QwertyTests]
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: social.qwerty.app
+        PRODUCT_NAME: qwerty.
+        TARGETED_DEVICE_FAMILY: "1,2"          # iPhone (incl. iPhone Duo) + iPad
+        SUPPORTS_MACCATALYST: YES
+        DERIVE_MACCATALYST_PRODUCT_BUNDLE_IDENTIFIER: NO
+        SUPPORTS_MAC_DESIGNED_FOR_IPHONE_IPAD: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME: AccentColor
+        INFOPLIST_KEY_UISupportedInterfaceOrientations: "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight UIInterfaceOrientationPortraitUpsideDown"
+  QwertyTests:
+    type: bundle.unit-test
+    platform: iOS
+    sources: [QwertyTests]
+    dependencies:
+      - target: Qwerty

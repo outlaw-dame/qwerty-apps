@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="../../support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<meta name="design_doc_mode" content="canvas">
+<link rel="stylesheet" href="../../_ds/bookwyrm-pwa-design-system-4274cb5b-5ff4-4a86-b1a0-d0270052e9cf/colors_and_type.css">
+<style>body{margin:0;background:#EDEAE4}a{color:#33456E}a:hover{opacity:.7}</style>
+</helmet>
+<div style="padding:48px;display:flex;flex-direction:column;gap:56px;font-family:var(--font-ui,system-ui)">
+  <header style="display:flex;flex-direction:column;gap:6px">
+    <span style="font-size:32px;font-weight:700;color:#14141A">qwerty. onboarding — every screen</span>
+    <span style="font-size:16px;color:#5A5650">Flow A on iPhone, Flow B on Android, then a mix on desktop, foldable and iPhone Duo. Every frame is live.</span>
+  </header>
+  <sc-for list="{{ groups }}" as="g" hint-placeholder-count="5">
+    <section style="display:flex;flex-direction:column;gap:20px">
+      <div style="display:flex;flex-direction:column;gap:4px">
+        <span style="font-size:22px;font-weight:700;color:#14141A">{{ g.title }}</span>
+        <span style="font-size:14px;color:#5A5650">{{ g.sub }}</span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;align-items:flex-start;gap:32px 24px">
+        <sc-for list="{{ g.items }}" as="it" hint-placeholder-count="6">
+          <div id="{{ it.id }}" style="display:flex;flex-direction:column;gap:12px">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap">
+              <span style="font-size:12px;font-weight:700;padding:3px 9px;border-radius:999px;background:#14141A;color:#F5F4F1">{{ it.id }}</span>
+              <span style="font-size:14px;font-weight:600;color:#14141A">{{ it.label }}</span>
+              <span style="font-size:13px;color:#5A5650">{{ it.dev }}</span>
+            </div>
+            <sc-if value="{{ it.ios }}">
+              <div style="width:228px;height:477px;overflow:hidden"><div style="width:414px;height:868px;transform:scale(0.55);transform-origin:top left">
+                <div style="width:390px;height:844px;padding:12px;border-radius:64px;background:#0B0B0E;box-shadow:0 30px 60px rgba(20,20,26,0.25)"><div style="width:390px;height:844px;border-radius:52px;overflow:hidden;background:#F5F4F1">
+                  <iframe src="{{ it.src }}" title="{{ it.label }}" style="width:390px;height:844px;border:0;display:block"></iframe>
+                </div></div>
+              </div></div>
+            </sc-if>
+            <sc-if value="{{ it.md }}">
+              <div style="width:238px;height:502px;overflow:hidden"><div style="width:432px;height:912px;transform:scale(0.55);transform-origin:top left">
+                <div style="width:412px;height:892px;padding:10px;border-radius:46px;background:#1A1A1E;box-shadow:0 30px 60px rgba(20,20,26,0.25)"><div style="width:412px;height:892px;border-radius:36px;overflow:hidden;background:#F5F4F1">
+                  <iframe src="{{ it.src }}" title="{{ it.label }}" style="width:412px;height:892px;border:0;display:block"></iframe>
+                </div></div>
+              </div></div>
+            </sc-if>
+            <sc-if value="{{ it.desk }}">
+              <div style="width:576px;height:376px;overflow:hidden"><div style="width:1280px;height:836px;transform:scale(0.45);transform-origin:top left">
+                <div style="width:1280px;height:836px;border-radius:14px;overflow:hidden;background:#F5F4F1;box-shadow:0 0 0 1px rgba(20,20,26,0.12),0 30px 60px rgba(20,20,26,0.2)">
+                  <div style="height:36px;display:flex;align-items:center;gap:8px;padding:0 14px;background:#E4E0D8"><span style="width:12px;height:12px;border-radius:999px;background:#E0675A"></span><span style="width:12px;height:12px;border-radius:999px;background:#E3B341"></span><span style="width:12px;height:12px;border-radius:999px;background:#5DB46A"></span><span style="margin-left:16px;font-size:13px;color:#5A5650">qwerty.social/welcome</span></div>
+                  <iframe src="{{ it.src }}" title="{{ it.label }}" style="width:1280px;height:800px;border:0;display:block"></iframe>
+                </div>
+              </div></div>
+            </sc-if>
+            <sc-if value="{{ it.fold }}">
+              <div style="width:390px;height:404px;overflow:hidden"><div style="width:779px;height:807px;transform:scale(0.5);transform-origin:top left">
+                <div style="width:755px;height:783px;padding:12px;border-radius:40px;background:#1A1A1E;box-shadow:0 30px 60px rgba(20,20,26,0.25);position:relative"><div style="width:755px;height:783px;border-radius:28px;overflow:hidden;background:#F5F4F1">
+                  <iframe src="{{ it.src }}" title="{{ it.label }}" style="width:755px;height:783px;border:0;display:block"></iframe>
+                </div></div>
+              </div></div>
+            </sc-if>
+            <sc-if value="{{ it.duo }}">
+              <div style="width:459px;height:327px;overflow:hidden"><div style="width:918px;height:654px;transform:scale(0.5);transform-origin:top left">
+                <div style="width:890px;height:626px;padding:14px;border-radius:52px;background:#0B0B0E;box-shadow:0 30px 60px rgba(20,20,26,0.25)"><div style="width:890px;height:626px;border-radius:40px;overflow:hidden;background:#F5F4F1">
+                  <iframe src="{{ it.src }}" title="{{ it.label }}" style="width:890px;height:626px;border:0;display:block"></iframe>
+                </div></div>
+              </div></div>
+            </sc-if>
+          </div>
+        </sc-for>
+      </div>
+    </section>
+  </sc-for>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  renderVals() {
+    const L = { welcome: 'Welcome', server: 'Choose an instance', rules: 'Rules', account: 'Account', verify: 'Verify email', profile: 'Profile', about: 'About you', topics: 'Topics', packs: 'Collections', creators: 'Publications & writers', people: 'Creators & people', safety: 'Curation & moderation', notify: 'Notifications', appearance: 'Appearance', done: 'Done', signin: 'Sign in', back: 'Welcome back', interests: 'Interests', home: 'Instance & rules', you: 'About you', feed: 'Your feed', touches: 'Finishing touches' };
+    const P = {
+      a: { new: ['welcome', 'server', 'rules', 'account', 'verify', 'profile', 'about', 'topics', 'packs', 'creators', 'people', 'safety', 'notify', 'appearance', 'done'], signin: ['signin', 'back'] },
+      b: { new: ['welcome', 'interests', 'home', 'account', 'verify', 'you', 'feed', 'safety', 'touches', 'done'], signin: ['signin', 'back'] }
+    };
+    const D = { ios: ['ios', 'iPhone', true], md: ['md', 'Pixel', true], desk: ['ios', 'Desktop', false], fold: ['md', 'Pixel 10 Pro Fold', true], duo: ['ios', 'iPhone Duo', true] };
+    const it = (f, s, dev, id) => {
+      const [t, name, framed] = D[dev];
+      return { id, label: L[s], dev: name + ' · Flow ' + f.toUpperCase(), ios: dev === 'ios', md: dev === 'md', desk: dev === 'desk', fold: dev === 'fold', duo: dev === 'duo',
+        src: 'Onboarding.dc.html?flow=' + f + '&theme=' + t + (framed ? '&frame=1' : '') + '&mode=light&accent=ink' + (s === 'welcome' ? '' : '&step=' + s) + (s === 'signin' ? '&si=%40lina%40mast' : '') + '#theme=' + t };
+    };
+    const run = (f, path, dev, pre) => P[f][path].map((s, i) => it(f, s, dev, pre + (i + 1)));
+    const mixed = [['a', 'server', 'desk'], ['b', 'account', 'desk'], ['a', 'signin', 'desk'], ['a', 'profile', 'fold'], ['b', 'feed', 'fold'], ['a', 'about', 'duo'], ['b', 'touches', 'duo'], ['b', 'signin', 'duo']].map(([f, s, d], i) => it(f, s, d, 'X' + (i + 1)));
+    return { groups: [
+      { title: 'Flow A · Setup Assistant — new account', sub: 'iPhone', items: run('a', 'new', 'ios', 'A') },
+      { title: 'Flow A · Sign in', sub: 'iPhone', items: run('a', 'signin', 'ios', 'AS') },
+      { title: 'Flow B · Guided — new account', sub: 'Android (Pixel)', items: run('b', 'new', 'md', 'B') },
+      { title: 'Flow B · Sign in', sub: 'Android (Pixel)', items: run('b', 'signin', 'md', 'BS') },
+      { title: 'Flow B · Guided — iPhone', sub: 'The same guided flow on iOS', items: run('b', 'new', 'ios', 'BI') },
+      { title: 'Other devices', sub: 'Desktop, Pixel 10 Pro Fold (open) and iPhone Duo (unfolded)', items: mixed }
+    ] };
+  }
+}
+</script>
+</body>
+</html>

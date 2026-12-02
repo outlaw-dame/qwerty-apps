@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" preserveAspectRatio="xMidYMid slice">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0.4" y2="1">
+    <stop offset="0" stop-color="#C9BBA6"></stop><stop offset="1" stop-color="#8A7558"></stop>
+  </linearGradient>
+  <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"></feTurbulence><feColorMatrix type="saturate" values="0"></feColorMatrix><feComponentTransfer><feFuncA type="linear" slope="0.06"></feFuncA></feComponentTransfer><feComposite operator="over" in2="SourceGraphic"></feComposite></filter>
+  </defs>
+  <rect width="480" height="300" fill="url(#g)"></rect>
+  
+      <rect x="60" y="220" width="380" height="60" rx="4" fill="#5C4A33"></rect>
+      <rect x="90" y="150" width="300" height="74" rx="4" fill="#7D2A2A"></rect>
+      <rect x="120" y="80" width="240" height="74" rx="4" fill="#2E3A4A"></rect>
+      <rect x="150" y="30" width="180" height="54" rx="4" fill="#56705B"></rect>
+      <circle cx="400" cy="60" r="40" fill="#E8D9BE" opacity="0.7"></circle>
+  <rect width="480" height="300" filter="url(#grain)" opacity="0.5"></rect>
+</svg>

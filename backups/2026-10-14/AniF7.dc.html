@@ -1,0 +1,742 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<link rel="stylesheet" href="../../vendor/framework7-9.2.0/framework7-bundle.min.css">
+<link rel="stylesheet" href="../../_ds/bookwyrm-pwa-design-system-4274cb5b-5ff4-4a86-b1a0-d0270052e9cf/colors_and_type.css">
+<link rel="stylesheet" href="../../vendor/phosphor-2.1.1/regular/style.css">
+<link rel="stylesheet" href="../../vendor/phosphor-2.1.1/fill/style.css">
+<script src="../../_ds/bookwyrm-pwa-design-system-4274cb5b-5ff4-4a86-b1a0-d0270052e9cf/_ds_bundle.js"></script>
+<script src="../../vendor/framework7-9.2.0/framework7-bundle.min.js"></script>
+<style>
+html,body{margin:0;height:100%}
+:root,.ios,.md{--f7-font-family:"Graphik","SF Pro Text",-apple-system,system-ui,sans-serif;--f7-page-bg-color:#F5F4F1;--f7-list-bg-color:#F5F4F1;--f7-block-strong-bg-color:#EFEDE8}
+.ani-framed.ios{--f7-safe-area-top:54px;--f7-safe-area-bottom:34px}
+.ani-framed.md{--f7-safe-area-top:32px;--f7-safe-area-bottom:16px}
+.tabbar .toolbar-inner .tab-link i.icon.i-on{display:none}.tabbar .toolbar-inner .tab-link.tab-link-active i.icon.i-on{display:block}.tabbar .toolbar-inner .tab-link.tab-link-active i.icon.i-off{display:none}
+a{color:inherit;text-decoration:none}a:hover{opacity:1}
+.ios .views > .tabbar{display:none !important}
+.ios .page-content{padding-bottom:calc(104px + var(--f7-safe-area-bottom)) !important}
+</style>
+</helmet>
+<div id="app" ref="{{ appRef }}" style="position:fixed;inset:0">
+  <div class="views tabs safe-areas">
+    <div class="toolbar tabbar tabbar-icons toolbar-bottom">
+      <div class="toolbar-inner">
+        <sc-for list="{{ views }}" as="v" hint-placeholder-count="5">
+          <a href="#{{ v.id }}" class="{{ v.linkCls }}"><i class="icon ph {{ v.icon }} i-off" style="font-size:26px"></i><i class="icon ph-fill {{ v.icon }} i-on" style="font-size:26px"></i><span class="tabbar-label">{{ v.title }}</span></a>
+        </sc-for>
+      </div>
+    </div>
+
+    <sc-for list="{{ views }}" as="v" hint-placeholder-count="1">
+      <div id="{{ v.id }}" class="{{ v.cls }}" data-url="/" data-name="{{ v.key }}">
+        <div class="page" data-name="{{ v.key }}">
+          <div class="navbar navbar-large">
+            <div class="navbar-bg"></div>
+            <div class="navbar-inner">
+              <div class="title">{{ v.navTitle }}</div>
+              <div class="right">
+                <div class="if-ios" style="display:flex;align-items:center;gap:6px;padding:4px;margin-right:4px;border-radius:999px;background:var(--bg-recess);box-shadow:inset 0 1px 3px rgba(20,20,26,0.10),inset 0 -1px 0 rgba(255,255,255,0.5)">
+                  <button data-act="compose" aria-label="Compose" style="width:40px;height:40px;border-radius:999px;border:0;background:var(--fg1);color:var(--bg);display:grid;place-items:center;box-shadow:0 3px 8px rgba(20,20,26,0.25);cursor:pointer;padding:0"><i class="ph ph-plus" style="font-size:20px"></i></button>
+                  <a href="/writer/lina/" aria-label="Profile" style="display:block;width:40px;height:40px"><img src="assets/avatar-lina.svg" alt="" style="width:40px;height:40px;border-radius:999px;object-fit:cover;box-shadow:0 2px 6px rgba(20,20,26,0.18)"></a>
+                </div>
+                <a href="#" class="link icon-only if-md" aria-label="Search"><i class="icon ph ph-magnifying-glass" style="font-size:24px"></i></a>
+                <a href="/writer/lina/" class="link icon-only if-md" aria-label="Profile"><img src="assets/avatar-lina.svg" alt="" style="width:32px;height:32px;border-radius:999px;object-fit:cover"></a>
+              </div>
+              <div class="title-large"><div class="title-large-text" style="font-weight:700;letter-spacing:-0.025em">{{ v.navTitle }}</div></div>
+            </div>
+          </div>
+          <sc-if value="{{ v.fab }}">
+            <div class="fab fab-right-bottom if-md"><a href="#" data-act="compose" aria-label="Compose"><i class="icon ph ph-plus" style="font-size:24px"></i></a></div>
+          </sc-if>
+          <div class="{{ v.contentCls }}">
+            <sc-if value="{{ v.ptr }}"><div class="ptr-preloader"><div class="preloader"></div><div class="ptr-arrow"></div></div></sc-if>
+
+            <sc-if value="{{ v.hasSeg }}">
+              <div style="padding:8px 16px 16px">
+                <div class="segmented segmented-strong">
+                  <sc-for list="{{ v.seg }}" as="s" hint-placeholder-count="2">
+                    <a href="#{{ s.id }}" class="{{ s.cls }}">{{ s.label }}</a>
+                  </sc-for>
+                  <span class="segmented-highlight"></span>
+                </div>
+              </div>
+              <div style="height:8px;background:var(--bg-recess);box-shadow:inset 0 1px 2px rgba(20,20,26,0.08),inset 0 -1px 0 rgba(255,255,255,0.55)"></div>
+            </sc-if>
+
+            <!-- HOME -->
+            <sc-if value="{{ v.isHome }}">
+              <div class="tabs">
+                <sc-for list="{{ homeFeeds }}" as="f" hint-placeholder-count="1">
+                  <div id="{{ f.id }}" class="{{ f.cls }}">
+                    <sc-if value="{{ f.discover }}">
+                      <div style="padding:20px 0 4px">
+                        <span style="display:block;padding:0 20px 12px;font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--fg3)">Your hashtags</span>
+                        <div style="display:flex;gap:8px;overflow-x:auto;padding:0 20px 16px;scrollbar-width:none">
+                          <sc-for list="{{ hashtags }}" as="h" hint-placeholder-count="4">
+                            <span style="flex:none;height:36px;padding:0 16px;display:flex;align-items:center;border-radius:999px;background:var(--bg-recess);box-shadow:inset 0 1px 2px rgba(20,20,26,0.08);font-size:15px;font-weight:500;color:var(--fg1)">{{ h }}</span>
+                          </sc-for>
+                        </div>
+                        <span style="display:block;padding:8px 20px 12px;font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--fg3)">Writers you might like</span>
+                        <div style="display:flex;gap:12px;overflow-x:auto;padding:0 20px 20px;scrollbar-width:none">
+                          <sc-for list="{{ recommended }}" as="w" hint-placeholder-count="3">
+                            <div style="flex:none;width:176px;padding:18px 14px 14px;border-radius:22px;background:var(--bg-recess);box-shadow:inset 0 1px 2px rgba(20,20,26,0.06);display:flex;flex-direction:column;align-items:center;gap:8px;text-align:center">
+                              <a href="/writer/{{ w.key }}/" style="display:flex;flex-direction:column;align-items:center;gap:8px">
+                                <img src="{{ w.avatar }}" alt="" style="width:64px;height:64px;border-radius:999px;object-fit:cover;box-shadow:var(--shadow-2)">
+                                <span style="font-size:16px;font-weight:600;color:var(--fg1)">{{ w.name }}</span>
+                                <span style="font-family:var(--font-serif);font-style:italic;font-size:15px;color:var(--fg2);margin-top:-6px">{{ w.pub }}</span>
+                              </a>
+                              <button data-act="sub" data-w="{{ w.key }}" data-size="card" style="margin-top:4px;width:100%;height:36px;border-radius:999px;border:0;background:var(--fg1);color:var(--bg);font-size:14px;font-weight:600;cursor:pointer">Subscribe</button>
+                            </div>
+                          </sc-for>
+                        </div>
+                      </div>
+                      <div style="height:8px;background:var(--bg-recess);box-shadow:inset 0 1px 2px rgba(20,20,26,0.08),inset 0 -1px 0 rgba(255,255,255,0.55)"></div>
+                    </sc-if>
+                    <sc-for list="{{ f.notes }}" as="item" hint-placeholder-count="3">
+                      <article style="padding:20px 0 14px">
+                        <a href="/writer/{{ item.w }}/" style="display:flex;align-items:center;gap:14px;padding:0 20px">
+                          <img src="{{ item.avatar }}" alt="" style="flex:none;width:48px;height:48px;border-radius:999px;object-fit:cover;box-shadow:0 2px 6px rgba(20,20,26,0.15)">
+                          <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px">
+                            <span style="font-size:19px;font-weight:600;letter-spacing:-0.01em;color:var(--fg1)">{{ item.name }}</span>
+                            <span style="font-size:14px;color:var(--fg3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis">{{ item.verb }}</span>
+                          </span>
+                        </a>
+                        <p style="margin:0;padding:14px 20px 0;font-family:var(--font-body);font-size:17px;line-height:1.45;color:var(--fg1);text-wrap:pretty">{{ item.text }}</p>
+                        <sc-if value="{{ item.hasImage }}"><img src="{{ item.image }}" alt="" style="display:block;width:100%;aspect-ratio:4/3;object-fit:cover;margin-top:16px"></sc-if>
+                        <sc-if value="{{ item.hasAttach }}">
+                          <a href="{{ item.attach.href }}" data-act="{{ item.attach.act }}" style="margin:16px 16px 0;padding:14px;border-radius:20px;background:var(--bg-recess);box-shadow:inset 0 1px 2px rgba(20,20,26,0.06);display:flex;align-items:center;gap:14px">
+                            <img src="{{ item.attach.img }}" alt="" style="flex:none;width:76px;height:76px;border-radius:8px;object-fit:cover;box-shadow:var(--shadow-2)">
+                            <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
+                              <span style="font-size:17px;font-weight:600;line-height:1.2;color:var(--fg1)">{{ item.attach.title }}</span>
+                              <span style="font-size:15px;color:var(--fg2)">{{ item.attach.by }}</span>
+                              <span style="font-size:12px;font-weight:500;color:var(--fg3);display:flex;align-items:center;gap:4px"><i class="ph-fill {{ item.attach.icon }}" style="font-size:13px"></i>{{ item.attach.source }}</span>
+                            </span>
+                            <sc-if value="{{ item.attach.playable }}"><span style="flex:none;width:44px;height:44px;border-radius:999px;background:var(--spine-500);color:#FFFFFF;display:grid;place-items:center;box-shadow:0 3px 8px rgba(125,42,42,0.35)"><i class="ph-fill ph-play" style="font-size:18px;margin-left:2px"></i></span></sc-if>
+                            <sc-if value="{{ item.attach.readable }}"><i class="ph ph-caret-right" style="flex:none;font-size:20px;color:var(--fg3)"></i></sc-if>
+                          </a>
+                        </sc-if>
+                        <div style="display:flex;align-items:center;justify-content:space-between;padding:10px 10px 0">
+                          <button data-act="reply" data-id="{{ item.id }}" aria-label="Reply" style="height:44px;min-width:44px;padding:0 8px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;color:var(--fg3)"><i class="ph ph-chat-circle" style="font-size:22px"></i><span data-count="1">{{ item.replies }}</span></button>
+                          <button data-act="repost" data-id="{{ item.id }}" aria-label="Repost or quote" style="height:44px;min-width:44px;padding:0 8px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;color:var(--fg3)"><i class="ph ph-repeat" style="font-size:22px"></i><span data-count="1">{{ item.boosts }}</span></button>
+                          <button data-act="like" data-id="{{ item.id }}" aria-label="React" style="height:44px;min-width:44px;padding:0 8px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;color:var(--fg3)"><i class="ph ph-heart" style="font-size:22px"></i><span data-count="1">{{ item.likes }}</span></button>
+                          <button data-act="bookmark" data-id="{{ item.id }}" aria-label="Bookmark" style="height:44px;min-width:44px;padding:0 8px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;color:var(--fg3)"><i class="ph ph-bookmark-simple" style="font-size:22px"></i></button>
+                          <button data-act="more" data-id="{{ item.id }}" aria-label="More options" style="height:44px;min-width:44px;padding:0 8px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;color:var(--fg3)"><i class="ph ph-dots-three-outline" style="font-size:22px"></i></button>
+                        </div>
+                      </article>
+                      <div style="height:8px;background:var(--bg-recess);box-shadow:inset 0 1px 2px rgba(20,20,26,0.08),inset 0 -1px 0 rgba(255,255,255,0.55)"></div>
+                    </sc-for>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-if>
+
+            <!-- READ -->
+            <sc-if value="{{ v.isRead }}">
+              <div class="tabs">
+                <sc-for list="{{ readFeeds }}" as="f" hint-placeholder-count="1">
+                  <div id="{{ f.id }}" class="{{ f.cls }}">
+                    <a href="/article/{{ f.featured.id }}/" style="display:block;position:relative;height:440px;overflow:hidden">
+                      <img src="{{ f.featured.image }}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover">
+                      <span style="position:absolute;left:0;right:0;bottom:0;height:72%;background:linear-gradient(to top,rgba(0,0,0,0.78),rgba(0,0,0,0))"></span>
+                      <span style="position:absolute;left:20px;right:20px;bottom:22px;display:flex;flex-direction:column;gap:8px;color:#FFFFFF">
+                        <span style="display:flex;align-items:center;gap:10px"><img src="{{ f.featured.pubAvatar }}" alt="" style="width:28px;height:28px;border-radius:999px;object-fit:cover;border:1.5px solid rgba(255,255,255,0.8)"><span style="font-size:15px;font-weight:600">{{ f.featured.pubLabel }}</span></span>
+                        <span style="font-family:var(--font-serif);font-size:32px;font-weight:500;line-height:1.08;letter-spacing:-0.01em;text-wrap:balance">{{ f.featured.title }}</span>
+                        <span style="font-size:16px;line-height:1.4;text-wrap:pretty">{{ f.featured.dek }}</span>
+                        <span style="font-size:13px;font-weight:500">{{ f.featured.meta }}</span>
+                      </span>
+                    </a>
+                    <div style="height:8px;background:var(--bg-recess);box-shadow:inset 0 1px 2px rgba(20,20,26,0.08),inset 0 -1px 0 rgba(255,255,255,0.55)"></div>
+                    <div class="list media-list" style="margin:0">
+                      <ul>
+                        <sc-for list="{{ f.list }}" as="r" hint-placeholder-count="3">
+                          <li>
+                            <a href="/article/{{ r.id }}/" class="item-link item-content">
+                              <sc-if value="{{ r.hasImage }}"><div class="item-media"><img src="{{ r.image }}" alt="" style="width:80px;height:80px;border-radius:12px;object-fit:cover;box-shadow:var(--shadow-2)"></div></sc-if>
+                              <div class="item-inner">
+                                <div class="item-subtitle" style="font-size:13px;font-weight:600;color:var(--fg2)">{{ r.author }} · {{ r.pubLabel }}</div>
+                                <div class="item-title-row"><div class="item-title" style="font-family:var(--font-serif);font-size:21px;font-weight:500;line-height:1.15;white-space:normal;color:var(--fg1)">{{ r.title }}</div></div>
+                                <div class="item-text" style="font-size:14px;color:var(--fg3)">{{ r.dek }}</div>
+                                <div style="margin-top:6px;font-size:12px;font-weight:500;color:var(--fg3)">{{ r.meta }}</div>
+                              </div>
+                            </a>
+                          </li>
+                        </sc-for>
+                      </ul>
+                    </div>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-if>
+
+            <!-- CASTS -->
+            <sc-if value="{{ v.isCasts }}">
+              <div style="display:flex;gap:14px;overflow-x:auto;padding:8px 20px 24px;scrollbar-width:none">
+                <sc-for list="{{ shows }}" as="s" hint-placeholder-count="3">
+                  <a href="/writer/{{ s.w }}/" style="flex:none;width:150px;display:flex;flex-direction:column;gap:8px">
+                    <img src="{{ s.image }}" alt="" style="width:150px;height:150px;border-radius:14px;object-fit:cover;box-shadow:var(--shadow-3)">
+                    <span style="font-size:15px;font-weight:600;line-height:1.25;color:var(--fg1)">{{ s.title }}</span>
+                    <span style="font-size:14px;color:var(--fg3);margin-top:-6px">{{ s.host }}</span>
+                  </a>
+                </sc-for>
+              </div>
+              <div class="block-title">New episodes</div>
+              <div style="display:flex;flex-direction:column;gap:12px;padding:0 16px">
+                <sc-for list="{{ episodes }}" as="e" hint-placeholder-count="3">
+                  <div style="padding:14px;border-radius:20px;background:var(--bg-recess);box-shadow:inset 0 1px 2px rgba(20,20,26,0.06);display:flex;align-items:center;gap:14px">
+                    <img src="{{ e.image }}" alt="" style="flex:none;width:76px;height:76px;border-radius:8px;object-fit:cover;box-shadow:var(--shadow-2)">
+                    <div style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px">
+                      <span style="font-size:17px;font-weight:600;line-height:1.2;color:var(--fg1)">{{ e.title }}</span>
+                      <span style="font-size:15px;color:var(--fg2)">{{ e.show }}</span>
+                      <span style="font-size:12px;font-weight:500;color:var(--fg3)">{{ e.meta }}</span>
+                    </div>
+                    <button data-act="play" aria-label="Play" style="flex:none;width:44px;height:44px;border-radius:999px;border:0;background:var(--spine-500);color:#FFFFFF;display:grid;place-items:center;box-shadow:0 3px 8px rgba(125,42,42,0.35);cursor:pointer;padding:0"><i class="ph-fill ph-play" style="font-size:18px;margin-left:2px"></i></button>
+                  </div>
+                </sc-for>
+              </div>
+            </sc-if>
+
+            <!-- ACTIVITY -->
+            <sc-if value="{{ v.isActivity }}">
+              <div class="list media-list list-dividers" style="margin:8px 0 0">
+                <ul>
+                  <sc-for list="{{ activity }}" as="n" hint-placeholder-count="4">
+                    <li>
+                      <a href="{{ n.href }}" class="item-link item-content">
+                        <div class="item-media"><img src="{{ n.avatar }}" alt="" style="width:44px;height:44px;border-radius:999px;object-fit:cover"></div>
+                        <div class="item-inner">
+                          <div class="item-title-row"><div class="item-title" style="font-size:16px;font-weight:600">{{ n.name }}</div><div class="item-after" style="font-size:13px;color:var(--fg3)">{{ n.time }}</div></div>
+                          <div class="item-text" style="font-size:15px;color:var(--fg2)">{{ n.text }}</div>
+                        </div>
+                      </a>
+                    </li>
+                  </sc-for>
+                </ul>
+              </div>
+            </sc-if>
+
+            <!-- COMMUNITIES -->
+            <sc-if value="{{ v.isCommunities }}">
+              <div style="padding:96px 40px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center">
+                <span style="width:72px;height:72px;border-radius:999px;background:var(--bg-recess);box-shadow:inset 0 1px 3px rgba(20,20,26,0.10);display:grid;place-items:center"><i class="ph ph-users-three" style="font-size:32px;color:var(--fg3)"></i></span>
+                <p style="margin:0;max-width:280px;font-size:16px;line-height:1.5;color:var(--fg2);text-wrap:pretty">Communities are on the way: small groups of readers and writers, federated with the rest of the fediverse.</p>
+              </div>
+            </sc-if>
+          </div>
+        </div>
+      </div>
+    </sc-for>
+  </div>
+
+  <div class="if-ios" data-capsule="1" style="position:fixed;left:12px;right:12px;bottom:max(12px, calc(var(--f7-safe-area-bottom) - 10px));height:64px;z-index:5000;display:flex;align-items:center;padding:0 4px;border-radius:999px;background:var(--material-thick);-webkit-backdrop-filter:saturate(180%) blur(24px);backdrop-filter:saturate(180%) blur(24px);border:1px solid var(--hairline);box-shadow:0 10px 28px rgba(20,20,26,0.14),0 2px 6px rgba(20,20,26,0.08)">
+    <button data-act="tab" data-tab="view-home" aria-label="Home" style="flex:1;height:56px;border:0;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;padding:0;font-family:var(--font-sans);background:var(--bg-recess);box-shadow:inset 0 1px 3px rgba(20,20,26,0.10);color:var(--fg1)"><i class="ph-fill ph-house" data-icon="ph-house" style="font-size:24px"></i><span style="font-size:10px;font-weight:600">Home</span></button>
+    <button data-act="tab" data-tab="view-read" aria-label="Read" style="flex:1;height:56px;border:0;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;padding:0;font-family:var(--font-sans);background:transparent;color:var(--fg2)"><i class="ph ph-book-open-text" data-icon="ph-book-open-text" style="font-size:24px"></i><span style="font-size:10px;font-weight:500">Read</span></button>
+    <button data-act="tab" data-tab="view-casts" aria-label="Casts" style="flex:1;height:56px;border:0;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;padding:0;font-family:var(--font-sans);background:transparent;color:var(--fg2)"><i class="ph ph-headphones" data-icon="ph-headphones" style="font-size:24px"></i><span style="font-size:10px;font-weight:500">Casts</span></button>
+    <button data-act="tab" data-tab="view-activity" aria-label="Activity" style="flex:1;height:56px;border:0;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;padding:0;font-family:var(--font-sans);background:transparent;color:var(--fg2)"><i class="ph ph-bell" data-icon="ph-bell" style="font-size:24px"></i><span style="font-size:10px;font-weight:500">Activity</span></button>
+    <button data-act="tab" data-tab="view-communities" aria-label="Communities" style="flex:1;height:56px;border:0;border-radius:999px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;cursor:pointer;padding:0;font-family:var(--font-sans);background:transparent;color:var(--fg2)"><i class="ph ph-users-three" data-icon="ph-users-three" style="font-size:24px"></i><span style="font-size:10px;font-weight:500">Communities</span></button>
+  </div>
+
+  <sc-if value="{{ framedIos }}">
+    <div style="position:fixed;top:0;left:0;right:0;height:54px;z-index:13000;pointer-events:none;display:flex;align-items:center;justify-content:space-between;padding:6px 34px 0 44px;font-family:var(--font-sans);font-size:17px;font-weight:600;color:var(--fg1)">
+      <span>9:41</span>
+      <span style="position:absolute;top:11px;left:50%;transform:translateX(-50%);width:124px;height:36px;border-radius:20px;background:#000000"></span>
+      <span style="display:flex;gap:6px;align-items:center;font-size:18px"><i class="ph-fill ph-cell-signal-full"></i><i class="ph-fill ph-wifi-high"></i><i class="ph-fill ph-battery-full" style="font-size:24px"></i></span>
+    </div>
+    <div style="position:fixed;bottom:8px;left:50%;transform:translateX(-50%);width:134px;height:5px;border-radius:3px;background:var(--fg1);z-index:13000;pointer-events:none"></div>
+  </sc-if>
+  <sc-if value="{{ framedMd }}">
+    <div style="position:fixed;top:0;left:0;right:0;height:32px;z-index:13000;pointer-events:none;display:flex;align-items:center;justify-content:space-between;padding:0 20px;font-family:var(--font-sans);font-size:14px;font-weight:500;color:var(--fg1)">
+      <span>9:41</span>
+      <span style="position:absolute;left:50%;top:8px;transform:translateX(-50%);width:14px;height:14px;border-radius:999px;background:#000000"></span>
+      <span style="display:flex;gap:5px;align-items:center;font-size:16px"><i class="ph-fill ph-wifi-high"></i><i class="ph-fill ph-cell-signal-full"></i><i class="ph-fill ph-battery-full" style="font-size:20px"></i></span>
+    </div>
+    <div style="position:fixed;bottom:6px;left:50%;transform:translateX(-50%);width:108px;height:4px;border-radius:2px;background:var(--fg2);z-index:13000;pointer-events:none"></div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script>
+class Component extends DCLogic {
+  appRef = React.createRef();
+  subs = { mara: true, theo: true, noor: true, jonah: true };
+  reaction = {};
+  reposted = {};
+  bookmarked = {};
+  extraReplies = {};
+  suppressUntil = 0;
+  unlocked = {};
+
+  W = {
+    mara: { name: 'Mara Okafor', pub: 'The Slow Hour', handle: '@mara@ani.social', avatar: 'assets/avatar-mara.svg', bio: 'Essays on attention, rest and the rooms we read in. A new letter every other Sunday.', subs: '4,210', paid: true, price: '$6' },
+    theo: { name: 'Theo Lindqvist', pub: 'Field Notes', handle: '@theo@writing.exchange', avatar: 'assets/avatar-theo.svg', bio: 'A working notebook on craft, tools and the small mechanics of writing.', subs: '1,880', paid: false },
+    noor: { name: 'Noor Haddad', pub: 'Marginalia', handle: '@noor@ani.social', avatar: 'assets/avatar-noor.svg', bio: 'Reading notes from the edges of the page. Poetry, translation and the occasional rant.', subs: '2,640', paid: true, price: '$5' },
+    inez: { name: 'Inez Calloway', pub: 'Small Rooms', handle: '@inez@mastodon.social', avatar: 'assets/avatar-inez.svg', bio: 'Short fiction and long walks. Mostly written on the bus.', subs: '930', paid: false },
+    jonah: { name: 'Jonah Reyes', pub: 'Low Tide Radio', handle: '@jonah@ani.social', avatar: 'assets/avatar-jonah.svg', bio: 'A weekly conversation about independent media and the people making it.', subs: '6,105', paid: true, price: '$8' },
+    dami: { name: 'Dami Adeyemi', pub: 'Common Ground', handle: '@dami@ani.social', avatar: 'assets/avatar-dami.svg', bio: 'Local politics, slowly explained. Council meetings so you don’t have to.', subs: '3,370', paid: false },
+    lina: { name: 'Lina Sato', pub: 'Paper Lanterns', handle: '@lina@ani.social', avatar: 'assets/avatar-lina.svg', bio: 'Notes from a reader learning to write.', subs: '112', paid: false, me: true }
+  };
+
+  A = {
+    a1: { w: 'mara', title: 'The case for reading slowly', dek: 'Speed was never the point. On relearning how to stay with a page.', img: 'assets/photo-window.svg', min: 11, paid: true, date: 'Sunday', likes: 412, replies: 38, paras: [
+      'There is a chair by the window in the county library that gets the afternoon light for about forty minutes. I have started planning my week around it.',
+      'For most of the last decade I read the way I scrolled: fast, hungry, and with a faint sense that I was falling behind. I finished books the way you finish a chore. Somewhere along the way I stopped remembering them.',
+      'This winter I tried something smaller. One chapter a day, no more. A pencil, a notebook, and the rule that I could not pick up my phone until the chapter was done.',
+      'The first week was uncomfortable in the way that quiet is uncomfortable when you are not used to it. By the third week, sentences began to land differently. I noticed rhythm. I noticed when a writer was tired.',
+      'Slowness is not a virtue on its own. It is a condition — a room you make for attention to walk into. Most of our tools are designed to keep that room crowded.',
+      'What I am proposing is not a detox, and certainly not a purity test. It is a practice: a small, repeatable way of telling the work in front of you that it has your whole self, for a while.'] },
+    a2: { w: 'noor', title: 'Notes in the margin of a borrowed book', dek: 'What strangers’ pencil marks taught me about translation.', img: 'assets/photo-books.svg', min: 7, paid: false, date: 'Yesterday', likes: 188, replies: 14, paras: [
+      'The copy of Szymborska I borrowed had belonged to at least three people before me. Each of them underlined different lines.',
+      'One reader circled verbs. Another wrote tiny question marks beside every line break. The third, in green ink, translated single words back into Polish.',
+      'Reading all of them at once felt like sitting in on a conversation that had been going on for years. Translation, I think, is always that — a conversation you join late.'] },
+    a3: { w: 'theo', title: 'A desk is an argument', dek: 'Every tool you keep within reach is a claim about the work.', img: 'assets/photo-desk.svg', min: 6, paid: false, date: 'Tuesday', likes: 96, replies: 9, paras: [
+      'Look at a writer’s desk and you can usually guess what they are avoiding.',
+      'Mine, for a long time, held three notebooks, two pens that did not work, and a second monitor dedicated to news. Each was a small vote for being interrupted.',
+      'Clearing it was not about minimalism. It was about deciding, out loud, what the desk was for.'] },
+    a4: { w: 'dami', title: 'How a town budget actually gets made', dek: 'Four months, nine meetings and one very long spreadsheet.', img: 'assets/photo-shelf.svg', min: 14, paid: false, date: 'Monday', likes: 241, replies: 31, paras: [
+      'Most people meet their local budget once a year, as a headline. It starts much earlier, in rooms with bad coffee.',
+      'This is a walk through every stage, with the documents linked, so the next time a number shows up in the paper you will know where it came from.',
+      'None of it is secret. Almost all of it is boring. That is exactly why it matters.'] },
+    a5: { w: 'inez', post: true, title: 'I keep a list of overheard sentences', dek: 'Every few months I read the list from the start and try to write a story that could hold one of them.', min: 3, paid: false, date: '6h', likes: 57, replies: 8, paras: [
+      'I keep a list of overheard sentences in the back of my notebook. This week: “She only waters it when it’s sad.” “We’re not lost, we’re early.” “Tell your mother the soup is fine.”',
+      'Every few months I read the list from the start and try to write a story that could hold one of them. Most never make it. A few turned into the best things I’ve written.',
+      'If you have one from this week, reply with it. I promise to treat it gently.'] },
+    a6: { w: 'jonah', title: 'Who owns the feed?', dek: 'Writers are leaving big platforms and taking their readers with them. Here is what the move actually looks like.', img: 'assets/photo-coffee.svg', min: 9, paid: true, date: 'Friday', likes: 530, replies: 62, paras: [
+      'When a platform decides what your readers see, you do not have readers. You have a lease.',
+      'Over the last year I talked with twenty-three writers who packed up their newsletters and moved to federated tools. Their reasons were less ideological than you might expect.',
+      'Mostly, they wanted to know that if they spoke, the people who asked to hear them would actually hear them.',
+      'The tradeoffs are real. Discovery is slower. Payments take more setup. But the relationship stays theirs.'] }
+  };
+
+  N = {
+    subs: [
+      { id: 'n1', w: 'mara', verb: 'posted a photo 2 hours ago', text: 'Drafting Sunday’s letter in the library again. The radiators here clank like they’re applauding.', image: 'assets/photo-nook.svg', replies: 12, likes: 86 },
+      { id: 'n4', w: 'jonah', verb: 'posted an episode yesterday', text: 'New episode. Three writers who left big platforms and took their readers with them.', cast: true, replies: 19, likes: 158 },
+      { id: 'n2', w: 'theo', verb: 'posted a note 4 hours ago', text: 'Small rule I keep coming back to: if a sentence needs a semicolon to survive, it probably wants to be two sentences.', replies: 31, likes: 204 },
+      { id: 'n3', w: 'noor', verb: 'shared a post yesterday', text: 'Wrote about the three strangers who annotated the same library book before me.', attach: 'a2', replies: 7, likes: 93 }
+    ],
+    popular: [
+      { id: 'n5', w: 'dami', verb: 'posted a note 3 hours ago', text: 'Council voted 6–3 to keep the branch library open on Sundays. Full breakdown of who said what in tomorrow’s post.', replies: 54, likes: 611 },
+      { id: 'n6', w: 'inez', verb: 'posted a photo 5 hours ago', text: 'Overheard on the 14 bus: “We’re not lost, we’re early.” Going straight into the notebook.', image: 'assets/photo-window.svg', replies: 22, likes: 340 }
+    ]
+  };
+
+  replies = [
+    { w: 'theo', time: '1d', text: 'The chair-by-the-window detail is doing a lot of quiet work here. I want that forty minutes too.' },
+    { w: 'noor', time: '1d', text: 'Pencil, notebook, one chapter. I tried this with Middlemarch last spring and it finally stuck.' },
+    { w: 'dami', time: '20h', text: '“A room you make for attention to walk into” — saving this one.' }
+  ];
+
+  params() {
+    const q = new URLSearchParams(location.search);
+    let t = q.get('theme');
+    if (t !== 'ios' && t !== 'md') t = /android/i.test(navigator.userAgent) ? 'md' : 'ios';
+    return { theme: t, framed: q.get('frame') === '1' };
+  }
+
+  react(l, r) { return l + ' reactions   ' + r + ' replies'; }
+  groove() { return '<div style="height:8px;background:var(--bg-recess);box-shadow:inset 0 1px 2px rgba(20,20,26,0.08),inset 0 -1px 0 rgba(255,255,255,0.55)"></div>'; }
+
+  note(n) {
+    const w = this.W[n.w];
+    let attach = null;
+    if (n.attach) { const a = this.A[n.attach]; attach = { title: a.title, by: this.W[a.w].pub, source: a.min + ' min read', icon: 'ph-book-open-text', img: a.img, href: '/article/' + n.attach + '/', act: 'none', playable: false, readable: true }; }
+    if (n.cast) attach = { title: 'Who owns the feed?', by: 'Low Tide Radio', source: 'Casts · 48 min', icon: 'ph-headphones', img: 'assets/photo-coffee.svg', href: '#', act: 'goto-casts', playable: true, readable: false };
+    return { ...n, name: w.name, avatar: w.avatar, hasImage: !!n.image, hasAttach: !!attach, attach: attach || {}, boosts: Math.round(n.likes / 6) };
+  }
+  row(id) {
+    const a = this.A[id], w = this.W[a.w];
+    return { id, title: a.title, dek: a.dek, image: a.img, hasImage: !!a.img, paid: a.paid, pubAvatar: w.avatar, author: w.name,
+      pubLabel: a.post ? 'Long note' : w.pub, meta: a.min + ' min read · ' + a.date + (a.paid ? ' · Paid' : '') };
+  }
+
+  subStyle(on, size) {
+    const base = size === 'pill' ? 'flex:none;height:36px;padding:0 14px;' : size === 'card' ? 'margin-top:4px;width:100%;height:36px;' : 'flex:1;height:44px;';
+    return base + 'border-radius:999px;border:0;font-size:' + (size === 'wide' ? 15 : 14) + 'px;font-weight:600;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;' +
+      (on ? 'background:var(--bg-recess);box-shadow:inset 0 1px 2px rgba(20,20,26,0.08);color:var(--fg1);' : 'background:var(--fg1);color:var(--bg);');
+  }
+  subLabel(on, k, size) {
+    const w = this.W[k];
+    if (on) return size === 'wide' ? '<i class="ph ph-check" style="font-size:16px"></i>Subscribed' : 'Subscribed';
+    return size === 'wide' ? (w.paid ? 'Subscribe · ' + w.price + '/mo' : 'Subscribe for free') : 'Subscribe';
+  }
+  subBtn(k, size) { const on = !!this.subs[k]; return `<button data-act="sub" data-w="${k}" data-size="${size}" style="${this.subStyle(on, size)}">${this.subLabel(on, k, size)}</button>`; }
+  syncSubs(k) {
+    this.appRef.current.querySelectorAll(`[data-act="sub"][data-w="${k}"]`).forEach(b => {
+      const on = !!this.subs[k], size = b.dataset.size;
+      b.style.cssText = this.subStyle(on, size); b.innerHTML = this.subLabel(on, k, size);
+    });
+  }
+
+  postHtml(n0) {
+    const n = this.note(n0);
+    const img = n.hasImage ? `<img src="${n.image}" alt="" style="display:block;width:100%;aspect-ratio:4/3;object-fit:cover;margin-top:16px">` : '';
+    return `<article style="padding:20px 0 14px">
+      <div style="display:flex;align-items:center;gap:14px;padding:0 20px"><img src="${n.avatar}" alt="" style="width:48px;height:48px;border-radius:999px;object-fit:cover;box-shadow:0 2px 6px rgba(20,20,26,0.15)"><span style="display:flex;flex-direction:column;gap:1px"><span style="font-size:19px;font-weight:600;color:var(--fg1)">${n.name}</span><span style="font-size:14px;color:var(--fg3)">${n.verb}</span></span></div>
+      <p style="margin:0;padding:14px 20px 0;font-family:var(--font-body);font-size:17px;line-height:1.45;color:var(--fg1)">${n.text}</p>${img}
+      ${this.actionsHtml(n.id)}</article>${this.groove()}`;
+  }
+  rowHtml(id) {
+    const r = this.row(id);
+    return `<li><a href="/article/${id}/" class="item-link item-content">${r.hasImage ? `<div class="item-media"><img src="${r.image}" alt="" style="width:80px;height:80px;border-radius:12px;object-fit:cover;box-shadow:var(--shadow-2)"></div>` : ''}
+      <div class="item-inner"><div class="item-title-row"><div class="item-title" style="font-family:var(--font-serif);font-size:21px;font-weight:500;line-height:1.15;white-space:normal">${r.title}</div></div>
+      <div class="item-text" style="font-size:14px;color:var(--fg3)">${r.dek}</div><div style="margin-top:6px;font-size:12px;font-weight:500;color:var(--fg3)">${r.meta}</div></div></a></li>`;
+  }
+
+  navbar(title, right) {
+    return `<div class="navbar"><div class="navbar-bg"></div><div class="navbar-inner sliding">
+      <div class="left"><a href="#" class="link back"><i class="icon icon-back"></i><span class="if-not-md">Back</span></a></div>
+      <div class="title">${title}</div><div class="right">${right}</div></div></div>`;
+  }
+
+  articleHtml(id) {
+    const a = this.A[id], w = this.W[a.w], locked = a.paid && !this.unlocked[id];
+    const P = 'margin:0 0 20px;font-family:var(--font-body);font-size:18px;line-height:1.62;color:var(--fg1);text-wrap:pretty';
+    const paras = a.paras.map((p, i) => locked && i >= 3 ? `<p data-rest style="display:none;${P}">${p}</p>` : `<p style="${P}">${p}</p>`).join('');
+    const pay = locked ? `<div data-paywall style="position:relative;height:0"><div style="position:absolute;left:0;right:0;bottom:20px;height:120px;background:linear-gradient(to bottom,rgba(245,244,241,0),var(--bg))"></div></div>
+      <div data-paywall style="margin:4px 0 32px;padding:24px 18px 18px;border-radius:24px;background:var(--bg-recess);box-shadow:inset 0 1px 3px rgba(20,20,26,0.08);display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center">
+        <img src="${w.avatar}" alt="" style="width:64px;height:64px;border-radius:999px;object-fit:cover;box-shadow:var(--shadow-2)">
+        <div style="font-size:22px;font-weight:600;color:var(--fg1)">Keep reading</div>
+        <p style="margin:0;font-size:15px;line-height:1.45;color:var(--fg2)">This post is for paid subscribers of ${w.pub}. Your subscription goes straight to ${w.name.split(' ')[0]}.</p>
+        <button data-act="paywall" data-a="${id}" class="button button-fill button-large button-round" style="width:100%;margin-top:6px">See plans</button>
+      </div>` : '';
+    const replies = this.replies.map(r => { const rw = this.W[r.w]; return `<li class="item-content"><div class="item-media"><img src="${rw.avatar}" alt="" style="width:40px;height:40px;border-radius:999px;object-fit:cover"></div>
+      <div class="item-inner"><div class="item-title-row"><div class="item-title" style="font-size:16px;font-weight:600">${rw.name}</div><div class="item-after" style="font-size:13px;color:var(--fg3)">${r.time}</div></div>
+      <div class="item-subtitle" style="font-size:13px;color:var(--fg3)">${rw.handle}</div><div class="item-text" style="font-family:var(--font-body);font-size:16px;line-height:1.5;color:var(--fg1);-webkit-line-clamp:unset;max-height:none">${r.text}</div></div></li>`; }).join('');
+    const hero = a.img ? `<img src="${a.img}" alt="" style="display:block;width:100%;height:340px;object-fit:cover">` : '';
+    return `<div class="page" data-name="article">${this.navbar(a.post ? w.name : w.pub, '<a href="#" class="link icon-only" data-act="share"><i class="icon ph ph-export" style="font-size:24px"></i></a>')}
+      <div class="page-content">${hero}
+        <div style="padding:22px 20px 0;max-width:640px;margin:0 auto">
+          <div style="display:flex;align-items:center;gap:14px">
+            <a href="/writer/${a.w}/" style="flex:1;min-width:0;display:flex;align-items:center;gap:14px"><img src="${w.avatar}" alt="" style="width:48px;height:48px;border-radius:999px;object-fit:cover;box-shadow:0 2px 6px rgba(20,20,26,0.15)">
+              <span style="display:flex;flex-direction:column;gap:1px"><span style="font-size:19px;font-weight:600;color:var(--fg1)">${w.name}</span><span style="font-size:14px;color:var(--fg3)">${a.post ? 'posted a long note' : 'published in ' + w.pub} · ${a.min} min</span></span></a>
+            ${w.me ? '' : this.subBtn(a.w, 'pill')}
+          </div>
+          <h1 style="margin:22px 0 10px;font-family:var(--font-serif);font-size:34px;font-weight:500;line-height:1.1;letter-spacing:-0.01em;color:var(--fg1)">${a.title}</h1>
+          ${a.post ? '' : `<p style="margin:0 0 18px;font-size:18px;line-height:1.45;color:var(--fg2)">${a.dek}</p>`}
+          <div style="margin:0 0 26px;padding:12px;border-radius:20px;background:var(--bg-recess);box-shadow:inset 0 1px 2px rgba(20,20,26,0.06);display:flex;align-items:center;gap:12px">
+            <button data-act="play" aria-label="Listen" style="flex:none;width:44px;height:44px;border-radius:999px;border:0;background:var(--spine-500);color:#FFFFFF;display:grid;place-items:center;box-shadow:0 3px 8px rgba(125,42,42,0.35);padding:0"><i class="ph-fill ph-play" style="font-size:18px;margin-left:2px"></i></button>
+            <span style="display:flex;flex-direction:column"><span style="font-size:15px;font-weight:600;color:var(--fg1)">Listen to this post</span><span style="font-size:13px;color:var(--fg3)">Read by ${w.name.split(' ')[0]} · ${a.min} min</span></span>
+          </div>
+          ${paras}${pay}
+        </div>
+        <div data-rest style="${locked ? 'display:none' : ''}">
+          <div style="padding:0 0 12px">${this.actionsHtml(id)}</div>
+          ${this.groove()}
+          <div class="block-title">Replies</div>
+          <div class="list media-list list-dividers" style="margin-top:8px"><ul>${replies}</ul></div>
+          <div style="display:flex;align-items:center;gap:10px;margin:0 16px 32px;height:48px;padding:0 6px 0 18px;border-radius:999px;background:var(--bg-recess);box-shadow:inset 0 1px 3px rgba(20,20,26,0.10)">
+            <span style="flex:1;font-size:16px;color:var(--fg3)">Write a reply…</span><img src="assets/avatar-lina.svg" alt="" style="width:36px;height:36px;border-radius:999px">
+          </div>
+        </div>
+      </div></div>`;
+  }
+
+  writerHtml(k) {
+    const w = this.W[k], uid = 'wp-' + k + '-' + Date.now();
+    const posts = Object.keys(this.A).filter(id => this.A[id].w === k);
+    const notes = [...this.N.subs, ...this.N.popular].filter(n => n.w === k);
+    const actions = w.me
+      ? `<button class="button button-tonal button-round button-large" style="flex:1">Edit profile</button><button class="button button-fill button-round button-large" data-act="compose" style="flex:1">New post</button>`
+      : this.subBtn(k, 'wide');
+    const right = w.me ? '<a href="#" class="link icon-only"><i class="icon ph ph-gear-six" style="font-size:24px"></i></a>' : '<a href="#" class="link icon-only" data-act="more"><i class="icon ph ph-dots-three-circle" style="font-size:24px"></i></a>';
+    return `<div class="page" data-name="writer">${this.navbar(w.name, right)}
+      <div class="page-content">
+        <div style="padding:24px 24px 0;display:flex;flex-direction:column;align-items:center;text-align:center">
+          <img src="${w.avatar}" alt="" style="width:120px;height:120px;border-radius:999px;object-fit:cover;box-shadow:0 10px 24px rgba(20,20,26,0.22),0 2px 6px rgba(20,20,26,0.12)">
+          <div style="margin:18px 0 2px;font-size:30px;font-weight:700;letter-spacing:-0.02em;color:var(--fg1)">${w.name}</div>
+          <div style="font-family:var(--font-serif);font-style:italic;font-size:19px;color:var(--fg2)">${w.pub}</div>
+          <div style="margin-top:4px;font-family:var(--font-mono);font-size:13px;color:var(--fg3)">${w.handle}</div>
+          <div style="display:flex;gap:10px;margin:18px 0 20px;width:100%">${actions}</div>
+        </div>
+        <div style="padding:0 16px 18px"><div class="segmented segmented-strong">
+          <a class="button tab-link tab-link-active button-active" href="#${uid}-posts">Posts</a><a class="button tab-link" href="#${uid}-notes">Notes</a><a class="button tab-link" href="#${uid}-about">About</a><span class="segmented-highlight"></span>
+        </div></div>
+        ${this.groove()}
+        <div class="tabs">
+          <div id="${uid}-posts" class="tab tab-active">${posts.length ? `<div class="list media-list" style="margin:0"><ul>${posts.map(id => this.rowHtml(id)).join('')}</ul></div>` : '<p style="padding:48px 20px;text-align:center;color:var(--fg3);margin:0">No posts yet.</p>'}</div>
+          <div id="${uid}-notes" class="tab">${notes.length ? notes.map(n => this.postHtml(n)).join('') : '<p style="padding:48px 20px;text-align:center;color:var(--fg3);margin:0">No notes yet.</p>'}</div>
+          <div id="${uid}-about" class="tab"><div style="padding:22px 20px;display:flex;flex-direction:column;gap:16px">
+            <p style="margin:0;font-family:var(--font-body);font-size:17px;line-height:1.55;color:var(--fg1)">${w.bio}</p>
+            <div style="padding:16px;border-radius:20px;background:var(--bg-recess);box-shadow:inset 0 1px 2px rgba(20,20,26,0.06);display:flex;flex-direction:column;gap:6px">
+              <span style="font-size:15px;font-weight:600;color:var(--fg1)">${w.subs} subscribers</span>
+              <span style="font-size:14px;color:var(--fg2)">${w.paid ? 'Free posts for everyone. Paid subscribers get every post and the archive for ' + w.price + ' a month.' : 'Every post is free. Readers can tip if they like.'}</span>
+            </div></div></div>
+        </div>
+      </div></div>`;
+  }
+
+  openPaywall(aid, pageEl) {
+    const a = this.A[aid], w = this.W[a.w], base = parseInt(w.price.slice(1));
+    const sheet = this.app.sheet.create({
+      swipeToClose: true, backdrop: true, push: this.app.theme === 'ios',
+      content: `<div class="sheet-modal" style="height:auto"><div class="sheet-modal-inner"><div class="swipe-handler"></div>
+        <div style="padding:28px 0 calc(16px + var(--f7-safe-area-bottom))">
+          <div style="display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;padding:0 24px 8px">
+            <img src="${w.avatar}" alt="" style="width:56px;height:56px;border-radius:999px;object-fit:cover">
+            <div style="font-size:22px;font-weight:600;color:var(--fg1)">Subscribe to ${w.pub}</div>
+            <div style="font-size:15px;color:var(--fg2)">Every post, the archive, and replies with ${w.name.split(' ')[0]}.</div>
+          </div>
+          <div class="list list-strong-ios list-outline-ios list-dividers-ios inset">
+            <ul>
+              <li><label class="item-radio item-radio-icon-start item-content"><input type="radio" name="plan-${aid}" value="m" checked><i class="icon icon-radio"></i><div class="item-inner"><div class="item-title">Monthly</div><div class="item-after">${w.price} / month</div></div></label></li>
+              <li><label class="item-radio item-radio-icon-start item-content"><input type="radio" name="plan-${aid}" value="y"><i class="icon icon-radio"></i><div class="item-inner"><div class="item-title">Yearly</div><div class="item-after">$${base * 10} / year</div></div></label></li>
+            </ul>
+          </div>
+          <div class="block" style="margin-top:8px"><button class="button button-fill button-large button-round" data-act="confirm-sub">Subscribe</button>
+          <p style="margin:12px 0 0;text-align:center;font-size:12px;color:var(--fg3)">Cancel anytime. Free posts stay free.</p></div>
+        </div></div></div>`
+    });
+    sheet.el.addEventListener('click', e => {
+      if (!e.target.closest('[data-act="confirm-sub"]')) return;
+      this.unlocked[aid] = true; this.subs[a.w] = true; this.syncSubs(a.w);
+      pageEl.querySelectorAll('[data-rest]').forEach(el => { el.style.display = ''; });
+      pageEl.querySelectorAll('[data-paywall]').forEach(el => el.remove());
+      sheet.close();
+      this.app.toast.create({ text: 'Subscribed to ' + w.pub + '.', closeTimeout: 2200, position: 'center' }).open();
+    });
+    sheet.on('closed', () => sheet.destroy());
+    sheet.open();
+  }
+
+  R = {
+    like: { label: 'Like', icon: 'ph-heart', color: 'var(--spine-500)' },
+    agree: { label: 'Agree', icon: 'ph-thumbs-up', color: 'var(--accent-500)' },
+    applause: { label: 'Applause', icon: 'ph-hands-clapping', color: 'var(--sage-500)' },
+    insightful: { label: 'Insightful', icon: 'ph-lightbulb', color: 'var(--sys-orange)' },
+    funny: { label: 'Funny', icon: 'ph-smiley', color: 'var(--sys-purple)' },
+    sad: { label: 'Sad', icon: 'ph-smiley-sad', color: 'var(--accent-300)' }
+  };
+  find(id) { return this.A[id] || [...this.N.subs, ...this.N.popular].find(n => n.id === id); }
+  counts(id) {
+    const s = this.find(id);
+    return { replies: s.replies + (this.extraReplies[id] || 0), boosts: Math.round(s.likes / 6) + (this.reposted[id] ? 1 : 0), likes: s.likes + (this.reaction[id] ? 1 : 0) };
+  }
+  actionsHtml(id) {
+    const c = this.counts(id), r = this.reaction[id] ? this.R[this.reaction[id]] : null, rp = this.reposted[id], bm = this.bookmarked[id];
+    const B = 'height:44px;min-width:44px;padding:0 8px;border:0;background:transparent;display:flex;align-items:center;justify-content:center;gap:6px;font-size:14px;font-weight:500;font-variant-numeric:tabular-nums;cursor:pointer;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none;';
+    return '<div style="display:flex;align-items:center;justify-content:space-between;padding:10px 10px 0">' +
+      '<button data-act="reply" data-id="' + id + '" aria-label="Reply" style="' + B + 'color:var(--fg3)"><i class="ph ph-chat-circle" style="font-size:22px"></i><span data-count="1">' + c.replies + '</span></button>' +
+      '<button data-act="repost" data-id="' + id + '" aria-label="Repost or quote" style="' + B + 'color:' + (rp ? 'var(--sage-500)' : 'var(--fg3)') + '"><i class="ph ph-repeat" style="font-size:22px"></i><span data-count="1">' + c.boosts + '</span></button>' +
+      '<button data-act="like" data-id="' + id + '" aria-label="React" style="' + B + 'color:' + (r ? r.color : 'var(--fg3)') + '"><i class="' + (r ? 'ph-fill ' + r.icon : 'ph ph-heart') + '" style="font-size:22px"></i><span data-count="1">' + c.likes + '</span></button>' +
+      '<button data-act="bookmark" data-id="' + id + '" aria-label="Bookmark" style="' + B + 'color:' + (bm ? 'var(--fg1)' : 'var(--fg3)') + '"><i class="' + (bm ? 'ph-fill' : 'ph') + ' ph-bookmark-simple" style="font-size:22px"></i></button>' +
+      '<button data-act="more" data-id="' + id + '" aria-label="More options" style="' + B + 'color:var(--fg3)"><i class="ph ph-dots-three-outline" style="font-size:22px"></i></button></div>';
+  }
+  updateButtons(id) {
+    const root = this.appRef.current, c = this.counts(id), r = this.reaction[id] ? this.R[this.reaction[id]] : null;
+    const q = act => root.querySelectorAll('[data-act="' + act + '"][data-id="' + id + '"]');
+    q('like').forEach(b => { const i = b.querySelector('i'); i.className = r ? 'ph-fill ' + r.icon : 'ph ph-heart'; b.style.color = r ? r.color : 'var(--fg3)'; b.querySelector('[data-count]').textContent = c.likes; });
+    q('repost').forEach(b => { b.style.color = this.reposted[id] ? 'var(--sage-500)' : 'var(--fg3)'; b.querySelector('[data-count]').textContent = c.boosts; });
+    q('reply').forEach(b => { b.querySelector('[data-count]').textContent = c.replies; });
+    q('bookmark').forEach(b => { const i = b.querySelector('i'); i.className = (this.bookmarked[id] ? 'ph-fill' : 'ph') + ' ph-bookmark-simple'; b.style.color = this.bookmarked[id] ? 'var(--fg1)' : 'var(--fg3)'; });
+  }
+  syncCapsule(activeId) {
+    this.appRef.current.querySelectorAll('[data-capsule] [data-act="tab"]').forEach(b => {
+      const on = b.dataset.tab === activeId, i = b.querySelector('i'), s = b.querySelector('span');
+      b.style.background = on ? 'var(--bg-recess)' : 'transparent';
+      b.style.boxShadow = on ? 'inset 0 1px 3px rgba(20,20,26,0.10)' : 'none';
+      b.style.color = on ? 'var(--fg1)' : 'var(--fg2)';
+      i.className = (on ? 'ph-fill ' : 'ph ') + i.dataset.icon;
+      s.style.fontWeight = on ? '600' : '500';
+    });
+  }
+  toast(text) { this.app.toast.create({ text, closeTimeout: 1800, position: 'center' }).open(); }
+
+  closeTray() { if (this.tray) { this.tray.remove(); this.trayBack.remove(); this.tray = null; } }
+  openTray(btn) {
+    this.closeTray();
+    const id = btn.dataset.id, rect = btn.getBoundingClientRect(), keys = Object.keys(this.R), W = keys.length * 48 + 12;
+    const back = document.createElement('div');
+    back.style.cssText = 'position:fixed;inset:0;z-index:12000';
+    back.addEventListener('click', () => this.closeTray());
+    const tray = document.createElement('div');
+    const left = Math.max(8, Math.min(window.innerWidth - W - 8, rect.left + rect.width / 2 - W / 2));
+    tray.style.cssText = 'position:fixed;z-index:12001;top:' + Math.max(8, rect.top - 66) + 'px;left:' + left + 'px;display:flex;gap:4px;padding:6px;border-radius:999px;background:var(--bg-elevated);border:1px solid var(--hairline);box-shadow:var(--shadow-4);transform-origin:' + (rect.left + rect.width / 2 - left) + 'px 100%;transform:scale(0.6) translateY(12px);opacity:0;transition:transform 220ms cubic-bezier(0.32,0.72,0,1),opacity 140ms';
+    tray.innerHTML = keys.map((k, i) => { const r = this.R[k]; return '<button data-key="' + k + '" aria-label="' + r.label + '" title="' + r.label + '" style="width:44px;height:44px;border-radius:999px;border:0;background:' + (this.reaction[id] === k ? 'var(--bg-recess)' : 'transparent') + ';color:' + r.color + ';display:grid;place-items:center;cursor:pointer;padding:0;transform:translateY(8px);opacity:0;transition:transform 260ms cubic-bezier(0.32,0.72,0,1) ' + (i * 25) + 'ms,opacity 160ms ' + (i * 25) + 'ms"><i class="ph-fill ' + r.icon + '" style="font-size:28px"></i></button>'; }).join('');
+    tray.addEventListener('click', e => {
+      const b = e.target.closest('[data-key]'); if (!b) return;
+      this.reaction[id] = this.reaction[id] === b.dataset.key ? null : b.dataset.key;
+      this.updateButtons(id); this.closeTray();
+      if (navigator.vibrate) navigator.vibrate(8);
+    });
+    const host = this.appRef.current;
+    host.appendChild(back); host.appendChild(tray);
+    this.tray = tray; this.trayBack = back;
+    requestAnimationFrame(() => requestAnimationFrame(() => {
+      tray.style.transform = 'scale(1) translateY(0)'; tray.style.opacity = '1';
+      tray.querySelectorAll('button').forEach(b => { b.style.transform = 'none'; b.style.opacity = '1'; });
+    }));
+    if (navigator.vibrate) navigator.vibrate(10);
+  }
+
+  repostMenu(id) {
+    const rp = !!this.reposted[id];
+    this.app.actions.create({ buttons: [[
+      { text: rp ? 'Undo repost' : 'Repost', icon: '<i class="ph ph-repeat" style="font-size:24px"></i>', onClick: () => { this.reposted[id] = !rp; this.updateButtons(id); this.toast(rp ? 'Repost removed.' : 'Reposted to your followers.'); } },
+      { text: 'Quote post', icon: '<i class="ph ph-quotes" style="font-size:24px"></i>', onClick: () => this.composer('quote', id) }
+    ], [{ text: 'Cancel', bold: true }]] }).open();
+  }
+  moreMenu(id) {
+    const s = id ? this.find(id) : null, w = s ? this.W[s.w] : null;
+    const btns = [
+      { text: 'Share…', icon: '<i class="ph ph-export" style="font-size:24px"></i>' },
+      { text: 'Copy link', icon: '<i class="ph ph-link" style="font-size:24px"></i>', onClick: () => this.toast('Link copied.') },
+      { text: 'Copy fediverse address', icon: '<i class="ph ph-at" style="font-size:24px"></i>', onClick: () => this.toast('Address copied.') }
+    ];
+    if (w && !w.me) btns.push({ text: 'Not interested', icon: '<i class="ph ph-eye-slash" style="font-size:24px"></i>' }, { text: 'Mute ' + w.handle.split('@')[1], icon: '<i class="ph ph-speaker-simple-slash" style="font-size:24px"></i>' }, { text: 'Report', color: 'red', icon: '<i class="ph ph-flag" style="font-size:24px"></i>' });
+    this.app.actions.create({ buttons: [btns, [{ text: 'Cancel', bold: true }]] }).open();
+  }
+  composer(mode, id) {
+    const s = id ? this.find(id) : null, w = s ? this.W[s.w] : null;
+    const title = mode === 'reply' ? 'Reply' : mode === 'quote' ? 'Quote post' : 'New note';
+    const ph = mode === 'reply' ? 'Write your reply…' : mode === 'quote' ? 'Add your thoughts…' : 'What are you reading, thinking, making?';
+    const to = mode === 'reply' ? '<div style="font-size:14px;color:var(--fg3);padding-top:2px">Replying to <span style="color:var(--fg1);font-weight:500">' + w.handle + '</span></div>' : '';
+    const quote = mode === 'quote' ? '<div style="margin-top:8px;padding:12px 14px;border-radius:18px;background:var(--bg-recess);box-shadow:inset 0 1px 2px rgba(20,20,26,0.06);display:flex;flex-direction:column;gap:6px"><div style="display:flex;align-items:center;gap:8px"><img src="' + w.avatar + '" alt="" style="width:24px;height:24px;border-radius:999px"><span style="font-size:14px;font-weight:600;color:var(--fg1)">' + w.name + '</span></div><div style="font-size:15px;line-height:1.4;color:var(--fg2);display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden">' + (s.text || s.title) + '</div></div>' : '';
+    const tool = ic => '<button aria-label="' + ic + '" style="width:44px;height:44px;border:0;background:transparent;color:var(--fg2);display:grid;place-items:center;padding:0"><i class="ph ' + ic + '" style="font-size:22px"></i></button>';
+    const sheet = this.app.sheet.create({
+      swipeToClose: true, backdrop: true, push: this.app.theme === 'ios',
+      content: '<div class="sheet-modal" style="height:auto"><div class="sheet-modal-inner"><div class="swipe-handler"></div>' +
+        '<div style="display:flex;align-items:center;justify-content:space-between;padding:22px 16px 8px"><a href="#" class="link sheet-close">Cancel</a><span style="font-size:17px;font-weight:600;color:var(--fg1)">' + title + '</span><button class="button button-fill button-round button-small" data-act="post" style="width:auto;padding:0 18px">Post</button></div>' +
+        '<div style="display:flex;gap:12px;padding:8px 16px 0"><img src="assets/avatar-lina.svg" alt="" style="flex:none;width:40px;height:40px;border-radius:999px"><div style="flex:1;min-width:0">' + to +
+        '<textarea placeholder="' + ph + '" style="display:block;width:100%;min-height:96px;border:0;background:transparent;font-family:var(--font-body);font-size:17px;line-height:1.45;color:var(--fg1);resize:none;outline:none;padding:6px 0"></textarea>' + quote + '</div></div>' +
+        '<div style="display:flex;align-items:center;gap:2px;padding:8px 8px calc(10px + var(--f7-safe-area-bottom));margin-top:12px;border-top:1px solid var(--hairline)">' + tool('ph-image') + tool('ph-microphone') + tool('ph-hash') + tool('ph-warning') + '<span style="flex:1"></span><span style="font-size:13px;color:var(--fg3);padding-right:8px">Public</span></div>' +
+        '</div></div>'
+    });
+    sheet.el.addEventListener('click', e => {
+      if (!e.target.closest('[data-act="post"]')) return;
+      e.stopPropagation();
+      if (mode === 'reply') { this.extraReplies[id] = (this.extraReplies[id] || 0) + 1; this.updateButtons(id); }
+      if (mode === 'quote' && !this.reposted[id]) { this.reposted[id] = true; this.updateButtons(id); }
+      sheet.close();
+      this.toast(mode === 'reply' ? 'Reply sent.' : mode === 'quote' ? 'Quote posted.' : 'Note posted.');
+    });
+    sheet.on('opened', () => { const t = sheet.el.querySelector('textarea'); if (t) t.focus(); });
+    sheet.on('closed', () => sheet.destroy());
+    sheet.open();
+  }
+
+  onClick = e => {
+    const el = e.target.closest('[data-act]');
+    if (!el || !this.app) return;
+    if (this.tray && this.tray.contains(el)) return;
+    const act = el.dataset.act, id = el.dataset.id;
+    if (act === 'none' || act === 'post') return;
+    if (act === 'compose') {
+      e.preventDefault();
+      this.app.actions.create({ buttons: [[{ text: 'New', label: true }, { text: 'Write a note', bold: true, onClick: () => this.composer('new') }, { text: 'Write a post' }, { text: 'Record a cast' }], [{ text: 'Cancel', color: 'red' }]] }).open();
+    } else if (act === 'tab') {
+      const target = el.dataset.tab, viewEl = this.appRef.current.querySelector('#' + target);
+      if (viewEl.classList.contains('tab-active')) {
+        const v = this.app.views.get('#' + target);
+        if (v && v.router.history.length > 1) v.router.back(v.router.history[0], { force: true });
+      } else this.app.tab.show('#' + target);
+    } else if (act === 'like') {
+      if (Date.now() < this.suppressUntil) return;
+      this.openTray(el);
+    } else if (act === 'repost') {
+      this.repostMenu(id);
+    } else if (act === 'reply') {
+      this.composer('reply', id);
+    } else if (act === 'bookmark') {
+      this.bookmarked[id] = !this.bookmarked[id]; this.updateButtons(id);
+      this.toast(this.bookmarked[id] ? 'Saved to bookmarks.' : 'Removed from bookmarks.');
+    } else if (act === 'sub') {
+      const k = el.dataset.w; this.subs[k] = !this.subs[k]; this.syncSubs(k);
+    } else if (act === 'play') {
+      const i = el.querySelector('i'), on = i.classList.contains('ph-play');
+      this.appRef.current.querySelectorAll('[data-act="play"] i').forEach(x => { x.className = 'ph-fill ph-play'; x.style.marginLeft = '2px'; });
+      if (on) { i.className = 'ph-fill ph-pause'; i.style.marginLeft = '0'; }
+    } else if (act === 'goto-casts') {
+      e.preventDefault(); this.app.tab.show('#view-casts');
+    } else if (act === 'paywall') {
+      this.openPaywall(el.dataset.a, el.closest('.page'));
+    } else if (act === 'more' || act === 'share') {
+      e.preventDefault(); this.moreMenu(id);
+    }
+  };
+
+  componentDidMount() { this.boot(); }
+  componentWillUnmount() { clearTimeout(this.t); if (this.appRef.current) this.appRef.current.removeEventListener('click', this.onClick); }
+
+  boot() {
+    if (this.app || window.__aniF7) { this.app = this.app || window.__aniF7; return; }
+    if (!window.Framework7 || !this.appRef.current || !this.appRef.current.querySelector('#view-communities')) { this.t = setTimeout(() => this.boot(), 60); return; }
+    const { theme, framed } = this.params();
+    if (framed) document.documentElement.classList.add('ani-framed');
+    const self = this;
+    this.app = window.__aniF7 = new window.Framework7({
+      el: this.appRef.current, name: 'Ani', theme, darkMode: false,
+      colors: { primary: '#14141A' },
+      routes: [
+        { path: '/article/:id/', async({ to, resolve }) { resolve({ content: self.articleHtml(to.params.id) }); } },
+        { path: '/writer/:id/', async({ to, resolve }) { resolve({ content: self.writerHtml(to.params.id) }); } }
+      ]
+    });
+    this.app.on('tabShow', tabEl => {
+      if (!tabEl || !tabEl.id) return;
+      if (tabEl.classList.contains('view')) this.syncCapsule(tabEl.id);
+      this.appRef.current.querySelectorAll(`.segmented a[href="#${tabEl.id}"]`).forEach(a => {
+        a.parentElement.querySelectorAll('a').forEach(x => x.classList.remove('button-active'));
+        a.classList.add('button-active');
+      });
+    });
+    this.app.on('ptrRefresh', (el, done) => setTimeout(() => (typeof done === 'function' ? done() : this.app.ptr.done(el)), 900));
+    const root = this.appRef.current;
+    root.addEventListener('click', this.onClick);
+    root.addEventListener('pointerdown', e => {
+      const b = e.target.closest('[data-act="like"]'); if (!b) return;
+      clearTimeout(this.lp); this.lpFired = false;
+      this.lp = setTimeout(() => { this.lpFired = true; this.openTray(b); }, 420);
+    });
+    const end = () => { clearTimeout(this.lp); if (this.lpFired) { this.lpFired = false; this.suppressUntil = Date.now() + 400; } };
+    root.addEventListener('pointerup', end); root.addEventListener('pointercancel', end);
+    root.addEventListener('contextmenu', e => { if (e.target.closest('[data-act="like"]')) e.preventDefault(); });
+  }
+
+  renderVals() {
+    const { theme, framed } = this.params();
+    const defs = [['home', 'Home', 'ph-house'], ['read', 'Read', 'ph-book-open-text'], ['casts', 'Casts', 'ph-headphones'], ['activity', 'Activity', 'ph-bell'], ['communities', 'Communities', 'ph-users-three']];
+    const views = defs.map(([key, title, icon], i) => ({
+      key, title, icon, id: 'view-' + key, navTitle: key === 'home' ? 'Ani' : title,
+      cls: 'view view-init tab' + (i === 0 ? ' view-main tab-active' : ''),
+      linkCls: 'tab-link' + (i === 0 ? ' tab-link-active' : ''),
+      contentCls: 'page-content' + (key === 'home' ? ' ptr-content' : ''), ptr: key === 'home',
+      fab: key === 'home' || key === 'read',
+      hasSeg: key === 'home' || key === 'read',
+      seg: key === 'home' ? [{ id: 'home-subs', label: 'Subscriptions', cls: 'button tab-link tab-link-active button-active' }, { id: 'home-foryou', label: 'For you', cls: 'button tab-link' }]
+        : key === 'read' ? [{ id: 'read-subs', label: 'Subscribed', cls: 'button tab-link tab-link-active button-active' }, { id: 'read-foryou', label: 'For you', cls: 'button tab-link' }] : [],
+      isHome: key === 'home', isRead: key === 'read', isCasts: key === 'casts', isActivity: key === 'activity', isCommunities: key === 'communities'
+    }));
+    const feed = (ids) => ({ featured: this.row(ids[0]), list: ids.slice(1).map(id => this.row(id)) });
+    return {
+      appRef: this.appRef, views,
+      framedIos: framed && theme === 'ios', framedMd: framed && theme === 'md',
+      homeFeeds: [
+        { id: 'home-subs', cls: 'tab tab-active', discover: false, notes: this.N.subs.map(n => this.note(n)) },
+        { id: 'home-foryou', cls: 'tab', discover: true, notes: this.N.popular.map(n => this.note(n)) }
+      ],
+      readFeeds: [
+        { id: 'read-subs', cls: 'tab tab-active', ...feed(['a1', 'a2', 'a5', 'a3']) },
+        { id: 'read-foryou', cls: 'tab', ...feed(['a6', 'a4', 'a3']) }
+      ],
+      hashtags: ['#slowmedia', '#essays', '#translation', '#localnews', '#poetry'],
+      recommended: ['dami', 'inez'].map(k => ({ ...this.W[k], key: k })),
+      shows: [['Low Tide Radio', 'Jonah Reyes', 'assets/photo-coffee.svg', 'jonah'], ['The Slow Hour, read aloud', 'Mara Okafor', 'assets/photo-window.svg', 'mara'], ['Marginalia Audio', 'Noor Haddad', 'assets/photo-books.svg', 'noor']].map(([title, host, image, w]) => ({ title, host, image, w })),
+      episodes: [['Who owns the feed?', 'Low Tide Radio', 'Friday · 48 min', 'assets/photo-coffee.svg'], ['The case for reading slowly', 'The Slow Hour', 'Sunday · 22 min', 'assets/photo-window.svg'], ['Szymborska, three ways', 'Marginalia Audio', 'Wednesday · 31 min', 'assets/photo-books.svg'], ['Paying writers directly', 'Low Tide Radio', 'Last week · 52 min', 'assets/photo-desk.svg']].map(([title, show, meta, image]) => ({ title, show, meta, image })),
+      activity: [
+        { name: 'Theo Lindqvist', text: 'replied to your note about margins', time: '12m', avatar: 'assets/avatar-theo.svg', href: '/writer/theo/' },
+        { name: 'Dami Adeyemi', text: 'subscribed to Paper Lanterns', time: '1h', avatar: 'assets/avatar-dami.svg', href: '/writer/dami/' },
+        { name: 'Noor Haddad', text: 'boosted your post', time: '3h', avatar: 'assets/avatar-noor.svg', href: '/writer/noor/' },
+        { name: 'Mara Okafor', text: 'published The case for reading slowly', time: 'Sun', avatar: 'assets/avatar-mara.svg', href: '/article/a1/' }
+      ]
+    };
+  }
+}
+</script>
+</body>
+</html>

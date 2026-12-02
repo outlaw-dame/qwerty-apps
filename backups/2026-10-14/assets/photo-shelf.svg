@@ -1,0 +1,12 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 480 300" preserveAspectRatio="xMidYMid slice">
+  <defs><linearGradient id="g" x1="0" y1="0" x2="0.4" y2="1">
+    <stop offset="0" stop-color="#8A7C63"></stop><stop offset="1" stop-color="#403628"></stop>
+  </linearGradient>
+  <filter id="grain"><feTurbulence type="fractalNoise" baseFrequency="0.9" numOctaves="2" stitchTiles="stitch"></feTurbulence><feColorMatrix type="saturate" values="0"></feColorMatrix><feComponentTransfer><feFuncA type="linear" slope="0.06"></feFuncA></feComponentTransfer><feComposite operator="over" in2="SourceGraphic"></feComposite></filter>
+  </defs>
+  <rect width="480" height="300" fill="url(#g)"></rect>
+  
+      <rect x="30" y="60" width="22" height="180" rx="2" fill="#7D2A2A"></rect><rect x="60" y="64" width="22" height="164" rx="2" fill="#2E3A4A"></rect><rect x="90" y="68" width="22" height="148" rx="2" fill="#56705B"></rect><rect x="120" y="60" width="22" height="132" rx="2" fill="#9C6735"></rect><rect x="150" y="64" width="22" height="180" rx="2" fill="#4A4034"></rect><rect x="180" y="68" width="22" height="164" rx="2" fill="#B59B73"></rect><rect x="210" y="60" width="22" height="148" rx="2" fill="#7D2A2A"></rect><rect x="240" y="64" width="22" height="132" rx="2" fill="#2E3A4A"></rect><rect x="270" y="68" width="22" height="180" rx="2" fill="#56705B"></rect><rect x="300" y="60" width="22" height="164" rx="2" fill="#9C6735"></rect><rect x="330" y="64" width="22" height="148" rx="2" fill="#4A4034"></rect><rect x="360" y="68" width="22" height="132" rx="2" fill="#B59B73"></rect><rect x="390" y="60" width="22" height="180" rx="2" fill="#7D2A2A"></rect><rect x="420" y="64" width="22" height="164" rx="2" fill="#2E3A4A"></rect>
+      <rect x="20" y="240" width="460" height="20" fill="#2E2618"></rect>
+  <rect width="480" height="300" filter="url(#grain)" opacity="0.5"></rect>
+</svg>

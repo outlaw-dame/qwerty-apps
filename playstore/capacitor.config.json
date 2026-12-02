@@ -1,0 +1,25 @@
+{
+  "appId": "social.qwerty.app",
+  "appName": "qwerty.",
+  "webDir": "www",
+  "android": {
+    "backgroundColor": "#FBF8F3",
+    "allowMixedContent": false,
+    "captureInput": true
+  },
+  "server": {
+    "androidScheme": "https"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "backgroundColor": "#FBF8F3",
+      "launchShowDuration": 0
+    },
+    "StatusBar": {
+      "overlaysWebView": true
+    },
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}

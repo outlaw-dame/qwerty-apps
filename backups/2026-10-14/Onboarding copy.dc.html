@@ -1,0 +1,995 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#FBF8F3"></rect><text x="50" y="64" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="44" font-weight="700" fill="#1A1714">q.</text></svg></template>
+<link rel="stylesheet" href="../../_ds/bookwyrm-pwa-design-system-4274cb5b-5ff4-4a86-b1a0-d0270052e9cf/colors_and_type.css">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,300..800&amp;display=swap">
+<link rel="stylesheet" href="../../vendor/phosphor-2.1.1/regular/style.css">
+<link rel="stylesheet" href="../../vendor/phosphor-2.1.1/fill/style.css">
+<script src="../../_ds/bookwyrm-pwa-design-system-4274cb5b-5ff4-4a86-b1a0-d0270052e9cf/_ds_bundle.js"></script>
+<style>
+html,body{margin:0;height:100%;background:var(--bg)}
+a{color:var(--ani-link)}a:hover{opacity:.7}
+:root{--ani-accent:#14141A;--ani-on-accent:#F5F4F1;--ani-link:#3D5A99;--ani-ok:var(--sage-500)}
+html[data-theme="dim"],html[data-theme="dark"]{--ani-ok:#86BC95}
+html[data-theme="dim"]{--bg:#191C22;--bg-card:#242830;--bg-recess:#242830;--bg-well:#30353F;--bg-elevated:#30353F;--fg1:#F3F1ED;--fg2:#B3B4BA;--fg3:#A0A3AB;--fg4:#666A74;--hairline:rgba(243,241,237,0.07);--line:rgba(243,241,237,0.12);--line-strong:rgba(243,241,237,0.22);--material-thin:rgba(25,28,34,0.62);--material-regular:rgba(25,28,34,0.82);--material-thick:rgba(25,28,34,0.94);--bg-overlay:rgba(10,12,16,0.55)}
+html.ios{--font-sans:-apple-system,BlinkMacSystemFont,"SF Pro Text","SF Pro",system-ui,"Helvetica Neue",sans-serif;--font-display:-apple-system,BlinkMacSystemFont,"SF Pro Display","SF Pro",system-ui,sans-serif}
+html.md{--font-sans:"Roboto Flex","Roboto",system-ui,"Noto Sans",sans-serif;--font-display:var(--font-sans)}
+input::placeholder,textarea::placeholder{color:var(--fg3);opacity:1}
+::selection{background:color-mix(in srgb,var(--ani-link) 32%,transparent)}
+</style>
+</helmet>
+<div ref="{{ rootRef }}" data-screen-label="Onboarding" style="position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);color:var(--fg1);font-family:var(--font-sans);overflow:hidden;-webkit-font-smoothing:antialiased">
+
+  <sc-if value="{{ v.statusIos }}">
+    <div style="flex:none;height:54px;display:flex;align-items:center;justify-content:space-between;padding:6px 34px 0 44px;box-sizing:border-box;font-size:17px;font-weight:600;color:var(--fg1)"><span>9:41</span><span style="display:flex;align-items:center;gap:6px;font-size:18px"><i class="ph-fill ph-cell-signal-full"></i><i class="ph ph-wifi-high"></i><i class="ph-fill ph-battery-full" style="font-size:24px"></i></span></div>
+  </sc-if>
+  <sc-if value="{{ v.statusMd }}">
+    <div style="flex:none;height:36px;display:flex;align-items:center;justify-content:space-between;padding:0 24px;box-sizing:border-box;font-size:14px;font-weight:500;color:var(--fg1)"><span>9:41</span><span style="display:flex;align-items:center;gap:6px;font-size:16px"><i class="ph-fill ph-wifi-high"></i><i class="ph-fill ph-cell-signal-full"></i><i class="ph-fill ph-battery-full" style="font-size:20px"></i></span></div>
+  </sc-if>
+
+  <!-- WELCOME A -->
+  <sc-if value="{{ v.welcomeA }}">
+    <div data-screen-label="Welcome A" style="flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;padding:24px 28px 20px;box-sizing:border-box;overflow-y:auto">
+      <div style="flex:1;min-height:24px"></div>
+      <div style="display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;max-width:440px">
+        <div style="font-family:var(--font-display);font-size:64px;font-weight:800;letter-spacing:-0.05em;line-height:1;color:var(--fg1)">qwerty.</div>
+        <p style="margin:0;font-family:var(--font-serif);font-style:italic;font-size:22px;line-height:1.35;color:var(--fg2);text-wrap:balance">Read, write and subscribe across the open web.</p>
+        <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px">
+          <span style="display:flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;background:var(--bg-recess);font-size:13px;font-weight:500;color:var(--fg2)"><i class="ph ph-mastodon-logo" style="font-size:16px"></i>Mastodon</span>
+          <span style="display:flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;background:var(--bg-recess);font-size:13px;font-weight:500;color:var(--fg2)"><i class="ph ph-butterfly" style="font-size:16px"></i>Bluesky</span>
+          <span style="display:flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;background:var(--bg-recess);font-size:13px;font-weight:500;color:var(--fg2)"><i class="ph ph-globe-simple" style="font-size:16px"></i>The fediverse</span>
+        </div>
+      </div>
+      <div style="flex:1;min-height:32px"></div>
+      <div style="width:100%;max-width:360px;display:flex;flex-direction:column;align-items:center;gap:12px">
+        <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:10px">
+        <button onClick="{{ startNew }}" style="flex:none;height:{{ v.btnH }};padding:0 22px;white-space:nowrap;border:0;border-radius:999px;background:var(--ani-accent);color:var(--ani-on-accent);font-family:inherit;font-size:17px;font-weight:600;cursor:pointer">Create account</button>
+        <button onClick="{{ startSignin }}" style="flex:none;height:{{ v.btnH }};padding:0 22px;white-space:nowrap;border:0;border-radius:999px;background:var(--bg-recess);color:var(--fg1);font-family:inherit;font-size:17px;font-weight:600;cursor:pointer">Sign in</button>
+        </div>
+        <p style="margin:6px 0 0;font-size:13px;line-height:1.4;color:var(--fg3);text-align:center;text-wrap:pretty">By continuing you agree to the <a href="#">Terms</a> and <a href="#">Privacy Policy</a>.</p>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- WELCOME B -->
+  <sc-if value="{{ v.welcomeB }}">
+    <div data-screen-label="Welcome B" style="{{ v.sWelB }}">
+      <div style="{{ v.sCollage }}">
+        <div style="position:relative;width:260px;height:300px">
+          <img src="../../media/photos/ani-books-600x800.avif" alt="" style="position:absolute;left:-40px;top:30px;width:150px;height:200px;object-fit:cover;border-radius:16px;transform:rotate(-8deg);box-shadow:var(--shadow-book)">
+          <img src="../../media/photos/ani-coffee-600x800.avif" alt="" style="position:absolute;right:-40px;top:20px;width:150px;height:200px;object-fit:cover;border-radius:16px;transform:rotate(7deg);box-shadow:var(--shadow-book)">
+          <img src="../../media/photos/ani-window-600x800.avif" alt="" style="position:absolute;left:50px;top:0;width:160px;height:220px;object-fit:cover;border-radius:16px;transform:rotate(-1deg);box-shadow:var(--shadow-book)">
+          <span style="position:absolute;left:28px;bottom:6px;display:flex;align-items:center;gap:8px;height:40px;padding:0 14px 0 6px;border-radius:999px;background:var(--bg-elevated);box-shadow:var(--shadow-3);font-size:14px;font-weight:600;color:var(--fg1)"><img src="../../media/avatars/memo/memo_4.avif" alt="" style="width:28px;height:28px;border-radius:999px;background:var(--bg-recess)">Mara posted a new essay</span>
+        </div>
+      </div>
+      <div style="{{ v.sWelBText }}">
+        <div style="font-family:var(--font-display);font-size:22px;font-weight:800;letter-spacing:-0.04em;color:var(--fg1)">qwerty.</div>
+        <h1 style="margin:0;font-family:var(--font-display);font-size:34px;font-weight:800;letter-spacing:-0.03em;line-height:1.1;text-wrap:balance">Writing worth subscribing to.</h1>
+        <p style="margin:0;font-size:17px;line-height:1.45;color:var(--fg2);text-wrap:pretty">Follow writers across Mastodon, Bluesky and the fediverse. Subscribe to the ones you love.</p>
+        <div style="display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:10px">
+          <button onClick="{{ startNew }}" style="flex:none;height:{{ v.btnH }};padding:0 24px;white-space:nowrap;border:0;border-radius:999px;background:var(--ani-accent);color:var(--ani-on-accent);font-family:inherit;font-size:17px;font-weight:600;cursor:pointer">Get started</button>
+          <button onClick="{{ startSignin }}" style="height:44px;padding:0 4px;border:0;background:transparent;color:var(--fg1);font-family:inherit;font-size:16px;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px">I already have an account <i class="ph ph-arrow-right" style="font-size:16px"></i></button>
+        </div>
+        <p style="margin:2px 0 0;font-size:13px;line-height:1.4;color:var(--fg3);text-wrap:pretty">By continuing you agree to the <a href="#">Terms</a> and <a href="#">Privacy Policy</a>.</p>
+      </div>
+    </div>
+  </sc-if>
+
+  <!-- STEPS -->
+  <sc-if value="{{ v.notWelcome }}">
+    <div style="{{ v.sOuter }}">
+      <div style="{{ v.sWindow }}">
+
+        <sc-if value="{{ v.asideA }}">
+          <aside style="flex:0 0 40%;max-width:420px;display:flex;flex-direction:column;padding:36px 40px;box-sizing:border-box;background:var(--bg-card);border-right:1px solid var(--hairline)">
+            <div style="font-family:var(--font-display);font-size:22px;font-weight:800;letter-spacing:-0.04em">qwerty.</div>
+            <div style="flex:1;display:flex;flex-direction:column;justify-content:center;gap:14px">
+              <span style="{{ v.sIcon }}"><i class="{{ v.hero.icon }}" style="font-size:40px"></i></span>
+              <h1 style="margin:0;font-family:var(--font-display);font-size:32px;font-weight:700;letter-spacing:-0.02em;line-height:1.12;text-wrap:balance">{{ v.hero.title }}</h1>
+              <p style="margin:0;font-size:17px;line-height:1.45;color:var(--fg2);text-wrap:pretty">{{ v.hero.sub }}</p>
+            </div>
+          </aside>
+        </sc-if>
+        <sc-if value="{{ v.asideB }}">
+          <aside style="flex:0 0 300px;display:flex;flex-direction:column;gap:28px;padding:36px 28px;box-sizing:border-box;background:var(--bg-card);border-right:1px solid var(--hairline)">
+            <div style="font-family:var(--font-display);font-size:22px;font-weight:800;letter-spacing:-0.04em">qwerty.</div>
+            <div style="display:flex;flex-direction:column;gap:4px">
+              <span style="font-size:13px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--fg3)">{{ v.pathTitle }}</span>
+              <ol style="list-style:none;margin:8px 0 0;padding:0;display:flex;flex-direction:column;gap:2px">
+                <sc-for list="{{ v.steps }}" as="s" hint-placeholder-count="5">
+                  <li style="{{ s.s }}"><i class="{{ s.icon }}" style="{{ s.is }}"></i><span>{{ s.label }}</span></li>
+                </sc-for>
+              </ol>
+            </div>
+          </aside>
+        </sc-if>
+
+        <div style="flex:1;min-width:0;min-height:0;display:flex;flex-direction:column">
+          <sc-if value="{{ v.compact }}">
+            <div style="flex:none;height:52px;display:flex;align-items:center;gap:12px;padding:0 12px">
+              <sc-if value="{{ v.backIos }}"><button onClick="{{ back }}" aria-label="Back" style="flex:none;width:44px;height:44px;border-radius:999px;border:0;padding:0;background:var(--bg-recess);color:var(--fg1);display:grid;place-items:center;cursor:pointer"><i class="ph ph-caret-left" style="font-size:20px"></i></button></sc-if>
+              <sc-if value="{{ v.backMd }}"><button onClick="{{ back }}" aria-label="Back" style="flex:none;width:48px;height:48px;border-radius:999px;border:0;padding:0;background:transparent;color:var(--fg1);display:grid;place-items:center;cursor:pointer"><i class="ph ph-arrow-left" style="font-size:24px"></i></button></sc-if>
+              <sc-if value="{{ v.noBack }}"><span style="flex:none;width:44px"></span></sc-if>
+              <div style="flex:1;min-width:0;display:flex;gap:4px;max-width:240px;margin:0 auto">
+                <sc-if value="{{ v.showProg }}"><sc-for list="{{ v.prog }}" as="g" hint-placeholder-count="6"><span style="{{ g.s }}"></span></sc-for></sc-if>
+              </div>
+              <span style="flex:none;width:44px"></span>
+            </div>
+          </sc-if>
+          <sc-if value="{{ v.progWide }}">
+            <div style="flex:none;display:flex;gap:4px;padding:24px 48px 0;max-width:520px;width:100%;margin:0 auto;box-sizing:border-box"><sc-for list="{{ v.prog }}" as="g" hint-placeholder-count="6"><span style="{{ g.s }}"></span></sc-for></div>
+          </sc-if>
+
+          <div ref="{{ scrollRef }}" style="{{ v.sScroll }}">
+            <sc-if value="{{ v.heroInCard }}">
+              <div style="{{ v.sHero }}">
+                <sc-if value="{{ v.heroIcon }}"><span style="{{ v.sIcon }}"><i class="{{ v.hero.icon }}" style="font-size:36px"></i></span></sc-if>
+                <sc-if value="{{ v.heroAvatar }}"><img src="../../media/avatars/memo/memo_2.avif" alt="" style="width:88px;height:88px;border-radius:999px;object-fit:cover;background:var(--bg-recess);margin-bottom:6px"></sc-if>
+                <sc-if value="{{ v.hasStepLabel }}"><span style="font-size:13px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--fg3)">{{ v.stepLabel }}</span></sc-if>
+                <h1 style="{{ v.sTitle }}">{{ v.hero.title }}</h1>
+                <p style="{{ v.sSub }}">{{ v.hero.sub }}</p>
+              </div>
+            </sc-if>
+
+            <div style="display:flex;flex-direction:column;gap:32px;width:100%;max-width:520px;margin:0 auto">
+
+              <!-- SIGN IN -->
+              <sc-if value="{{ v.show.signin }}">
+                <div style="display:flex;flex-direction:column;gap:12px">
+                  <div style="position:relative">
+                    <div style="height:56px;border-radius:16px;background:var(--bg-recess);box-shadow:inset 0 0 0 1px var(--line);display:flex;align-items:center;gap:12px;padding:0 8px 0 16px">
+                      <i class="{{ v.si.icon }}" style="flex:none;font-size:22px;color:var(--fg2)"></i>
+                      <input value="{{ si }}" onChange="{{ setSi }}" onFocus="{{ siFocusOn }}" onBlur="{{ siFocusOff }}" onKeyDown="{{ keyNext }}" type="text" inputMode="email" autoComplete="username" autoCapitalize="none" spellCheck="false" aria-label="Email, handle or server" placeholder="Email, @handle@server or server" style="flex:1;min-width:0;height:100%;border:0;outline:none;background:transparent;font-family:inherit;font-size:17px;color:var(--fg1)">
+                      <sc-if value="{{ v.si.has }}"><button onClick="{{ clearSi }}" aria-label="Clear" style="flex:none;width:40px;height:40px;border:0;border-radius:999px;background:transparent;color:var(--fg3);display:grid;place-items:center;cursor:pointer;padding:0"><i class="ph-fill ph-x-circle" style="font-size:20px"></i></button></sc-if>
+                    </div>
+                    <sc-if value="{{ v.si.showSugg }}">
+                      <div role="listbox" aria-label="Suggestions" style="position:absolute;left:0;right:0;top:62px;z-index:20;padding:6px;border-radius:20px;background:var(--bg-elevated);border:1px solid var(--line);box-shadow:var(--shadow-3);display:flex;flex-direction:column">
+                        <sc-for list="{{ v.si.sugg }}" as="s" hint-placeholder-count="3">
+                          <button role="option" onMouseDown="{{ s.pick }}" style="display:flex;align-items:center;gap:12px;min-height:52px;padding:6px 10px;border:0;border-radius:14px;background:transparent;font-family:inherit;text-align:left;cursor:pointer;color:var(--fg1)">
+                            <span style="flex:none;width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:var(--bg-recess);color:var(--fg2)"><i class="{{ s.icon }}" style="font-size:19px"></i></span>
+                            <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><span style="font-size:16px;font-weight:500;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="{{ s.label }}"><sc-for list="{{ s.parts }}" as="p" hint-placeholder-count="1"><span style="{{ p.s }}">{{ p.t }}</span></sc-for></span><span style="font-size:13px;color:var(--fg3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ s.meta }}</span></span>
+                            <i class="ph ph-arrow-up-left" style="flex:none;font-size:16px;color:var(--fg3)"></i>
+                          </button>
+                        </sc-for>
+                      </div>
+                    </sc-if>
+                  </div>
+                  <sc-if value="{{ v.si.chip }}">
+                    <div style="display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:16px;background:color-mix(in srgb,var(--ani-ok) 12%,transparent)">
+                      <i class="{{ v.si.chipIcon }}" style="flex:none;font-size:20px;color:var(--ani-ok)"></i>
+                      <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><span style="font-size:15px;font-weight:600;color:var(--fg1)">{{ v.si.chipTitle }}</span><span style="font-size:13px;color:var(--fg2)">{{ v.si.chipSub }}</span></span>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{ v.si.showPw }}">
+                    <div style="height:56px;border-radius:16px;background:var(--bg-recess);box-shadow:inset 0 0 0 1px var(--line);display:flex;align-items:center;gap:12px;padding:0 8px 0 16px">
+                      <i class="ph ph-lock-simple" style="flex:none;font-size:22px;color:var(--fg2)"></i>
+                      <input ref="{{ pwRef }}" value="{{ siPw }}" onChange="{{ setSiPw }}" onKeyDown="{{ keyNext }}" type="password" autoComplete="current-password" aria-label="Password" placeholder="Password" style="flex:1;min-width:0;height:100%;border:0;outline:none;background:transparent;font-family:inherit;font-size:17px;color:var(--fg1)">
+                      <button aria-label="Use passkey" style="flex:none;width:40px;height:40px;border:0;border-radius:999px;background:transparent;color:var(--fg2);display:grid;place-items:center;cursor:pointer;padding:0"><i class="ph ph-key" style="font-size:20px"></i></button>
+                    </div>
+                    <a href="#" style="align-self:center;font-size:15px;font-weight:500">Forgot password?</a>
+                  </sc-if>
+                  <sc-if value="{{ v.si.showRecent }}">
+                    <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+                      <span style="font-size:13px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--fg3)">On this device</span>
+                      <button onClick="{{ pickRecent }}" style="display:flex;align-items:center;gap:12px;padding:10px 12px;border:0;border-radius:18px;background:var(--bg-recess);font-family:inherit;text-align:left;cursor:pointer;color:var(--fg1)">
+                        <img src="../../media/avatars/memo/memo_2.avif" alt="" style="flex:none;width:44px;height:44px;border-radius:999px;background:var(--bg-elevated)">
+                        <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><span style="font-size:16px;font-weight:600">Lina Sato</span><span style="font-size:14px;color:var(--fg2);font-family:var(--font-mono);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">@lina@ani.social</span></span>
+                        <i class="ph ph-caret-right" style="flex:none;font-size:18px;color:var(--fg3)"></i>
+                      </button>
+                    </div>
+                    <div style="display:flex;flex-direction:column;gap:8px;margin-top:8px">
+                      <span style="font-size:13px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--fg3)">Works with</span>
+                      <div style="display:flex;flex-wrap:wrap;gap:8px">
+                        <button onClick="{{ tryEmail }}" style="display:flex;align-items:center;gap:6px;height:36px;padding:0 14px;border:0;border-radius:999px;background:var(--bg-recess);color:var(--fg1);font-family:inherit;font-size:14px;font-weight:500;cursor:pointer"><i class="ph ph-envelope-simple" style="font-size:16px"></i>qwerty. email</button>
+                        <button onClick="{{ tryMasto }}" style="display:flex;align-items:center;gap:6px;height:36px;padding:0 14px;border:0;border-radius:999px;background:var(--bg-recess);color:var(--fg1);font-family:inherit;font-size:14px;font-weight:500;cursor:pointer"><i class="ph ph-mastodon-logo" style="font-size:16px"></i>Mastodon</button>
+                        <button onClick="{{ tryBsky }}" style="display:flex;align-items:center;gap:6px;height:36px;padding:0 14px;border:0;border-radius:999px;background:var(--bg-recess);color:var(--fg1);font-family:inherit;font-size:14px;font-weight:500;cursor:pointer"><i class="ph ph-butterfly" style="font-size:16px"></i>Bluesky</button>
+                      </div>
+                    </div>
+                  </sc-if>
+                </div>
+              </sc-if>
+
+              <!-- WELCOME BACK -->
+              <sc-if value="{{ v.show.back }}">
+                <div style="display:flex;flex-direction:column;gap:12px">
+                  <ul style="list-style:none;margin:0;padding:0;border-radius:20px;background:var(--bg-recess);overflow:hidden">
+                    <sc-for list="{{ v.backRows }}" as="r" hint-placeholder-count="3">
+                      <li style="display:flex;align-items:center;gap:14px;min-height:56px;padding:8px 16px;box-sizing:border-box;box-shadow:inset 0 -1px 0 var(--hairline)"><i class="{{ r.icon }}" style="flex:none;font-size:22px;color:var(--fg2)"></i><span style="flex:1;font-size:16px">{{ r.label }}</span><i class="ph-fill ph-check-circle" style="flex:none;font-size:20px;color:var(--ani-ok)"></i></li>
+                    </sc-for>
+                  </ul>
+                  <p style="margin:0;font-size:14px;line-height:1.45;color:var(--fg3);text-wrap:pretty">{{ v.backNote }}</p>
+                </div>
+              </sc-if>
+
+              <!-- SERVER -->
+              <sc-if value="{{ v.show.server }}">
+                <div style="display:flex;flex-direction:column;gap:12px">
+                  <sc-if value="{{ v.heads }}"><div style="font-size:13px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--fg3)">Your server</div></sc-if>
+                  <button onClick="{{ pickRec }}" style="{{ v.recStyle }}">
+                    <span style="display:flex;align-items:center;gap:12px;width:100%">
+                      <img src="../../media/photos/qwerty-srv-120x120.avif" alt="" style="flex:none;width:40px;height:40px;border-radius:12px;object-fit:cover;background:var(--bg-elevated)">
+                      <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><span style="font-size:17px;font-weight:600;line-height:1.25">qwerty.social</span><span style="font-size:13px;line-height:1.35;color:var(--fg3)">48K people · English · Open to everyone</span></span>
+                      <i class="{{ v.recRadio }}" style="flex:none;font-size:24px;color:var(--fg1)"></i>
+                    </span>
+                    <span style="display:flex;align-items:center;gap:8px;width:100%;flex-wrap:wrap"><span style="height:22px;padding:0 8px;border-radius:999px;display:flex;align-items:center;background:color-mix(in srgb,var(--ani-accent) 12%,transparent);font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--fg1)">Recommended</span><span style="flex:1;min-width:180px;font-size:14px;line-height:1.4;color:var(--fg2);text-wrap:pretty">The main server for readers and writers, run by the qwerty. team.</span></span>
+                  </button>
+                  <sc-if value="{{ v.otherPicked }}">
+                    <div style="{{ v.curStyle }}">
+                      <span style="flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--bg-elevated);font-size:18px;font-weight:700;color:var(--fg1)">{{ v.cur.ini }}</span>
+                      <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><span style="font-size:17px;font-weight:600">{{ v.cur.d }}</span><span style="font-size:14px;line-height:1.4;color:var(--fg2)">{{ v.cur.desc }}</span><span style="font-size:13px;color:var(--fg3)">{{ v.cur.meta }}</span></span>
+                      <i class="ph-fill ph-check-circle" style="flex:none;font-size:24px;color:var(--fg1)"></i>
+                    </div>
+                  </sc-if>
+                  <button onClick="{{ toggleSrv }}" style="align-self:center;width:auto;height:36px;padding:0 16px;border:0;border-radius:999px;background:color-mix(in oklch,var(--ani-accent) 14%,transparent);color:var(--ani-accent);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;display:flex;align-items:center;gap:6px"><i class="ph ph-magnifying-glass" style="font-size:16px"></i>{{ v.srvToggle }}</button>
+                  <sc-if value="{{ srvOpen }}">
+                    <div style="display:flex;flex-direction:column;gap:12px">
+                      <div style="height:48px;border-radius:999px;background:var(--bg-recess);display:flex;align-items:center;gap:10px;padding:0 16px">
+                        <i class="ph ph-magnifying-glass" style="flex:none;font-size:18px;color:var(--fg3)"></i>
+                        <input value="{{ srvQ }}" onChange="{{ setSrvQ }}" type="text" autoCapitalize="none" spellCheck="false" aria-label="Search servers" placeholder="Search, or type a server address" style="flex:1;min-width:0;height:100%;border:0;outline:none;background:transparent;font-family:inherit;font-size:16px;color:var(--fg1)">
+                      </div>
+                      <div style="display:flex;gap:8px;overflow-x:auto;scrollbar-width:none;margin:0 -4px;padding:0 4px">
+                        <sc-for list="{{ v.cats }}" as="c" hint-placeholder-count="5"><button onClick="{{ c.pick }}" style="{{ c.s }}">{{ c.label }}</button></sc-for>
+                      </div>
+                      <sc-if value="{{ v.srvCustom }}">
+                        <button onClick="{{ useCustom }}" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border:0;border-radius:18px;background:var(--bg-recess);font-family:inherit;text-align:left;cursor:pointer;color:var(--fg1)"><i class="ph ph-globe-simple" style="font-size:22px"></i><span style="flex:1;font-size:16px;font-weight:500">Use {{ v.srvCustomD }}</span><i class="ph ph-arrow-right" style="font-size:18px;color:var(--fg3)"></i></button>
+                      </sc-if>
+                      <div style="display:flex;flex-direction:column;border-radius:20px;background:var(--bg-recess);overflow:hidden">
+                        <sc-for list="{{ v.srvList }}" as="r" hint-placeholder-count="4">
+                          <button onClick="{{ r.pick }}" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border:0;background:transparent;box-shadow:inset 0 -1px 0 var(--hairline);font-family:inherit;text-align:left;cursor:pointer;color:var(--fg1)">
+                            <span style="flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--bg-elevated);font-size:17px;font-weight:700">{{ r.ini }}</span>
+                            <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="display:flex;align-items:center;gap:6px"><span style="font-size:16px;font-weight:600">{{ r.d }}</span><sc-if value="{{ r.approval }}"><i class="ph ph-hourglass-medium" aria-label="Approval required" style="font-size:14px;color:var(--fg3)"></i></sc-if></span><span style="font-size:14px;line-height:1.35;color:var(--fg2)">{{ r.desc }}</span><span style="font-size:13px;color:var(--fg3)">{{ r.meta }}</span></span>
+                            <i class="{{ r.radio }}" style="flex:none;font-size:22px;color:var(--fg1)"></i>
+                          </button>
+                        </sc-for>
+                      </div>
+                      <sc-if value="{{ v.hasJm }}">
+                        <div style="display:flex;flex-direction:column;gap:8px">
+                          <span style="padding:4px 4px 0;font-size:13px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--fg3)">{{ v.jmHead }}</span>
+                          <div style="display:flex;flex-direction:column;border-radius:20px;background:var(--bg-recess);overflow:hidden">
+                            <sc-for list="{{ v.jmList }}" as="r" hint-placeholder-count="3">
+                              <button onClick="{{ r.pick }}" style="display:flex;align-items:center;gap:12px;padding:12px 14px;border:0;background:transparent;box-shadow:inset 0 -1px 0 var(--hairline);font-family:inherit;text-align:left;cursor:pointer;color:var(--fg1)">
+                                <span style="flex:none;width:40px;height:40px;border-radius:12px;display:grid;place-items:center;background:var(--bg-elevated);font-size:17px;font-weight:700">{{ r.ini }}</span>
+                                <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:16px;font-weight:600;overflow-wrap:anywhere"><sc-for list="{{ r.parts }}" as="p" hint-placeholder-count="1"><span style="{{ p.s }}">{{ p.t }}</span></sc-for></span><sc-if value="{{ r.hasDesc }}"><span style="font-size:14px;line-height:1.35;color:var(--fg2);display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden">{{ r.desc }}</span></sc-if><span style="font-size:13px;color:var(--fg3)">{{ r.meta }}</span></span>
+                                <i class="{{ r.radio }}" style="flex:none;font-size:22px;color:var(--fg1)"></i>
+                              </button>
+                            </sc-for>
+                          </div>
+                        </div>
+                      </sc-if>
+                    </div>
+                  </sc-if>
+                  <button onClick="{{ toggleWhat }}" style="align-self:center;height:36px;padding:0 8px;border:0;background:transparent;color:var(--ani-link);font-family:inherit;font-size:15px;font-weight:500;cursor:pointer;display:flex;align-items:center;gap:6px"><i class="ph ph-question" style="font-size:16px"></i>What’s an instance?</button>
+                  <sc-if value="{{ what }}"><p style="margin:0;padding:14px 16px;border-radius:18px;background:var(--bg-recess);font-size:15px;line-height:1.5;color:var(--fg2);text-wrap:pretty">An instance is a server that hosts your account, like an email provider. Whichever you pick, you can follow and subscribe to anyone on qwerty, Mastodon and the wider Fediverse. You can move to another instance later and take your followers with you.</p></sc-if>
+                </div>
+              </sc-if>
+
+              <!-- RULES -->
+              <sc-if value="{{ v.show.rules }}">
+                <div style="display:flex;flex-direction:column;gap:12px">
+                  <sc-if value="{{ v.heads }}"><div style="font-size:13px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--fg3)">{{ v.rulesHead }}</div></sc-if>
+                  <ol style="list-style:none;margin:0;padding:0;display:flex;flex-direction:column;border-radius:20px;background:var(--bg-recess);overflow:hidden">
+                    <sc-for list="{{ v.rules }}" as="r" hint-placeholder-count="5">
+                      <li style="display:flex;gap:14px;padding:14px 16px;box-shadow:inset 0 -1px 0 var(--hairline)"><span style="flex:none;width:26px;height:26px;border-radius:999px;display:grid;place-items:center;background:var(--bg-elevated);font-size:13px;font-weight:700;font-variant-numeric:tabular-nums">{{ r.n }}</span><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:16px;font-weight:600;line-height:1.3">{{ r.t }}</span><span style="font-size:14px;line-height:1.4;color:var(--fg2);text-wrap:pretty">{{ r.d }}</span></span></li>
+                    </sc-for>
+                  </ol>
+                  <sc-if value="{{ v.isB }}">
+                    <button onClick="{{ toggleAgree }}" style="display:flex;align-items:flex-start;gap:12px;padding:6px 2px;border:0;background:transparent;font-family:inherit;text-align:left;cursor:pointer;color:var(--fg1)"><i class="{{ v.agreeIcon }}" style="flex:none;font-size:24px"></i><span style="font-size:15px;line-height:1.4;padding-top:2px">I agree to these rules and to {{ v.srvName }}’s <a href="#">privacy policy</a>.</span></button>
+                  </sc-if>
+                </div>
+              </sc-if>
+
+              <!-- ACCOUNT -->
+              <sc-if value="{{ v.show.account }}">
+                <div style="display:flex;flex-direction:column;gap:12px">
+                  <div style="height:56px;border-radius:16px;background:var(--bg-recess);box-shadow:inset 0 0 0 1px var(--line);display:flex;align-items:center;gap:12px;padding:0 16px">
+                    <i class="ph ph-envelope-simple" style="flex:none;font-size:22px;color:var(--fg2)"></i>
+                    <input value="{{ email }}" onChange="{{ setEmail }}" onKeyDown="{{ keyNext }}" type="email" autoComplete="email" autoCapitalize="none" spellCheck="false" aria-label="Email address" placeholder="Email address" style="flex:1;min-width:0;height:100%;border:0;outline:none;background:transparent;font-family:inherit;font-size:17px;color:var(--fg1)">
+                    <sc-if value="{{ v.emailOk }}"><i class="ph-fill ph-check-circle" style="flex:none;font-size:20px;color:var(--ani-ok)"></i></sc-if>
+                  </div>
+                  <sc-if value="{{ v.hasEmailSugg }}">
+                    <div style="display:flex;gap:8px;overflow-x:auto;scrollbar-width:none">
+                      <sc-for list="{{ v.emailSugg }}" as="e" hint-placeholder-count="3"><button onClick="{{ e.pick }}" style="flex:none;height:34px;padding:0 12px;border:0;border-radius:999px;background:var(--bg-recess);box-shadow:inset 0 0 0 1px var(--line);color:var(--fg1);font-family:inherit;font-size:14px;cursor:pointer">{{ e.label }}</button></sc-for>
+                    </div>
+                  </sc-if>
+                  <div style="height:56px;border-radius:16px;background:var(--bg-recess);box-shadow:inset 0 0 0 1px var(--line);display:flex;align-items:center;gap:12px;padding:0 8px 0 16px">
+                    <i class="ph ph-lock-simple" style="flex:none;font-size:22px;color:var(--fg2)"></i>
+                    <input value="{{ pw }}" onChange="{{ setPw }}" onKeyDown="{{ keyNext }}" type="{{ v.pwType }}" autoComplete="new-password" aria-label="Password" placeholder="Password, 8 or more characters" style="flex:1;min-width:0;height:100%;border:0;outline:none;background:transparent;font-family:inherit;font-size:17px;color:var(--fg1)">
+                    <button onClick="{{ togglePw }}" aria-label="{{ v.pwEyeLabel }}" style="flex:none;width:40px;height:40px;border:0;border-radius:999px;background:transparent;color:var(--fg2);display:grid;place-items:center;cursor:pointer;padding:0"><i class="{{ v.pwEye }}" style="font-size:20px"></i></button>
+                  </div>
+                  <sc-if value="{{ v.hasPw }}">
+                    <div style="display:flex;align-items:center;gap:10px;padding:0 4px">
+                      <div style="flex:1;display:flex;gap:4px"><sc-for list="{{ v.strength }}" as="s" hint-placeholder-count="3"><span style="{{ s.s }}"></span></sc-for></div>
+                      <span style="font-size:13px;font-weight:600;color:var(--fg2)">{{ v.strengthLabel }}</span>
+                    </div>
+                  </sc-if>
+                  <sc-if value="{{ v.noPw }}">
+                    <button onClick="{{ suggestPw }}" style="align-self:flex-start;display:flex;align-items:center;gap:8px;height:36px;padding:0 14px;border:0;border-radius:999px;background:color-mix(in srgb,var(--sys-yellow,#E3B341) 22%,transparent);color:var(--fg1);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer"><i class="ph ph-key" style="font-size:16px"></i>Use a strong password</button>
+                  </sc-if>
+                  <p style="margin:4px 0 0;font-size:13px;line-height:1.45;color:var(--fg3);text-wrap:pretty">Your email stays private. You need to be 16 or older to join {{ v.srvName }}.</p>
+                </div>
+              </sc-if>
+
+              <!-- VERIFY -->
+              <sc-if value="{{ v.show.verify }}">
+                <div style="display:flex;flex-direction:column;align-items:center;gap:14px">
+                  <input value="{{ code }}" onChange="{{ setCode }}" onKeyDown="{{ keyNext }}" inputMode="numeric" autoComplete="one-time-code" maxLength="6" aria-label="Verification code" placeholder="••••••" style="width:100%;max-width:320px;height:68px;box-sizing:border-box;border:0;outline:none;border-radius:18px;background:var(--bg-recess);box-shadow:inset 0 0 0 1px var(--line);text-align:center;font-family:var(--font-mono);font-size:30px;font-weight:600;letter-spacing:0.5em;padding-left:0.5em;color:var(--fg1)">
+                  <sc-if value="{{ v.codeEmpty }}">
+                    <button onClick="{{ fillCode }}" style="display:flex;align-items:center;gap:8px;height:40px;padding:0 16px;border:0;border-radius:999px;background:var(--bg-recess);color:var(--fg1);font-family:inherit;font-size:15px;cursor:pointer"><i class="ph ph-envelope-open" style="font-size:18px"></i><span>From Mail</span><span style="font-family:var(--font-mono);font-weight:600;letter-spacing:0.08em">482 913</span></button>
+                  </sc-if>
+                  <div style="display:flex;align-items:center;gap:6px;font-size:15px;color:var(--fg2)">Didn’t get it?<button onClick="{{ resend }}" style="height:36px;padding:0 6px;border:0;background:transparent;color:var(--ani-link);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer">{{ v.resendLabel }}</button></div>
+                </div>
+              </sc-if>
+
+              <!-- PROFILE -->
+              <sc-if value="{{ v.show.profile }}">
+                <div style="display:flex;flex-direction:column;gap:12px">
+                  <sc-if value="{{ v.heads }}"><div style="font-size:13px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--fg3)">Profile</div></sc-if>
+                  <div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding-bottom:6px">
+                    <button onClick="{{ cycleAvatar }}" aria-label="{{ v.avatarLabel }}" style="position:relative;width:96px;height:96px;border:0;border-radius:999px;padding:0;background:var(--bg-recess);cursor:pointer;display:grid;place-items:center;overflow:visible">
+                      <sc-if value="{{ v.hasAvatar }}"><img src="{{ v.avatar }}" alt="" style="width:96px;height:96px;border-radius:999px;object-fit:cover"></sc-if>
+                      <sc-if value="{{ v.noAvatar }}"><span style="font-size:34px;font-weight:600;color:var(--fg2)">{{ v.initials }}</span></sc-if>
+                      <span style="position:absolute;right:-2px;bottom:-2px;width:34px;height:34px;border-radius:999px;display:grid;place-items:center;background:var(--ani-accent);color:var(--ani-on-accent);box-shadow:0 0 0 3px var(--bg)"><i class="ph ph-camera" style="font-size:17px"></i></span>
+                    </button>
+                    <button onClick="{{ cycleAvatar }}" style="height:32px;border:0;background:transparent;color:var(--ani-link);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer">{{ v.avatarLabel }}</button>
+                  </div>
+                  <div style="height:56px;border-radius:16px;background:var(--bg-recess);box-shadow:inset 0 0 0 1px var(--line);display:flex;align-items:center;gap:12px;padding:0 16px">
+                    <input value="{{ name }}" onChange="{{ setName }}" onKeyDown="{{ keyNext }}" type="text" autoComplete="name" aria-label="Display name" placeholder="Display name" style="flex:1;min-width:0;height:100%;border:0;outline:none;background:transparent;font-family:inherit;font-size:17px;color:var(--fg1)">
+                  </div>
+                  <div style="height:56px;border-radius:16px;background:var(--bg-recess);box-shadow:inset 0 0 0 1px var(--line);display:flex;align-items:center;gap:2px;padding:0 16px">
+                    <span style="flex:none;font-size:17px;color:var(--fg3)">@</span>
+                    <input value="{{ handle }}" onChange="{{ setHandle }}" onKeyDown="{{ keyNext }}" type="text" autoCapitalize="none" autoComplete="username" spellCheck="false" aria-label="Username" placeholder="username" style="flex:1;min-width:0;height:100%;border:0;outline:none;background:transparent;font-family:inherit;font-size:17px;color:var(--fg1)">
+                    <span style="flex:none;font-size:15px;color:var(--fg3);white-space:nowrap">@{{ v.srvName }}</span>
+                  </div>
+                  <sc-if value="{{ v.hStatus }}">
+                    <div style="display:flex;align-items:center;gap:8px;padding:0 4px;font-size:14px;font-weight:500;color:var(--fg2)"><i class="{{ v.hIcon }}" style="{{ v.hIconStyle }}"></i><span>{{ v.hText }}</span></div>
+                  </sc-if>
+                  <sc-if value="{{ v.hasHSugg }}">
+                    <div style="display:flex;flex-wrap:wrap;gap:8px">
+                      <sc-for list="{{ v.hSugg }}" as="s" hint-placeholder-count="3"><button onClick="{{ s.pick }}" style="height:34px;padding:0 12px;border:0;border-radius:999px;background:var(--bg-recess);box-shadow:inset 0 0 0 1px var(--line);color:var(--fg1);font-family:var(--font-mono);font-size:13px;cursor:pointer">@{{ s.h }}</button></sc-for>
+                    </div>
+                  </sc-if>
+                </div>
+              </sc-if>
+
+              <!-- BIO -->
+              <sc-if value="{{ v.show.bio }}">
+                <div style="display:flex;flex-direction:column;gap:8px">
+                  <sc-if value="{{ v.heads }}"><div style="font-size:13px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--fg3)">Bio · optional</div></sc-if>
+                  <textarea value="{{ bio }}" onChange="{{ setBio }}" rows="3" aria-label="Bio" placeholder="A line or two about what you read or write" style="width:100%;box-sizing:border-box;border:0;outline:none;resize:none;border-radius:16px;background:var(--bg-recess);box-shadow:inset 0 0 0 1px var(--line);padding:14px 16px;font-family:inherit;font-size:17px;line-height:1.4;color:var(--fg1)"></textarea>
+                  <div style="display:flex;align-items:flex-start;gap:12px"><p style="flex:1;margin:0;font-size:13px;line-height:1.45;color:var(--fg3);text-wrap:pretty">Add a few #hashtags. They help people find your account, what you write and what you’re into.</p><span style="flex:none;font-size:13px;color:var(--fg3);font-variant-numeric:tabular-nums">{{ v.bioCount }}</span></div>
+                </div>
+              </sc-if>
+
+              <!-- WRITER -->
+              <sc-if value="{{ v.show.writer }}">
+                <div style="display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:22px;background:var(--bg-recess)">
+                  <button onClick="{{ toggleWriter }}" role="switch" aria-checked="{{ v.writerAria }}" style="display:flex;align-items:center;gap:14px;padding:0;border:0;background:transparent;font-family:inherit;text-align:left;cursor:pointer;color:var(--fg1)">
+                    <span style="flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--bg-elevated)"><i class="ph ph-pen-nib" style="font-size:22px"></i></span>
+                    <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:16px;font-weight:600">Writer account</span><span style="font-size:14px;line-height:1.35;color:var(--fg2)">Set up a publication so readers can subscribe to you.</span></span>
+                    <span style="{{ v.swTrack }}"><span style="{{ v.swKnob }}"></span></span>
+                  </button>
+                  <sc-if value="{{ writer }}">
+                    <div style="display:flex;flex-direction:column;gap:12px">
+                      <div style="height:52px;border-radius:14px;background:var(--bg-elevated);display:flex;align-items:center;gap:10px;padding:0 14px"><i class="ph ph-book-open" style="flex:none;font-size:20px;color:var(--fg2)"></i><input value="{{ pub }}" onChange="{{ setPub }}" type="text" aria-label="Publication name" placeholder="Publication name, like The Slow Hour" style="flex:1;min-width:0;height:100%;border:0;outline:none;background:transparent;font-family:inherit;font-size:16px;color:var(--fg1)"></div>
+                      <div role="radiogroup" aria-label="Subscriptions" style="display:flex;padding:3px;border-radius:999px;background:var(--bg-elevated);box-shadow:inset 0 0 0 1px var(--line)">
+                        <sc-for list="{{ v.pubSeg }}" as="o" hint-placeholder-count="2"><button role="radio" onClick="{{ o.pick }}" style="{{ o.s }}">{{ o.label }}</button></sc-for>
+                      </div>
+                      <p style="margin:0;font-size:13px;line-height:1.45;color:var(--fg3);text-wrap:pretty">{{ v.pubNote }}</p>
+                    </div>
+                  </sc-if>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:22px;background:var(--bg-recess)">
+                  <button onClick="{{ toggleCreator }}" role="switch" aria-checked="{{ v.creatorAria }}" style="display:flex;align-items:center;gap:14px;padding:0;border:0;background:transparent;font-family:inherit;text-align:left;cursor:pointer;color:var(--fg1)">
+                    <span style="flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--bg-elevated)"><i class="ph ph-sparkle" style="font-size:22px"></i></span>
+                    <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:16px;font-weight:600">Creator account</span><span style="font-size:14px;line-height:1.35;color:var(--fg2)">For podcasters, video makers, photographers and artists.</span></span>
+                    <span style="{{ v.crTrack }}"><span style="{{ v.crKnob }}"></span></span>
+                  </button>
+                  <sc-if value="{{ creator }}">
+                    <div style="display:flex;flex-direction:column;gap:10px">
+                      <span style="font-size:14px;font-weight:500;color:var(--fg2)">What do you make?</span>
+                      <div style="display:flex;flex-wrap:wrap;gap:8px">
+                        <sc-for list="{{ v.makes }}" as="m" hint-placeholder-count="5"><button onClick="{{ m.pick }}" aria-pressed="{{ m.on }}" style="{{ m.s }}"><i class="{{ m.icon }}" style="font-size:16px"></i>{{ m.label }}</button></sc-for>
+                      </div>
+                      <p style="margin:0;font-size:13px;line-height:1.45;color:var(--fg3);text-wrap:pretty">Adds Overview, Shop and Chats tabs to your profile, and lets you offer paid tiers.</p>
+                    </div>
+                  </sc-if>
+                </div>
+                <div style="display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:22px;background:var(--bg-recess)">
+                  <button onClick="{{ toggleOrg }}" role="switch" aria-checked="{{ v.orgAria }}" style="display:flex;align-items:center;gap:14px;padding:0;border:0;background:transparent;font-family:inherit;text-align:left;cursor:pointer;color:var(--fg1)">
+                    <span style="flex:none;width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:var(--bg-elevated)"><i class="ph ph-buildings" style="font-size:22px"></i></span>
+                    <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:16px;font-weight:600">Organizational account</span><span style="font-size:14px;line-height:1.35;color:var(--fg2)">For newsrooms, publishers, nonprofits and companies.</span></span>
+                    <span style="{{ v.orgTrack }}"><span style="{{ v.orgKnob }}"></span></span>
+                  </button>
+                  <sc-if value="{{ org }}">
+                    <div style="display:flex;flex-direction:column;gap:12px">
+                      <div style="height:52px;border-radius:14px;background:var(--bg-elevated);display:flex;align-items:center;gap:10px;padding:0 14px"><i class="ph ph-buildings" style="flex:none;font-size:20px;color:var(--fg2)"></i><input value="{{ orgName }}" onChange="{{ setOrgName }}" type="text" aria-label="Organization name" placeholder="Organization name, like Common Ground" style="flex:1;min-width:0;height:100%;border:0;outline:none;background:transparent;font-family:inherit;font-size:16px;color:var(--fg1)"></div>
+                      <div role="radiogroup" aria-label="Organization type" style="display:flex;padding:3px;border-radius:999px;background:var(--bg-elevated);box-shadow:inset 0 0 0 1px var(--line)">
+                        <sc-for list="{{ v.orgSeg }}" as="o" hint-placeholder-count="3"><button role="radio" onClick="{{ o.pick }}" style="{{ o.s }}">{{ o.label }}</button></sc-for>
+                      </div>
+                      <p style="margin:0;font-size:13px;line-height:1.45;color:var(--fg3);text-wrap:pretty">Your profile gets a rounded-square avatar, an About page and a People tab. You can invite staff after setup.</p>
+                    </div>
+                  </sc-if>
+                </div>
+              </sc-if>
+
+              <!-- TOPICS -->
+              <sc-if value="{{ v.show.topics }}">
+                <div style="display:flex;flex-direction:column;gap:12px">
+                  <sc-if value="{{ v.heads }}"><div style="font-size:13px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--fg3)">Topics</div></sc-if>
+                  <div style="{{ v.sTopics }}">
+                    <sc-for list="{{ v.topics }}" as="t" hint-placeholder-count="12"><button onClick="{{ t.pick }}" aria-pressed="{{ t.on }}" style="{{ t.s }}"><i class="{{ t.icon }}" style="font-size:16px"></i>{{ t.label }}</button></sc-for>
+                  </div>
+                  <span style="{{ v.sTopicHint }}">{{ v.topicHint }}</span>
+                </div>
+              </sc-if>
+
+              <!-- PACKS -->
+              <sc-if value="{{ v.show.packs }}">
+                <div style="display:flex;flex-direction:column;gap:12px">
+                  <sc-if value="{{ v.heads }}"><div style="font-size:13px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--fg3)">Collections</div></sc-if>
+                  <sc-for list="{{ v.packs }}" as="p" hint-placeholder-count="3">
+                    <div style="display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:22px;background:var(--bg-recess)">
+                      <div style="display:flex;align-items:center;gap:12px">
+                        <div style="display:flex;padding-left:10px"><sc-for list="{{ p.av }}" as="a" hint-placeholder-count="4"><img src="{{ a.src }}" alt="" style="width:36px;height:36px;margin-left:-10px;border-radius:999px;object-fit:cover;background:var(--bg-elevated);box-shadow:0 0 0 2px var(--bg-recess)"></sc-for></div>
+                        <span style="flex:1;font-size:13px;color:var(--fg3)">{{ p.count }}</span>
+                        <sc-if value="{{ p.isMatch }}"><span style="height:22px;padding:0 8px;border-radius:999px;display:flex;align-items:center;background:var(--bg-elevated);font-size:12px;font-weight:600;color:var(--fg2)">{{ p.match }}</span></sc-if>
+                      </div>
+                      <div style="display:flex;flex-direction:column;gap:3px"><span style="font-size:17px;font-weight:600">{{ p.name }}</span><span style="font-size:13px;color:var(--fg3);overflow-wrap:anywhere">By {{ p.by }}</span><span style="font-size:15px;line-height:1.4;color:var(--fg2);text-wrap:pretty;margin-top:2px">{{ p.desc }}</span><span style="font-size:13px;line-height:1.4;color:var(--fg3);overflow-wrap:anywhere;margin-top:2px">Includes {{ p.who }}</span></div>
+                      <div style="display:flex;align-items:center;gap:12px;flex-wrap:wrap"><button onClick="{{ p.toggle }}" style="{{ p.bs }}"><i class="{{ p.bi }}" style="font-size:16px"></i>{{ p.bl }}</button><a href="{{ p.url }}" target="_blank" rel="noopener" style="font-size:14px;font-weight:500;color:var(--ani-link);text-decoration:none;display:flex;align-items:center;gap:4px">View list<i class="ph ph-arrow-up-right" style="font-size:14px"></i></a></div>
+                    </div>
+                  </sc-for>
+                </div>
+              </sc-if>
+
+              <!-- CREATORS -->
+              <sc-if value="{{ v.show.creators }}">
+                <div style="display:flex;flex-direction:column;gap:12px">
+                  <sc-if value="{{ v.heads }}"><div style="font-size:13px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--fg3)">Writers you might like</div></sc-if>
+                  <div style="display:flex;flex-direction:column;border-radius:22px;background:var(--bg-recess);overflow:hidden">
+                    <sc-for list="{{ v.creators }}" as="c" hint-placeholder-count="5">
+                      <div style="display:flex;align-items:center;gap:12px;padding:12px 14px;box-shadow:inset 0 -1px 0 var(--hairline)">
+                        <img src="{{ c.avatar }}" alt="" style="{{ c.as }}">
+                        <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><span style="display:flex;align-items:center;gap:5px;font-size:16px;font-weight:600">{{ c.name }}<i class="ph-fill ph-seal-check" aria-label="Verified" style="font-size:15px;color:var(--ani-link)"></i></span><span style="font-family:var(--font-serif);font-style:italic;font-size:15px;color:var(--fg2)">{{ c.pub }}</span><span style="font-size:13px;color:var(--fg3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ c.desc }}</span></span>
+                        <button onClick="{{ c.toggle }}" style="{{ c.bs }}">{{ c.bl }}</button>
+                      </div>
+                    </sc-for>
+                  </div>
+                </div>
+              </sc-if>
+
+              <!-- NOTIFY -->
+              <sc-if value="{{ v.show.notify }}">
+                <div style="display:flex;flex-direction:column;gap:12px">
+                  <sc-if value="{{ v.heads }}"><div style="font-size:13px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--fg3)">Notifications</div></sc-if>
+                  <div style="display:flex;align-items:flex-start;gap:12px;padding:12px 14px;border-radius:24px;background:var(--material-regular);-webkit-backdrop-filter:saturate(180%) blur(20px);backdrop-filter:saturate(180%) blur(20px);box-shadow:var(--shadow-3);border:1px solid var(--hairline)">
+                    <span style="flex:none;width:38px;height:38px;border-radius:10px;display:grid;place-items:center;background:#14141A;color:#F5F4F1;font-size:17px;font-weight:800;letter-spacing:-0.04em">q.</span>
+                    <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><span style="display:flex;justify-content:space-between;font-size:13px;color:var(--fg3)"><span style="font-weight:600;color:var(--fg2)">qwerty.</span><span>now</span></span><span style="font-size:15px;font-weight:600">Mara Okafor posted</span><span style="font-size:14px;color:var(--fg2)">The case for reading slowly</span></span>
+                  </div>
+                  <ul style="list-style:none;margin:0;padding:0;border-radius:20px;background:var(--bg-recess);overflow:hidden">
+                    <sc-for list="{{ v.notifRows }}" as="n" hint-placeholder-count="3">
+                      <li><button onClick="{{ n.toggle }}" role="switch" aria-checked="{{ n.on }}" style="width:100%;display:flex;align-items:center;gap:14px;min-height:56px;padding:8px 16px;border:0;background:transparent;box-shadow:inset 0 -1px 0 var(--hairline);font-family:inherit;text-align:left;cursor:pointer;color:var(--fg1)"><i class="{{ n.icon }}" style="flex:none;font-size:22px;color:var(--fg2)"></i><span style="flex:1;font-size:16px">{{ n.label }}</span><span style="{{ n.track }}"><span style="{{ n.knob }}"></span></span></button></li>
+                    </sc-for>
+                  </ul>
+                  <sc-if value="{{ v.notifInline }}">
+                    <button onClick="{{ askPerm }}" style="align-self:flex-start;display:flex;align-items:center;gap:8px;height:40px;padding:0 18px;border:0;border-radius:999px;background:var(--ani-accent);color:var(--ani-on-accent);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer"><i class="ph ph-bell-simple-ringing" style="font-size:18px"></i>Turn on notifications</button>
+                  </sc-if>
+                  <sc-if value="{{ v.notifStatus }}"><div style="display:flex;align-items:center;gap:8px;font-size:15px;color:var(--fg2)"><i class="{{ v.notifIcon }}" style="font-size:18px;color:var(--ani-ok)"></i>{{ v.notifText }}</div></sc-if>
+                </div>
+              </sc-if>
+
+              <!-- APPEARANCE -->
+              <sc-if value="{{ v.show.appearance }}">
+                <div style="display:flex;flex-direction:column;gap:12px">
+                  <sc-if value="{{ v.heads }}"><div style="font-size:13px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--fg3)">Appearance</div></sc-if>
+                  <div style="{{ v.sLooks }}">
+                    <sc-for list="{{ v.looks }}" as="l" hint-placeholder-count="4">
+                      <button onClick="{{ l.pick }}" aria-pressed="{{ l.on }}" style="display:flex;flex-direction:column;align-items:center;gap:10px;padding:0;border:0;background:transparent;font-family:inherit;cursor:pointer;color:var(--fg1)">
+                        <span style="{{ l.ps }}"><span style="{{ l.b1 }}"></span><span style="{{ l.b2 }}"></span><span style="{{ l.b3 }}"></span></span>
+                        <span style="display:flex;align-items:center;gap:6px;font-size:15px;font-weight:500"><i class="{{ l.radio }}" style="font-size:20px"></i>{{ l.label }}</span>
+                      </button>
+                    </sc-for>
+                  </div>
+                  <p style="margin:0;font-size:14px;line-height:1.45;color:var(--fg3);text-align:center;text-wrap:pretty">{{ v.lookNote }}</p>
+                </div>
+              </sc-if>
+
+              <!-- DONE -->
+              <sc-if value="{{ v.show.done }}">
+                <ul style="list-style:none;margin:0;padding:0;border-radius:20px;background:var(--bg-recess);overflow:hidden">
+                  <sc-for list="{{ v.doneRows }}" as="r" hint-placeholder-count="5">
+                    <li style="display:flex;align-items:center;gap:14px;min-height:56px;padding:8px 16px;box-sizing:border-box;box-shadow:inset 0 -1px 0 var(--hairline)"><i class="{{ r.icon }}" style="flex:none;font-size:22px;color:var(--fg2)"></i><span style="flex:1;min-width:0;font-size:16px">{{ r.label }}</span><span style="flex:none;font-size:15px;color:var(--fg2);max-width:55%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ r.val }}</span></li>
+                  </sc-for>
+                </ul>
+              </sc-if>
+            </div>
+          </div>
+
+          <!-- FOOTERS -->
+          <sc-if value="{{ v.footIos }}">
+            <div style="flex:none;display:flex;flex-direction:column;align-items:center;gap:4px;padding:12px 24px 12px">
+              <button onClick="{{ primary }}" disabled="{{ v.disabled }}" style="{{ v.sPrimary }}">{{ v.primaryLabel }}</button>
+              <sc-if value="{{ v.hasSecondary }}"><button onClick="{{ secondary }}" style="height:44px;padding:0 16px;border:0;background:transparent;color:var(--ani-link);font-family:inherit;font-size:17px;font-weight:500;cursor:pointer">{{ v.secondaryLabel }}</button></sc-if>
+            </div>
+          </sc-if>
+          <sc-if value="{{ v.footMd }}">
+            <div style="flex:none;display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 24px 16px">
+              <sc-if value="{{ v.hasSecondary }}"><button onClick="{{ secondary }}" style="height:40px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:var(--ani-link);font-family:inherit;font-size:14px;font-weight:500;letter-spacing:0.01em;cursor:pointer">{{ v.secondaryLabel }}</button></sc-if>
+              <sc-if value="{{ v.noSecondary }}"><span></span></sc-if>
+              <button onClick="{{ primary }}" disabled="{{ v.disabled }}" style="{{ v.sPrimary }}">{{ v.primaryLabel }}</button>
+            </div>
+          </sc-if>
+          <sc-if value="{{ v.footWide }}">
+            <div style="flex:none;display:flex;align-items:center;gap:10px;padding:16px 32px 24px;border-top:1px solid var(--hairline)">
+              <sc-if value="{{ v.hasSecondary }}"><button onClick="{{ secondary }}" style="height:40px;padding:0 12px;border:0;background:transparent;color:var(--ani-link);font-family:inherit;font-size:15px;font-weight:500;cursor:pointer">{{ v.secondaryLabel }}</button></sc-if>
+              <span style="flex:1"></span>
+              <sc-if value="{{ v.canBack }}"><button onClick="{{ back }}" style="height:40px;padding:0 18px;border:0;border-radius:999px;background:var(--bg-recess);color:var(--fg1);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer">Back</button></sc-if>
+              <button onClick="{{ primary }}" disabled="{{ v.disabled }}" style="{{ v.sPrimary }}">{{ v.primaryLabel }}</button>
+            </div>
+          </sc-if>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+
+  <sc-if value="{{ v.homeBar }}"><div style="flex:none;height:28px;display:grid;place-items:center"><span style="width:134px;height:5px;border-radius:999px;background:var(--fg1)"></span></div></sc-if>
+
+  <!-- ALERT / DIALOG -->
+  <sc-if value="{{ v.alertOn }}">
+    <div style="position:absolute;inset:0;z-index:50;background:rgba(10,10,14,0.32);display:grid;place-items:center;padding:24px">
+      <sc-if value="{{ v.ios }}">
+        <div role="alertdialog" aria-label="{{ v.alert.title }}" style="width:280px;border-radius:30px;overflow:hidden;background:var(--material-thick);-webkit-backdrop-filter:saturate(180%) blur(30px);backdrop-filter:saturate(180%) blur(30px);box-shadow:0 20px 50px rgba(0,0,0,0.3);text-align:center">
+          <div style="padding:22px 20px 18px;display:flex;flex-direction:column;gap:6px"><span style="font-size:17px;font-weight:600;line-height:1.3;color:var(--fg1)">{{ v.alert.title }}</span><span style="font-size:13px;line-height:1.4;color:var(--fg2)">{{ v.alert.msg }}</span></div>
+          <div style="display:flex;gap:8px;padding:0 14px 14px">
+            <button onClick="{{ alertNo }}" style="flex:1;height:44px;border:0;border-radius:999px;background:var(--bg-recess);color:var(--fg1);font-family:inherit;font-size:17px;font-weight:500;cursor:pointer">{{ v.alert.no }}</button>
+            <button onClick="{{ alertYes }}" style="flex:1;height:44px;border:0;border-radius:999px;background:var(--ani-accent);color:var(--ani-on-accent);font-family:inherit;font-size:17px;font-weight:600;cursor:pointer">{{ v.alert.yes }}</button>
+          </div>
+        </div>
+      </sc-if>
+      <sc-if value="{{ v.md }}">
+        <div role="alertdialog" aria-label="{{ v.alert.title }}" style="width:100%;max-width:312px;border-radius:28px;background:var(--bg-elevated);box-shadow:0 12px 40px rgba(0,0,0,0.25);padding:24px;box-sizing:border-box;display:flex;flex-direction:column;gap:16px">
+          <i class="{{ v.alert.icon }}" style="align-self:center;font-size:26px;color:var(--fg2)"></i>
+          <span style="font-size:24px;line-height:1.3;text-align:center;color:var(--fg1)">{{ v.alert.title }}</span>
+          <span style="font-size:14px;line-height:1.45;color:var(--fg2)">{{ v.alert.msg }}</span>
+          <div style="display:flex;justify-content:flex-end;gap:8px"><button onClick="{{ alertNo }}" style="height:40px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:var(--ani-link);font-family:inherit;font-size:14px;font-weight:500;cursor:pointer">{{ v.alert.no }}</button><button onClick="{{ alertYes }}" style="height:40px;padding:0 12px;border:0;border-radius:999px;background:transparent;color:var(--ani-link);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer">{{ v.alert.yes }}</button></div>
+        </div>
+      </sc-if>
+    </div>
+  </sc-if>
+
+  <!-- SERVER SIGN-IN SHEET -->
+  <sc-if value="{{ v.sheetOn }}">
+    <div style="{{ v.sSheetWrap }}">
+      <div role="dialog" aria-label="{{ v.auth.domain }}" style="{{ v.sSheet }}">
+        <div style="flex:none;height:56px;display:flex;align-items:center;gap:8px;padding:0 8px;background:#F2F2F4;border-bottom:1px solid rgba(20,20,26,0.1);color:#14141A">
+          <sc-if value="{{ v.ios }}"><button onClick="{{ authCancel }}" style="height:44px;padding:0 10px;border:0;background:transparent;color:#0060DF;font-family:inherit;font-size:17px;cursor:pointer">Cancel</button><span style="flex:1;display:flex;align-items:center;justify-content:center;gap:5px;font-size:15px;font-weight:600"><i class="ph-fill ph-lock-simple" style="font-size:13px"></i>{{ v.auth.domain }}</span><span style="width:70px"></span></sc-if>
+          <sc-if value="{{ v.md }}"><button onClick="{{ authCancel }}" aria-label="Close" style="width:48px;height:48px;border:0;border-radius:999px;background:transparent;color:#14141A;display:grid;place-items:center;cursor:pointer;padding:0"><i class="ph ph-x" style="font-size:22px"></i></button><span style="flex:1;display:flex;flex-direction:column;gap:1px"><span style="font-size:16px;font-weight:500">{{ v.auth.name }}</span><span style="display:flex;align-items:center;gap:4px;font-size:13px;color:#55555E"><i class="ph-fill ph-lock-simple" style="font-size:11px"></i>{{ v.auth.domain }}</span></span><i class="ph ph-dots-three-vertical" style="font-size:22px;padding:0 12px"></i></sc-if>
+        </div>
+        <div style="flex:1;overflow-y:auto;background:#FFFFFF;color:#14141A;padding:32px 24px;display:flex;flex-direction:column;align-items:center;gap:20px;font-family:-apple-system,BlinkMacSystemFont,system-ui,sans-serif">
+          <span style="{{ v.auth.logo }}"><i class="{{ v.auth.icon }}" style="font-size:34px"></i></span>
+          <div style="display:flex;flex-direction:column;gap:6px;text-align:center;max-width:340px"><span style="font-size:13px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:#55555E">Authorization required</span><span style="font-size:22px;font-weight:700;line-height:1.25">qwerty. would like to access your {{ v.auth.name }} account</span></div>
+          <div style="width:100%;max-width:360px;display:flex;align-items:center;gap:12px;padding:12px;border-radius:16px;background:#F2F2F4"><img src="../../media/avatars/memo/memo_2.avif" alt="" style="width:40px;height:40px;border-radius:999px;background:#E4E4E8"><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><span style="font-size:15px;font-weight:600">Lina Sato</span><span style="font-size:13px;color:#55555E;overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ v.auth.handle }}</span></span><a href="#" style="font-size:13px;color:#0060DF">Not you?</a></div>
+          <ul style="width:100%;max-width:360px;list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:12px">
+            <li style="display:flex;gap:12px;font-size:15px;line-height:1.4"><i class="ph ph-eye" style="flex:none;font-size:20px;color:#55555E"></i>Read your posts, follows and lists</li>
+            <li style="display:flex;gap:12px;font-size:15px;line-height:1.4"><i class="ph ph-pencil-simple" style="flex:none;font-size:20px;color:#55555E"></i>Post, reply and like on your behalf</li>
+            <li style="display:flex;gap:12px;font-size:15px;line-height:1.4"><i class="ph ph-user-plus" style="flex:none;font-size:20px;color:#55555E"></i>Follow and unfollow accounts</li>
+          </ul>
+          <div style="width:100%;max-width:360px;display:flex;flex-direction:column;gap:10px;margin-top:4px">
+            <button onClick="{{ authAllow }}" style="{{ v.auth.btn }}">{{ v.auth.allowLabel }}</button>
+            <button onClick="{{ authCancel }}" style="height:48px;border:1px solid rgba(20,20,26,0.18);border-radius:12px;background:#FFFFFF;color:#14141A;font-family:inherit;font-size:16px;font-weight:600;cursor:pointer">Deny</button>
+          </div>
+          <p style="margin:0;max-width:340px;font-size:13px;line-height:1.45;color:#55555E;text-align:center">You’ll come back to qwerty. after you choose. Your password never leaves {{ v.auth.domain }}.</p>
+        </div>
+      </div>
+    </div>
+  </sc-if>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props="{&quot;flow&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;a&quot;,&quot;b&quot;],&quot;default&quot;:&quot;a&quot;,&quot;tsType&quot;:&quot;string&quot;},&quot;theme&quot;:{&quot;editor&quot;:&quot;enum&quot;,&quot;options&quot;:[&quot;ios&quot;,&quot;md&quot;],&quot;default&quot;:&quot;ios&quot;,&quot;tsType&quot;:&quot;string&quot;}}">
+class Component extends DCLogic {
+  rootRef = React.createRef();
+  scrollRef = React.createRef();
+  pwRef = React.createRef();
+  AVA = n => '../../media/avatars/memo/memo_' + n + '.avif';
+  SRV = [
+    { d: 'qwerty.social', desc: 'The main server for readers and writers, run by the qwerty. team.', members: '48K', lang: 'English', cat: 'Writing' },
+    { d: 'writers.pub', desc: 'A small server for working writers, editors and translators.', members: '6.2K', lang: 'English', cat: 'Writing', approval: true },
+    { d: 'journa.host', desc: 'For journalists and newsrooms. Verified members only.', members: '9.8K', lang: 'English', cat: 'Journalism', approval: true },
+    { d: 'mastodon.social', desc: 'The original Mastodon server, run by Mastodon gGmbH.', members: '2.6M', lang: 'Many languages', cat: 'General' },
+    { d: 'hachyderm.io', desc: 'For people who work in tech, and their friends.', members: '52K', lang: 'English', cat: 'Tech' },
+    { d: 'mastodon.art', desc: 'Artists, illustrators and the people who love their work.', members: '31K', lang: 'English', cat: 'Art' },
+    { d: 'social.coop', desc: 'A member-owned co-op. Small yearly dues, shared decisions.', members: '4.1K', lang: 'English', cat: 'Co-op', approval: true },
+    { d: 'mstdn.ca', desc: 'For people in Canada, in English and French.', members: '38K', lang: 'English, French', cat: 'Local' }
+  ];
+  HOSTS = [
+    ['mastodon.social', 'Mastodon · 2.6M people', 'fedi'], ['mastodon.online', 'Mastodon · 190K people', 'fedi'], ['mas.to', 'Mastodon · 180K people', 'fedi'], ['mstdn.social', 'Mastodon · 230K people', 'fedi'],
+    ['hachyderm.io', 'Mastodon · 52K people', 'fedi'], ['fosstodon.org', 'Mastodon · 60K people', 'fedi'], ['mastodon.art', 'Mastodon · 31K people', 'fedi'], ['social.coop', 'Mastodon · 4.1K people', 'fedi'],
+    ['qwerty.social', 'qwerty. · 48K people', 'fedi'], ['ani.social', 'qwerty. · 12K people', 'fedi'], ['writing.exchange', 'Mastodon · 9K people', 'fedi'], ['pixelfed.social', 'Pixelfed · 110K people', 'fedi'],
+    ['peertube.film', 'PeerTube · video', 'fedi'], ['misskey.io', 'Misskey · 500K people', 'fedi'], ['bsky.social', 'Bluesky', 'bsky'], ['blacksky.app', 'Bluesky host', 'bsky']
+  ];
+  BOLD = { color: 'var(--fg1)', fontWeight: 700 };
+  REG = { color: 'var(--fg2)' };
+  pN = u => parseFloat(u) * (/M$/.test(u) ? 1e6 : /K$/.test(u) ? 1e3 : 1);
+  fmtN = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'K' : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'K' : String(n || 0);
+  JM = 'mastodon.social:2.6M:General|mstdn.social:230K:General|mastodon.online:190K:General|mas.to:180K:General|mastodon.world:150K:General|mstdn.jp:200K:Local|det.social:70K:Local|infosec.exchange:65K:Tech|fosstodon.org:60K:Tech|mastodon.cloud:60K:General|hachyderm.io:52K:Tech|troet.cafe:50K:Local|techhub.social:40K:Tech|mastodonapp.uk:40K:Local|mstdn.ca:38K:Local|mastodon.art:31K:Art|universeodon.com:30K:General|piaille.fr:30K:Local|c.im:30K:General|aus.social:25K:Local|mastodon.uno:25K:Local|mastodon.lol:20K:General|scholar.social:20K:Academia|mastodon.gamedev.place:20K:Tech|mamot.fr:20K:Local|mastodon.nl:20K:Local|kolektiva.social:20K:Activism|sfba.social:20K:Local|ioc.exchange:20K:Tech|mstdn.party:20K:General|mathstodon.xyz:15K:Academia|mastodon.green:15K:Activism|mastodon.ie:15K:Local|mastodon.nz:15K:Local|norden.social:15K:Local|chaos.social:13K:Tech|mastodon.scot:12K:Local|zirk.us:10K:Art|toot.community:10K:General|mastodon.sdf.org:10K:Tech|tech.lgbt:9K:General|writing.exchange:9K:Writing|newsie.social:8K:Journalism|sciencemastodon.com:8K:Academia|climatejustice.social:8K:Activism|med-mastodon.com:5K:Academia|social.coop:4.1K:Co-op|journa.host:4K:Journalism|union.place:4K:Activism|historians.social:3K:Academia|mediapart.social:2K:Journalism'.split('|').map(r => { const [d, u, cat] = r.split(':'); return { d, users: u, n: this.pN(u), cat, desc: '', lang: '', approval: false }; });
+  loadJM() {
+    try { const c = JSON.parse(localStorage.getItem('qwerty-jm') || 'null'); if (c && c.l && c.v === 2 && Date.now() - c.t < 864e5) { this.JM = c.l; return; } } catch (e) {}
+    fetch('https://api.joinmastodon.org/servers').then(r => r.json()).then(j => {
+      if (!Array.isArray(j) || !j.length) return;
+      const fb = this.JM; this.JM = j.filter(x => x && x.domain).map(x => ({ d: x.domain.toLowerCase(), n: x.total_users || 0, users: this.fmtN(x.total_users), cat: ((c => c ? c[0].toUpperCase() + c.slice(1) : '')(x.category || (x.categories && x.categories[0]) || '')), desc: (x.description || '').slice(0, 180), lang: x.language || '', approval: !!x.approval_required }));
+      fb.forEach(x => { if (!this.JM.some(y => y.d === x.d)) this.JM.push(x); });
+      try { localStorage.setItem('qwerty-jm', JSON.stringify({ v: 2, t: Date.now(), l: this.JM })); } catch (e) {}
+      this.forceUpdate();
+    }).catch(() => {});
+  }
+  lev(a, b) { const m = []; for (let i = 0; i <= a.length; i++) { m[i] = [i]; for (let j = 1; j <= b.length; j++) m[i][j] = i ? Math.min(m[i - 1][j] + 1, m[i][j - 1] + 1, m[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)) : j; } return m[a.length][b.length]; }
+  fz(q, t) {
+    if (!q) return null;
+    const i = t.indexOf(q);
+    if (i === 0) return { sc: 1000 - t.length, idx: [0, q.length] };
+    if (i > 0) return { sc: (/[.\-]/.test(t[i - 1]) ? 800 : 600) - i - t.length, idx: [i, i + q.length] };
+    let j = 0, last = -1, gaps = 0; const pos = [];
+    for (let k = 0; k < t.length && j < q.length; k++) if (t[k] === q[j]) { if (last >= 0 && k > last + 1) gaps++; pos.push(k); last = k; j++; }
+    if (j === q.length && q.length >= 2 && gaps <= Math.max(1, Math.floor(q.length / 3))) return { sc: 400 - gaps * 40 - pos[0] * 2 - t.length, pos };
+    if (q.length >= 4) { const lab = t.split('.')[0]; if (this.lev(q, lab.slice(0, q.length)) <= 1 || this.lev(q, lab.slice(0, q.length + 1)) <= 1 || this.lev(q, lab.slice(0, q.length - 1)) <= 1) return { sc: 200 - t.length, typo: true }; }
+    return null;
+  }
+  hl(t, r) {
+    if (!r || r.typo) return [{ t, s: r ? this.REG : {} }];
+    const on = new Set(); if (r.idx) for (let k = r.idx[0]; k < r.idx[1]; k++) on.add(k); if (r.pos) r.pos.forEach(k => on.add(k));
+    const out = []; for (let k = 0; k < t.length; k++) { const b = on.has(k), L = out[out.length - 1]; if (L && L.b === b) L.t += t[k]; else out.push({ t: t[k], b }); }
+    return out.map(p => ({ t: p.t, s: p.b ? this.BOLD : this.REG }));
+  }
+  srvSearch(q, n) {
+    const pool = new Map();
+    this.JM.forEach(x => pool.set(x.d, { d: x.d, meta: 'Mastodon · ' + x.users + ' people' + (x.cat ? ' · ' + x.cat : ''), kind: 'fedi', n: x.n, jm: x }));
+    this.HOSTS.forEach(h => { const e = pool.get(h[0]); pool.set(h[0], { d: h[0], meta: h[1], kind: h[2], n: e ? e.n : this.pN((h[1].match(/([\d.]+[KM]?) people/) || [0, '0'])[1]), jm: e && e.jm }); });
+    return [...pool.values()].map(x => ({ ...x, r: this.fz(q, x.d) })).filter(x => x.r).sort((a, b) => (b.r.sc - a.r.sc) || (b.n - a.n)).slice(0, n);
+  }
+  jmSrv(d) { const x = this.JM.find(y => y.d === d); return x && { d: x.d, desc: x.desc || 'A Mastodon server listed on joinmastodon.org.', members: x.users, lang: x.lang, cat: x.cat, approval: x.approval }; }
+  EMAIL = ['gmail.com', 'icloud.com', 'proton.me', 'protonmail.com', 'outlook.com', 'fastmail.com', 'yahoo.com', 'hey.com'];
+  TAKEN = ['lina', 'mara', 'admin', 'reader', 'writer', 'qwerty', 'sam', 'news', 'lina_sato'];
+  TOPICS = [['Essays', 'ph-article'], ['Fiction', 'ph-book-open'], ['Poetry', 'ph-feather'], ['Local news', 'ph-map-pin'], ['Politics', 'ph-bank'], ['Tech', 'ph-cpu'], ['Film', 'ph-film-slate'], ['Podcasts', 'ph-headphones'], ['Books', 'ph-books'], ['Food', 'ph-fork-knife'], ['Art', 'ph-paint-brush'], ['Science', 'ph-atom'], ['Climate', 'ph-leaf'], ['Translation', 'ph-translate'], ['Photography', 'ph-camera'], ['Music', 'ph-music-notes']];
+  PACKS = [
+    { id: 'pd', name: 'Public domain', by: '@FediFollows@social.growyourown.services', src: 'fedi.directory', url: 'https://fedi.directory/tag/public-domain/', desc: 'Libraries, archives and non-profits sharing free books, art and films.', who: ['@gutenberg_org@mastodon.social', '@publicdomainrev@mastodon.social', '@creativecommons@mastodon.social'], tags: ['Books', 'Art', 'Essays', 'Translation', 'Film'], av: [4, 13, 5, 27], n: null },
+    { id: 'eumedia', name: 'EU & international media', by: '@viacampesinabe@mastodon.social', src: 'fedidevs.com', url: 'https://fedidevs.com/s/MTA3Ng/', desc: 'Newsrooms and independent outlets across Europe and beyond.', who: ['@mediapart@mediapart.social', '@disclose@mastodon.social', '@mondiaalnieuws@mastodon.online'], tags: ['Local news', 'Politics'], av: [7, 25, 11, 16], n: 140 },
+    { id: 'technews', name: 'Tech news', by: '@vidrir@gamepad.club', src: 'fedidevs.com', url: 'https://fedidevs.com/s/MTA1Mg/', desc: 'Accounts that post news about tech and gaming.', who: ['@arstechnica@mastodon.social', '@verge@mastodon.social', '@wireddotcom@mas.to'], tags: ['Tech'], av: [20, 4, 22, 13], n: 10 },
+    { id: 'foss', name: 'Slop-free FOSS', by: '@catsalad@infosec.exchange', src: 'fedidevs.com', url: 'https://fedidevs.com/s/MTA2OA/', desc: 'Open-source apps, projects and services that don’t use generative AI.', who: ['@codeberg@social.anoxinon.de', '@forgejo@floss.social', '@elementary@mastodon.social'], tags: ['Tech'], av: [9, 27, 22, 5], n: 59 },
+    { id: 'zines', name: 'Zine makers', by: '@soapdisch@mastodon.art', src: 'fedidevs.com', url: 'https://fedidevs.com/s/MTAzNA/', desc: 'Zinesters and small-press makers around the Fediverse.', who: ['@soapdisch@mastodon.art', '@bearina@sunny.garden', '@eliot.astree@pixelfed.fr'], tags: ['Art', 'Photography', 'Poetry', 'Fiction'], av: [15, 2, 6, 10], n: 51 },
+    { id: 'transport', name: 'Transport on Mastodon', by: '@transportist@mastodon.social', src: 'fedidevs.com', url: 'https://fedidevs.com/s/MTA1Nw/', desc: 'Researchers, planners and writers on transit, cycling and cities.', who: ['@alon@mastodon.social', '@cascio@mastodon.social', '@chidgey@engineered.space'], tags: ['Climate', 'Science', 'Local news'], av: [13, 9, 7, 25], n: 149 },
+    { id: 'usec', name: 'Usable security & privacy', by: '@swiefling@social.swiefling.de', src: 'fedidevs.com', url: 'https://fedidevs.com/s/MTAzNQ/', desc: 'People and institutions researching security and privacy that people can actually use.', who: ['@m33x@mastodon.social', '@eredmil1@hci.social', '@heycori@hci.social'], tags: ['Tech', 'Science'], av: [2, 20, 15, 9], n: 29 },
+    { id: 'agro', name: 'Agroecology', by: '@viacampesinabe@mastodon.social', src: 'fedidevs.com', url: 'https://fedidevs.com/s/MTA3Mg/', desc: 'Farmers’ groups and campaigners on peasant agriculture and food.', who: ['@ecvc@climatejustice.global', '@lesamiesdelaconf@piaille.fr', '@defendingundrop@mastodon.social'], tags: ['Food', 'Climate', 'Politics'], av: [27, 6, 11, 4], n: 31 }
+  ];
+  CREATORS = [
+    { k: 'mara', name: 'Mara Okafor', pub: 'The Slow Hour', desc: 'Essays on attention, rest and reading rooms', av: '../../media/avatars/memo/memo_4.avif', tags: ['Essays', 'Books'] },
+    { k: 'dami', name: 'Dami Adeyemi', pub: 'Common Ground', desc: 'Local politics, slowly explained', av: '../../media/avatars/memo/memo_7.avif', tags: ['Local news', 'Politics'] },
+    { k: 'noor', name: 'Noor Haddad', pub: 'Marginalia', desc: 'Reading notes from the edges of the page', av: '../../media/avatars/dicebear/lorelei/Noor-e9e4da.svg', tags: ['Poetry', 'Translation'] },
+    { k: 'theo', name: 'Theo Lindqvist', pub: 'Field Notes', desc: 'A working notebook on craft', av: '../../media/avatars/dicebear/notionists/Theo-e9e4da.svg', tags: ['Fiction', 'Essays'] },
+    { k: 'luca', name: 'Luca Moretti', pub: 'Long Take', desc: 'Video essays about editing and light', av: '../../media/avatars/memo/memo_9.avif', tags: ['Film', 'Art'] },
+    { k: 'jonah', name: 'Jonah Reyes', pub: 'Low Tide Radio', desc: 'A weekly show about independent media', av: '../../media/avatars/memo/memo_13.avif', tags: ['Podcasts', 'Tech'] }
+  ];
+  AVATARS = [2, 6, 10, 15];
+  FLOW = {
+    a: { new: ['welcome', 'server', 'rules', 'account', 'verify', 'profile', 'about', 'topics', 'packs', 'creators', 'notify', 'appearance', 'done'], signin: ['welcome', 'signin', 'back', 'appearance', 'done'] },
+    b: { new: ['welcome', 'home', 'account', 'verify', 'you', 'feed', 'touches', 'done'], signin: ['welcome', 'signin', 'back', 'done'] }
+  };
+  BLOCKS = { server: ['server'], rules: ['rules'], account: ['account'], verify: ['verify'], profile: ['profile'], about: ['bio', 'writer'], topics: ['topics'], packs: ['packs'], creators: ['creators'], notify: ['notify'], appearance: ['appearance'], signin: ['signin'], back: ['back'], done: ['done'], home: ['server', 'rules'], you: ['profile', 'bio', 'writer'], feed: ['topics', 'packs', 'creators'], touches: ['notify', 'appearance'] };
+  BSTEPS = { new: [['home', 'Server'], ['account', 'Account'], ['verify', 'Verify email'], ['you', 'About you'], ['feed', 'Your feed'], ['touches', 'Finishing touches']], signin: [['signin', 'Sign in'], ['back', 'Your account']] };
+  OPTIONAL = ['about', 'topics', 'packs', 'creators'];
+  TINT = { server: 'var(--slate-500,#33456E)', home: 'var(--slate-500,#33456E)', rules: 'var(--spine-500,#8E2F2F)', account: 'var(--ochre-500,#9A5410)', verify: 'var(--sage-500,#3F6B4C)', profile: 'var(--slate-500,#33456E)', you: 'var(--slate-500,#33456E)', about: 'var(--spine-500,#8E2F2F)', topics: 'var(--ochre-500,#9A5410)', feed: 'var(--ochre-500,#9A5410)', packs: 'var(--sage-500,#3F6B4C)', creators: 'var(--spine-500,#8E2F2F)', notify: 'var(--sys-orange,#C9622A)', touches: 'var(--slate-500,#33456E)', appearance: 'var(--slate-500,#33456E)', signin: 'var(--slate-500,#33456E)', done: 'var(--sage-500,#3F6B4C)', back: 'var(--sage-500,#3F6B4C)' };
+  ACC = { ink: { l: ['#14141A', '#F5F4F1', '#3D5A99'], d: ['#EAEAEE', '#101013', '#9DB2E6'] }, claret: { l: ['#8E2F2F', '#FFFFFF', '#8E2F2F'], d: ['#E27C72', '#1A0E0D', '#E9948B'] }, ochre: { l: ['#9A5410', '#FFFFFF', '#9A5410'], d: ['#E8A75A', '#1E1408', '#EDB676'] }, sage: { l: ['#3F6B4C', '#FFFFFF', '#3F6B4C'], d: ['#86BC95', '#0D1A11', '#9CCAA9'] }, slate: { l: ['#33456E', '#FFFFFF', '#33456E'], d: ['#93A6D9', '#0E1322', '#A9B9E3'] }, blue: { l: ['#0060DF', '#FFFFFF', '#0060DF'], d: ['#4C9DFF', '#06101F', '#6AAEFF'] } };
+
+  state = { page: 'welcome', path: 'new', hist: [], w: (typeof window !== 'undefined' && window.innerWidth) || 390, server: 'qwerty.social', srvOpen: false, srvQ: '', srvCat: 'All', what: false, agree: false,
+    email: '', pw: '', pwShow: false, code: '', resent: false, name: '', handle: '', bio: '', avatar: -1, writer: false, pub: '', pubPaid: false, creator: false, makes: {}, org: false, orgName: '', orgKind: 'Newsroom',
+    topics: {}, packs: {}, subs: {}, notif: null, nrows: { replies: true, posts: true, follows: false }, look: 'light',
+    si: '', siFocus: false, siPw: '', siStage: 'id', auth: null, authBusy: false, perm: false, acct: null };
+
+  q() { const q = new URLSearchParams(location.search); new URLSearchParams(location.hash.slice(1)).forEach((v, k) => { if (!q.has(k)) q.set(k, v); }); return q; }
+  componentDidMount() {
+    const p = this.q();
+    this.loadJM();
+    this.flowUrl = p.get('flow'); this.flow = (p.get('flow') || this.props.flow || 'a').toLowerCase() === 'b' ? 'b' : 'a';
+    let t = p.get('theme') || this.props.theme; if (t !== 'ios' && t !== 'md') t = /android/i.test(navigator.userAgent) ? 'md' : 'ios';
+    this.theme = t; this.framed = p.get('frame') === '1'; this.embed = p.get('embed') === '1'; this.accent = this.ACC[p.get('accent')] ? p.get('accent') : 'ink';
+    document.documentElement.classList.add(t);
+    const look = p.get('mode') || 'light', si = p.get('si') || '';
+    let step = p.get('step'), savedPath = null;
+    this.posKey = 'qwerty-ob-pos-' + this.flow; this.keepPos = !this.framed && !this.embed;
+    if (!step && !si && this.keepPos) { try { const sv = JSON.parse(localStorage.getItem(this.posKey) || 'null'); if (sv && sv.page && sv.page !== 'welcome') { step = sv.page; savedPath = sv.path; } } catch (e) {} }
+    const F = this.FLOW[this.flow];
+    const init = { look };
+    if (step && step !== 'welcome') {
+      const path = (savedPath && F[savedPath] && F[savedPath].includes(step)) ? savedPath : F.new.includes(step) ? 'new' : F.signin.includes(step) ? 'signin' : 'new';
+      const list = F[path], i = Math.max(1, list.indexOf(step));
+      Object.assign(init, { path, page: list[i], hist: list.slice(0, i) });
+      if (path === 'new' && i > 3) Object.assign(init, { email: 'lina.sato@proton.me', pw: 'tide-Maple-41-ledger', code: '482913', agree: true });
+      if (path === 'new' && list.indexOf('topics') > -1 && i > list.indexOf('profile')) Object.assign(init, { name: 'Lina Sato', handle: 'linasato', avatar: 0 });
+      if (path === 'new' && step === 'profile') Object.assign(init, { name: 'Lina Sato', handle: 'lina' });
+      if (step === 'back') Object.assign(init, { si: '@lina@mastodon.social', acct: { name: 'Lina Sato', handle: '@lina@mastodon.social', host: 'mastodon.social', via: 'fedi' } });
+      if (['packs', 'creators', 'feed', 'notify', 'appearance', 'touches', 'done'].includes(step)) init.topics = { Essays: true, Books: true, 'Local news': true };
+    }
+    if (si) Object.assign(init, { si, siOpen: true, path: 'signin', page: 'signin', hist: ['welcome'] });
+    this.setState(init, () => this.applyLook(look));
+    this.onWin = () => { const el = this.rootRef.current; this.setState({ w: (el && el.clientWidth) || window.innerWidth }); };
+    window.addEventListener('resize', this.onWin); this.onWin();
+    const attach = () => { const el = this.rootRef.current; if (!el) { this.raf = requestAnimationFrame(attach); return; } this.onWin(); if (window.ResizeObserver) { this.ro = new ResizeObserver(this.onWin); this.ro.observe(el); } };
+    attach();
+  }
+  componentWillUnmount() { if (this.ro) this.ro.disconnect(); cancelAnimationFrame(this.raf); window.removeEventListener('resize', this.onWin); clearTimeout(this.tm); }
+  componentDidUpdate(pp, ps) {
+    ps = ps || {};
+    if (this.keepPos && (ps.page !== this.state.page || ps.path !== this.state.path)) { try { localStorage.setItem(this.posKey, JSON.stringify({ page: this.state.page, path: this.state.path })); } catch (e) {} } if (ps.page !== this.state.page && this.scrollRef.current) this.scrollRef.current.scrollTop = 0; }
+  applyLook(mode) {
+    const osDark = matchMedia('(prefers-color-scheme: dark)').matches;
+    const look = mode === 'dark' ? 'dark' : mode === 'dim' || (mode === 'auto' && osDark) ? 'dim' : 'light', dark = look !== 'light';
+    const de = document.documentElement, a = this.ACC[this.accent || 'ink'][dark ? 'd' : 'l'], ink = (this.accent || 'ink') === 'ink';
+    de.setAttribute('data-theme', look);
+    de.style.setProperty('--ani-accent', a[0]); de.style.setProperty('--ani-on-accent', look === 'dim' && ink ? '#191C22' : a[1]); de.style.setProperty('--ani-link', look === 'dim' && ink ? '#91B8F5' : a[2]);
+  }
+  S(css) { const o = {}; css.split(';').forEach(p => { const i = p.indexOf(':'); if (i < 0) return; let k = p.slice(0, i).trim(); const v = p.slice(i + 1).trim(); if (!k) return; if (!k.startsWith('--')) k = k.replace(/^-webkit-/, 'Webkit-').replace(/-([a-z])/g, (m, c) => c.toUpperCase()); o[k] = v; }); return o; }
+
+  fl() { const f = this.flowUrl || this.props.flow || this.flow || 'a'; return f === 'b' ? 'b' : 'a'; }
+  list() { return this.FLOW[this.fl()][this.state.path]; }
+  go(n) { this.setState(s => ({ page: n, hist: [...s.hist, s.page] })); }
+  back = () => { this.setState(s => { if (!s.hist.length) return null; const h = s.hist.slice(0, -1), p = s.hist[s.hist.length - 1]; return { page: p, hist: h, siStage: p === 'signin' ? s.siStage : 'id', auth: null }; }); };
+  start(path) { const l = this.FLOW[this.fl()][path]; this.setState({ path, page: l[1], hist: ['welcome'], siStage: 'id' }); }
+  nextPage() { const l = this.list(), i = l.indexOf(this.state.page); if (i < l.length - 1) this.go(l[i + 1]); else this.finish(); }
+  finish() {
+    const s = this.state, handle = s.acct ? s.acct.handle : '@' + (s.handle || 'lina') + '@' + s.server;
+    if (this.embed && window.parent !== window) { window.parent.postMessage({ type: 'qwerty-onboarded', mode: s.look, handle }, '*'); return; }
+    location.href = 'AniF7v4.dc.html?theme=' + this.theme + '&mode=' + s.look + (this.framed ? '&frame=1' : '');
+  }
+
+  detect(raw) {
+    const v = (raw || '').trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/$/, '');
+    if (!v) return { kind: null };
+    const host = d => this.HOSTS.find(h => h[0] === d) || (this.JM.find(x => x.d === d) && [d, 'Mastodon · ' + this.JM.find(x => x.d === d).users + ' people', 'fedi']), isB = d => /(^|\.)bsky\.social$/.test(d) || (host(d) && host(d)[2] === 'bsky');
+    const m = v.match(/^(@?)([^@\s]+)@([a-z0-9-]+(\.[a-z0-9-]+)+)$/);
+    if (m) {
+      const [, at, user, dom] = m;
+      if (!at && (this.EMAIL.includes(dom) || dom === 'qwerty.social')) return { kind: 'qwerty', user, domain: dom, email: user + '@' + dom };
+      if (isB(dom)) return { kind: 'bsky', user, domain: dom, handle: user + '.' + dom };
+      return { kind: 'fedi', user, domain: dom, info: host(dom) };
+    }
+    const h = v.replace(/^@/, '');
+    if (/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(h)) {
+      if (/\.bsky\.social$/.test(h)) return { kind: 'bsky', user: h.split('.')[0], domain: 'bsky.social', handle: h };
+      if (isB(h)) return { kind: 'bsky', domain: h };
+      return { kind: 'fedi', domain: h, info: host(h) };
+    }
+    if (/^[a-z0-9-]{2,}$/.test(h)) { const top = this.srvSearch(h, 1)[0]; if (top && top.kind === 'fedi') return { kind: 'fedi', domain: top.d, info: host(top.d) || [top.d, top.meta], guessed: true }; }
+    return { kind: null };
+  }
+  sugg(raw) {
+    const v = (raw || '').trim().toLowerCase(); if (!v) return [];
+    const out = [], pick = val => e => { e.preventDefault(); this.setState({ si: val, siStage: 'id', siOpen: false }); };
+    const R = t => [{ t, s: this.REG }];
+    const at = v.lastIndexOf('@');
+    if (at > 0) {
+      const user = v.slice(0, at).replace(/^@/, ''), part = v.slice(at + 1);
+      if (!user) return [];
+      if (!v.startsWith('@')) this.EMAIL.filter(d => d.startsWith(part)).slice(0, 2).forEach(d => out.push({ icon: 'ph ph-envelope-simple', label: user + '@' + d, parts: R(user + '@').concat(this.hl(d, { idx: [0, part.length] })), meta: 'qwerty. account', val: user + '@' + d }));
+      const hits = part ? this.srvSearch(part, 5) : this.HOSTS.slice(0, 4).map(h => ({ d: h[0], meta: h[1], kind: h[2], r: null }));
+      hits.forEach(h => out.push(h.kind === 'bsky' ? { icon: 'ph ph-butterfly', label: user + '.' + h.d, parts: R(user + '.').concat(this.hl(h.d, h.r)), meta: h.meta, val: user + '.' + h.d } : { icon: 'ph ph-at', label: '@' + user + '@' + h.d, parts: R('@' + user + '@').concat(this.hl(h.d, h.r)), meta: h.meta + (h.r && h.r.typo ? ' · Did you mean this?' : ''), val: '@' + user + '@' + h.d }));
+    } else {
+      const t = v.replace(/^https?:\/\//, '').replace(/\/+$/, '').replace(/^@/, '');
+      this.srvSearch(t, 5).forEach(h => out.push({ icon: h.kind === 'bsky' ? 'ph ph-butterfly' : 'ph ph-globe-simple', label: h.d, parts: this.hl(h.d, h.r), meta: h.meta + (h.r.typo ? ' · Did you mean this?' : ''), val: h.d }));
+      if (/^[a-z0-9-]{2,}$/.test(t)) out.push({ icon: 'ph ph-butterfly', label: t + '.bsky.social', parts: [{ t, s: this.BOLD }, { t: '.bsky.social', s: this.REG }], meta: 'Bluesky handle', val: t + '.bsky.social' });
+    }
+    return out.filter(o => o.val !== v).slice(0, 6).map(o => ({ ...o, pick: pick(o.val) }));
+  }
+  handleSugg(name, srv) {
+    const p = (name || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').split(/\s+/).filter(Boolean).map(x => x.replace(/[^a-z0-9]/g, ''));
+    if (!p.length || !p[0]) return [];
+    const f = p[0], l = p[1] || '';
+    return [f + l, f + '.reads', l ? f + '_' + l[0] : f + '_writes', f + 'writes', l ? f[0] + l : f + '42'].filter((h, i, a) => h && a.indexOf(h) === i && !this.TAKEN.includes(h)).slice(0, 3);
+  }
+  pwScore(p) { if (!p) return 0; let s = 0; if (p.length >= 8) s++; if (p.length >= 12) s++; if (/[A-Z]/.test(p) && /[a-z]/.test(p) && /\d/.test(p)) s++; if (/[^A-Za-z0-9]/.test(p) && p.length >= 10) s++; return Math.min(3, Math.max(1, s)); }
+
+  canGo() {
+    const s = this.state, d = this.detect(s.si);
+    switch (s.page) {
+      case 'home': return s.agree;
+      case 'account': return /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(s.email) && s.pw.length >= 8;
+      case 'verify': return s.code.replace(/\D/g, '').length === 6;
+      case 'profile': case 'you': return !!s.name.trim() && /^[a-z0-9_.]{2,30}$/.test(s.handle) && !this.TAKEN.includes(s.handle);
+      case 'signin': return !!d.kind && (d.kind !== 'qwerty' || s.siStage === 'id' || s.siPw.length > 0);
+      default: return true;
+    }
+  }
+  primary = () => {
+    const s = this.state; if (!this.canGo()) return;
+    if (s.page === 'notify' && s.notif !== 'on') { this.setState({ perm: true }); return; }
+    if (s.page === 'signin') {
+      const d = this.detect(s.si);
+      if (d.kind === 'qwerty') {
+        if (s.siStage === 'id') { this.setState({ siStage: 'pw' }, () => this.pwRef.current && this.pwRef.current.focus()); return; }
+        this.setState({ acct: { name: 'Lina Sato', handle: '@' + d.user + '@qwerty.social', via: 'qwerty' } }); this.go('back'); return;
+      }
+      this.setState({ auth: this.theme === 'ios' ? 'alert' : 'sheet' }); return;
+    }
+    this.nextPage();
+  };
+  secondary = () => {
+    const p = this.state.page;
+    if (p === 'rules') return this.back();
+    if (p === 'notify') { this.setState({ notif: 'off' }); return this.nextPage(); }
+    this.nextPage();
+  };
+
+  renderVals() {
+    const s = this.state, S = c => this.S(c), flow = this.fl(), theme = this.theme || 'ios', ios = theme === 'ios', md = !ios, isA = flow === 'a', isB = !isA;
+    const W = s.w || 390, compact = W < 600, split = W >= 840, wide = !compact, framed = !!this.framed;
+    const list = this.FLOW[flow][s.path], page = s.page, welcome = page === 'welcome';
+    const blocks = this.BLOCKS[page] || [], show = {}; blocks.forEach(b => { show[b] = true; });
+    const srv = this.SRV.find(x => x.d === s.server) || this.jmSrv(s.server) || { d: s.server, desc: 'A server you entered.', members: '', lang: '', cat: '' };
+    const d = this.detect(s.si), first = (s.name.trim().split(/\s+/)[0]) || (s.acct ? s.acct.name.split(' ')[0] : 'Lina');
+    const followN = this.PACKS.filter(p => s.packs[p.id]).reduce((a, p) => a + (p.n || 3), 0), subN = Object.values(s.subs).filter(Boolean).length;
+    const authD = d.domain || 'mastodon.social', authB = d.kind === 'bsky';
+    const HERO = {
+      server: ['ph ph-globe-hemisphere-west', 'Choose where your account lives', 'qwerty. is part of the fediverse. We picked a server that matches your language. You can follow anyone, anywhere, and move later.'],
+      home: ['ph ph-globe-hemisphere-west', 'Where your account lives', 'We picked a server that matches your language. You can follow anyone, anywhere, and move later.'],
+      rules: ['ph ph-scroll', srv.d + ' rules', 'Set by the people who run this server. Read them before you join.'],
+      account: ['ph ph-envelope-simple', 'Create your account', 'You’ll use your email and password to sign in.'],
+      verify: ['ph ph-shield-check', 'Check your email', 'Enter the 6-digit code we sent to ' + (s.email || 'your email') + '.'],
+      profile: ['ph ph-user-circle', 'Set up your profile', 'This is how people see you across qwerty. and the fediverse.'],
+      you: ['ph ph-user-circle', 'About you', 'This is how people see you across qwerty. and the fediverse.'],
+      about: ['ph ph-pen-nib', 'Tell people about yourself', 'Optional. You can change this any time in Profile.'],
+      topics: ['ph ph-sparkle', 'What are your interests?', 'Pick a few or more, and we’ll suggest creators, communities, hashtags and writers to follow.'],
+      feed: ['ph ph-books', 'Build your feed', 'Pick a few topics. Collections and writers below update as you choose.'],
+      packs: ['ph ph-stack', 'Collections', 'Real collections from fedidevs.com and fedi.directory, matched to your interests. Each one is put together by someone on the Fediverse.'],
+      creators: ['ph ph-star', 'Writers you might like', 'Subscribing is free. You can switch to paid on a writer’s profile any time.'],
+      notify: ['ph ph-bell-simple', 'Stay in the loop', 'Get a notification when someone replies, or when a writer you subscribe to posts.'],
+      touches: ['ph ph-sparkle', 'Finishing touches', 'Choose how qwerty. reaches you and how it looks.'],
+      appearance: ['ph ph-circle-half', 'Choose a look', 'Light for daytime, Dim for evenings, Dark for night. You can change it in settings.'],
+      signin: ['ph ph-sign-in', 'Sign in', 'Use your qwerty. email, a Mastodon or fediverse account, or Bluesky.'],
+      back: ['', 'Welcome back, ' + first + '.', 'Signed in as ' + (s.acct ? s.acct.handle : '') + '.'],
+      done: ['ph ph-check-circle', 'You’re all set, ' + first + '.', s.path === 'new' ? 'Your account is ready. Here’s what we set up.' : 'Here’s what we set up.']
+    };
+    const h = HERO[page] || ['', '', ''], tint = this.TINT[page] || 'var(--fg1)';
+    const centered = isA && ios;
+    const steps = this.BSTEPS[s.path], cur = page === 'done' ? steps.length : steps.findIndex(x => x[0] === page);
+    const prog = steps.map((x, i) => ({ s: S('flex:1;height:4px;border-radius:999px;transition:background 220ms cubic-bezier(0.4,0,0.2,1);background:' + (i <= cur ? 'var(--ani-accent)' : 'var(--line-strong)')) }));
+
+    const optional = this.OPTIONAL.includes(page) || page === 'notify';
+    const secondaryLabel = page === 'rules' && isA ? 'Disagree' : page === 'notify' && isA ? 'Not now' : optional && isA ? (ios ? 'Set Up Later' : 'Skip') : '';
+    const primaryLabel = page === 'rules' && isA ? 'Agree' : page === 'notify' && s.notif !== 'on' ? 'Turn on notifications' : page === 'verify' ? 'Verify' : page === 'done' || (page === 'back' && list[list.length - 1] === 'done' && isB) ? (page === 'done' ? 'Start reading' : 'Continue')
+      : page === 'signin' ? (d.kind === 'qwerty' ? (s.siStage === 'pw' ? 'Sign in' : 'Continue') : d.kind === 'bsky' ? 'Continue with Bluesky' : d.kind === 'fedi' ? 'Continue with ' + d.domain : 'Continue') : (md && compact ? 'Next' : 'Continue');
+    const dis = !this.canGo();
+    const sPrimary = S((compact && ios ? 'min-width:120px;height:48px;padding:0 24px;font-size:17px;' : compact ? 'height:40px;padding:0 24px;font-size:14px;letter-spacing:0.01em;' : 'height:40px;padding:0 22px;font-size:15px;') + 'border:0;border-radius:999px;background:var(--ani-accent);color:var(--ani-on-accent);font-family:inherit;font-weight:' + (ios ? 600 : 500) + ';cursor:' + (dis ? 'default' : 'pointer') + ';opacity:' + (dis ? '0.38' : '1') + ';transition:opacity 140ms cubic-bezier(0.4,0,0.2,1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis');
+
+    const pad = compact ? '8px 24px 24px' : split ? '40px 48px 28px' : '36px 40px 28px';
+    const recOn = s.server === 'qwerty.social';
+    const card = on => S('display:flex;flex-direction:column;align-items:stretch;gap:10px;width:100%;padding:12px 16px 14px;border:0;border-radius:22px;background:var(--bg-recess);box-shadow:inset 0 0 0 ' + (on ? '2px var(--fg1)' : '1px var(--line)') + ';font-family:inherit;text-align:left;cursor:pointer;color:var(--fg1)');
+    const qq = s.srvQ.trim().toLowerCase();
+    const srvList = this.SRV.filter(x => (s.srvCat === 'All' || x.cat === s.srvCat) && (!qq || !!this.fz(qq, x.d) || x.desc.toLowerCase().includes(qq))).map(x => ({ d: x.d, desc: x.desc, ini: x.d[0].toUpperCase(), approval: !!x.approval, meta: x.members + ' people · ' + x.lang + (x.approval ? ' · Approval needed' : ''), radio: x.d === s.server ? 'ph-fill ph-check-circle' : 'ph ph-circle', pick: () => this.setState({ server: x.d, agree: false }) }));
+    const jmCat = c => s.srvCat === 'All' || (c || '').toLowerCase() === s.srvCat.toLowerCase();
+    const jmPool = qq ? this.srvSearch(qq, 40).filter(x => x.kind === 'fedi').map(x => x.jm ? x : { ...x, jm: { d: x.d, users: (x.meta.match(/([\d.]+[KM]?) people/) || [0, ''])[1] || '', cat: x.meta.split(' · ')[0], desc: '', approval: false } }) : this.JM.slice().sort((a, b) => ((a.approval ? 1 : 0) - (b.approval ? 1 : 0)) || ((a.lang && a.lang !== 'en' ? 1 : 0) - (b.lang && b.lang !== 'en' ? 1 : 0)) || (b.n - a.n)).map(x => ({ d: x.d, r: null, jm: x }));
+    const jmList = jmPool.filter(x => !this.SRV.some(y => y.d === x.d) && jmCat(x.jm.cat)).slice(0, qq ? 6 : 5).map(x => { const j = x.jm; return { d: j.d, ini: j.d[0].toUpperCase(), parts: this.hl(j.d, x.r), desc: j.desc, hasDesc: !!j.desc, meta: [j.users && j.users + ' people', j.cat, j.approval ? 'Approval needed' : ''].filter(Boolean).join(' · '), radio: j.d === s.server ? 'ph-fill ph-check-circle' : 'ph ph-circle', pick: () => this.setState({ server: j.d, agree: false }) }; });
+    const custom = /^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(qq) && !this.SRV.some(x => x.d === qq) && !this.JM.some(x => x.d === qq);
+    const cats = ['All', 'Writing', 'Journalism', 'General', 'Tech', 'Art', 'Local', 'Co-op'].map(c => ({ label: c, pick: () => this.setState({ srvCat: c }), s: S('flex:none;height:34px;padding:0 14px;border:0;border-radius:999px;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;' + (s.srvCat === c ? 'background:var(--fg1);color:var(--bg)' : 'background:var(--bg-recess);color:var(--fg1);box-shadow:inset 0 0 0 1px var(--line)')) }));
+    const rules = [['Be kind', 'Treat people with respect. No harassment, hate speech or dogpiling.'], ['Use content warnings', 'Put spoilers, upsetting topics and sensitive media behind a warning.'], ['Credit your sources', 'Link to what you quote. Don’t pass off other people’s work as your own.'], ['No spam or ads', 'Promote your own writing, but don’t flood timelines or post affiliate links.'], ['Follow the law', 'Nothing illegal in ' + (srv.d.endsWith('.ca') ? 'Canada' : 'Germany or the US') + ', where this server is hosted.']].map(([t, dd], i) => ({ n: i + 1, t, d: dd }));
+
+    const em = s.email, ei = em.indexOf('@'), part = ei > 0 ? em.slice(ei + 1).toLowerCase() : null;
+    const emailSugg = ei > 0 && !this.EMAIL.includes(part) ? this.EMAIL.filter(x => x.startsWith(part)).slice(0, 3).map(x => ({ label: em.slice(0, ei) + '@' + x, pick: () => this.setState({ email: em.slice(0, ei) + '@' + x }) })) : [];
+    const sc = this.pwScore(s.pw), scCol = ['', 'var(--sys-red,#C0392B)', 'var(--sys-orange,#C9622A)', 'var(--ani-ok)'][sc];
+    const hTaken = this.TAKEN.includes(s.handle), hValid = /^[a-z0-9_.]{2,30}$/.test(s.handle);
+    const hSugg = (hTaken || (!s.handle && s.name.trim())) ? this.handleSugg(s.name, s.server).map(x => ({ h: x, pick: () => this.setState({ handle: x }) })) : [];
+    const sw = on => [S('flex:none;position:relative;width:' + (ios ? '51px;height:31px' : '52px;height:32px') + ';border-radius:999px;transition:background 220ms cubic-bezier(0.4,0,0.2,1);background:' + (on ? 'var(--ani-ok)' : 'var(--line-strong)')), S('position:absolute;top:' + (ios ? 2 : on ? 4 : 8) + 'px;left:' + (on ? (ios ? 22 : 24) : (ios ? 2 : 8)) + 'px;width:' + (ios ? 27 : on ? 24 : 16) + 'px;height:' + (ios ? 27 : on ? 24 : 16) + 'px;border-radius:999px;background:#FFFFFF;box-shadow:0 2px 4px rgba(0,0,0,0.2);transition:left 220ms cubic-bezier(0.32,0.72,0,1),width 220ms,height 220ms,top 220ms')];
+    const wsw = sw(s.writer), csw = sw(s.creator), osw = sw(s.org);
+    const nTopics = Object.values(s.topics).filter(Boolean).length;
+    const mixLbl = m => [[m[0], 'creator'], [m[1], 'organization'], [m[2], m[2] === 1 ? 'person' : 'people']].filter(x => x[0]).map(x => x[0] + ' ' + (x[1] === 'people' || x[1] === 'person' ? x[1] : x[1] + (x[0] === 1 ? '' : 's'))).join(' · ');
+    const packs = this.PACKS.map(p => ({ p, m: p.tags.filter(t => s.topics[t]) })).sort((a, b) => b.m.length - a.m.length).slice(0, page === 'feed' ? 3 : 5).map(({ p, m }) => { const on = !!s.packs[p.id]; return { name: p.name, by: p.by, desc: p.desc, count: (p.n ? p.n + ' accounts · ' : 'Directory topic · ') + p.src, who: p.who.join(', '), url: p.url, av: p.av.map(n => ({ src: this.AVA(n) })), isMatch: m.length > 0, match: m[0] || '', bl: on ? 'Following all' : (p.n ? 'Follow all ' + p.n : 'Follow all'), bi: on ? 'ph ph-check' : 'ph ph-user-plus', toggle: () => this.setState(st => ({ packs: { ...st.packs, [p.id]: !st.packs[p.id] } })), bs: S('align-self:flex-start;display:flex;align-items:center;gap:6px;height:36px;padding:0 16px;border:0;border-radius:999px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;' + (on ? 'background:var(--bg-elevated);color:var(--fg1);box-shadow:inset 0 0 0 1px var(--line)' : 'background:var(--ani-accent);color:var(--ani-on-accent)')) }; });
+    const creators = this.CREATORS.slice().sort((a, b) => b.tags.filter(t => s.topics[t]).length - a.tags.filter(t => s.topics[t]).length).slice(0, page === 'feed' ? 4 : 6).map(c => { const on = !!s.subs[c.k]; return { name: c.name, pub: c.pub, desc: c.desc, avatar: c.av, as: S('flex:none;width:48px;height:48px;border-radius:999px;object-fit:cover;background:var(--bg-elevated)'), bl: on ? 'Subscribed' : 'Subscribe', toggle: () => this.setState(st => ({ subs: { ...st.subs, [c.k]: !st.subs[c.k] } })), bs: S('flex:none;width:auto;min-width:96px;height:32px;padding:0 14px;border:0;border-radius:999px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;' + (on ? 'background:var(--bg-elevated);color:var(--fg1);box-shadow:inset 0 0 0 1px var(--line)' : 'background:color-mix(in oklch,var(--ani-accent) 14%,transparent);color:var(--ani-accent)')) }; });
+    const nrows = [['replies', 'ph ph-chat-circle', 'Replies and mentions'], ['posts', 'ph ph-article', 'New posts from subscriptions'], ['follows', 'ph ph-user-plus', 'New followers']].map(([k, icon, label]) => { const on = !!s.nrows[k], t = sw(on); return { icon, label, on: on ? 'true' : 'false', track: t[0], knob: t[1], toggle: () => this.setState(st => ({ nrows: { ...st.nrows, [k]: !st.nrows[k] } })) }; });
+    const LK = { light: ['#F5F4F1', '#14141A', '#E2DED6', '#FFFFFF'], dim: ['#191C22', '#F3F1ED', '#30353F', '#242830'], dark: ['#101013', '#EAEAEE', '#2A2A31', '#18181C'] };
+    const looks = [['light', 'Light'], ['dim', 'Dim'], ['dark', 'Dark'], ['auto', 'Auto']].map(([k, label]) => { const on = s.look === k, c = LK[k] || LK.light, c2 = LK.dim; return { label, on: on ? 'true' : 'false', radio: on ? 'ph-fill ph-check-circle' : 'ph ph-circle', pick: () => { this.setState({ look: k }); this.applyLook(k); },
+      ps: S('position:relative;display:flex;flex-direction:column;gap:6px;justify-content:flex-end;width:100%;aspect-ratio:3/4;box-sizing:border-box;padding:12px;border-radius:18px;overflow:hidden;background:' + (k === 'auto' ? 'linear-gradient(90deg,' + c[0] + ' 50%,' + c2[0] + ' 50%)' : c[0]) + ';box-shadow:inset 0 0 0 ' + (on ? '2.5px var(--fg1)' : '1px var(--line-strong)')),
+      b1: S('display:block;height:8px;width:70%;border-radius:999px;background:' + (k === 'auto' ? '#8A8A92' : c[1])), b2: S('display:block;height:8px;width:90%;border-radius:999px;background:' + (k === 'auto' ? '#6E6F78' : c[2])), b3: S('display:block;height:26px;width:100%;border-radius:10px;background:' + (k === 'auto' ? 'rgba(128,128,136,0.4)' : c[3])) }; });
+    const doneRows = s.path === 'new' ? [['ph ph-at', 'Account', '@' + (s.handle || 'lina') + '@' + s.server], ['ph ph-users', 'Following', followN ? followN + ' accounts' : 'No one yet'], ['ph ph-star', 'Subscribed', subN ? subN + (subN > 1 ? ' writers' : ' writer') : 'None yet'], ['ph ph-bell-simple', 'Notifications', s.notif === 'on' ? 'On' : 'Off'], ['ph ph-circle-half', 'Appearance', { light: 'Light', dim: 'Dim', dark: 'Dark', auto: 'Auto' }[s.look]]].concat(s.writer ? [['ph ph-pen-nib', 'Publication', (s.pub || 'Untitled') + (s.pubPaid ? ' · paid' : ' · free')]] : [])
+      : [['ph ph-at', 'Account', s.acct ? s.acct.handle : ''], ['ph ph-circle-half', 'Appearance', { light: 'Light', dim: 'Dim', dark: 'Dark', auto: 'Auto' }[s.look]]];
+    const via = s.acct && s.acct.via;
+    const backRows = via === 'qwerty' ? [['ph ph-users', '214 people you follow'], ['ph ph-star', '6 subscriptions, 2 paid'], ['ph ph-bookmark-simple', '38 saved posts']] : [['ph ph-users', '214 people you follow'], ['ph ph-list-bullets', '12 lists'], ['ph ph-funnel', '3 filters and your muted words']];
+    const alert = s.perm ? (ios ? { title: '“qwerty.” Would Like to Send You Notifications', msg: 'Notifications may include alerts, sounds and icon badges. You can turn them off in Settings.', no: 'Don’t Allow', yes: 'Allow', icon: 'ph ph-bell-simple' } : { title: 'Allow qwerty. to send you notifications?', msg: '', no: 'Don’t allow', yes: 'Allow', icon: 'ph ph-bell-simple' })
+      : s.auth === 'alert' ? { title: '“qwerty.” Wants to Use “' + authD + '” to Sign In', msg: 'This allows the app and website to share information about you.', no: 'Cancel', yes: 'Continue', icon: 'ph ph-sign-in' } : null;
+    const sheetMd = md;
+
+    const v = {
+      btnH: ios ? '48px' : '40px', ios, md, isA, isB, compact, heads: isB, show,
+      statusIos: framed && compact && ios, statusMd: framed && compact && md, homeBar: framed && compact && ios,
+      welcomeA: welcome && isA, welcomeB: welcome && isB, notWelcome: !welcome,
+      sWelB: S('flex:1;min-height:0;display:flex;' + (compact ? 'flex-direction:column;' : 'flex-direction:row;align-items:center;justify-content:center;gap:56px;padding:32px 48px;') + 'box-sizing:border-box;overflow-y:auto'),
+      sCollage: S(compact ? 'flex:1;min-height:300px;display:grid;place-items:center;padding-top:16px' : 'flex:none;display:grid;place-items:center;width:360px'),
+      sWelBText: S('display:flex;flex-direction:column;gap:12px;' + (compact ? 'padding:8px 24px 16px' : 'width:100%;max-width:400px')),
+      sOuter: S('flex:1;min-height:0;display:flex;' + (compact ? 'flex-direction:column' : 'align-items:center;justify-content:center;' + (framed ? 'padding:0' : 'padding:24px;background:var(--bg-recess)'))),
+      sWindow: S('display:flex;min-height:0;' + (compact ? 'flex:1;flex-direction:column' : 'width:100%;height:100%;' + (framed ? '' : 'max-width:' + (split ? '1040px' : '600px') + ';max-height:740px;border-radius:28px;border:1px solid var(--hairline);box-shadow:var(--shadow-4,0 30px 60px rgba(20,20,26,0.18));') + 'overflow:hidden;background:var(--bg-elevated)')),
+      asideA: split && isA, asideB: split && isB,
+      pathTitle: s.path === 'new' ? 'Create your account' : 'Sign in',
+      steps: steps.map((x, i) => ({ label: x[1], icon: i < cur ? 'ph-fill ph-check-circle' : i === cur ? 'ph-fill ph-circle' : 'ph ph-circle', is: S('font-size:20px;color:' + (i <= cur ? 'var(--fg1)' : 'var(--fg4)')), s: S('display:flex;align-items:center;gap:12px;height:44px;padding:0 12px;border-radius:999px;font-size:15px;font-weight:' + (i === cur ? 600 : 500) + ';color:' + (i <= cur ? 'var(--fg1)' : 'var(--fg3)') + ';background:' + (i === cur ? 'var(--bg-elevated)' : 'transparent')) })),
+      canBack: s.hist.length > 0, backIos: compact && ios && s.hist.length > 0, backMd: compact && md && s.hist.length > 0, noBack: compact && !s.hist.length,
+      showProg: isB && compact && cur >= 0 && page !== 'done', progWide: isB && !compact && !split && cur >= 0 && page !== 'done', prog,
+      sScroll: S('flex:1;min-height:0;overflow-y:auto;padding:' + pad + ';box-sizing:border-box;-webkit-overflow-scrolling:touch'),
+      heroInCard: !(split && isA), heroIcon: !!h[0] && isA, heroAvatar: page === 'back',
+      hasStepLabel: isB && cur >= 0 && page !== 'done', stepLabel: cur >= 0 ? 'Step ' + (cur + 1) + ' of ' + steps.length : '',
+      hero: { icon: h[0] || 'ph ph-check', title: h[1], sub: h[2] },
+      sHero: S('display:flex;flex-direction:column;gap:10px;align-items:' + (centered ? 'center' : 'flex-start') + ';text-align:' + (centered ? 'center' : 'left') + ';width:100%;max-width:520px;margin:0 auto 28px'),
+      sIcon: S('width:' + (split ? 88 : 76) + 'px;height:' + (split ? 88 : 76) + 'px;border-radius:' + (ios ? '26px' : '22px') + ';display:grid;place-items:center;background:color-mix(in srgb,' + tint + ' 16%,transparent);color:color-mix(in oklch,' + tint + ' 62%,var(--fg1));margin-bottom:6px'),
+      sTitle: S('margin:0;font-family:var(--font-display);line-height:1.12;text-wrap:balance;' + (isA ? (ios ? 'font-size:28px;font-weight:700;letter-spacing:-0.02em' : 'font-size:32px;font-weight:400;letter-spacing:0') : (ios ? 'font-size:34px;font-weight:800;letter-spacing:-0.03em' : 'font-size:36px;font-weight:500;letter-spacing:-0.01em'))),
+      sSub: S('margin:0;font-size:17px;line-height:1.45;color:var(--fg2);text-wrap:pretty;max-width:460px'),
+      footIos: compact && ios, footMd: compact && md, footWide: wide,
+      primaryLabel, secondaryLabel, hasSecondary: !!secondaryLabel, noSecondary: !secondaryLabel, disabled: dis, sPrimary,
+      si: { icon: d.kind === 'qwerty' ? 'ph ph-envelope-simple' : d.kind === 'bsky' ? 'ph ph-butterfly' : d.kind === 'fedi' ? 'ph ph-mastodon-logo' : 'ph ph-user-circle', has: !!s.si, sugg: s.siOpen ? this.sugg(s.si) : [],
+        showSugg: !!s.siOpen && this.sugg(s.si).length > 0, chip: !!d.kind && !(s.siOpen && this.sugg(s.si).length),
+        chipIcon: d.kind === 'qwerty' ? 'ph-fill ph-envelope-simple' : d.kind === 'bsky' ? 'ph-fill ph-butterfly' : 'ph-fill ph-globe-simple',
+        chipTitle: d.kind === 'qwerty' ? 'qwerty. account' : d.kind === 'bsky' ? 'Bluesky · ' + (d.handle || d.domain) : (d.info ? d.info[1].split(' · ')[0] : 'Fediverse server') + ' · ' + d.domain,
+        chipSub: d.kind === 'qwerty' ? 'Sign in with your password or a passkey.' : d.kind === 'bsky' ? 'You’ll sign in on your Bluesky host, then come back here.' : 'You’ll sign in on ' + d.domain + ', then come back here. qwerty. never sees your password.',
+        showPw: d.kind === 'qwerty' && s.siStage === 'pw', showRecent: !s.si },
+      backRows: backRows.map(([icon, label]) => ({ icon, label })), backNote: via === 'qwerty' ? 'Everything is where you left it.' : 'Your follows stay on ' + (s.acct ? s.acct.host : '') + '. qwerty. reads them from there, it doesn’t copy them.',
+      recStyle: card(recOn), recRadio: recOn ? 'ph-fill ph-check-circle' : 'ph ph-circle', otherPicked: !recOn, curStyle: S('display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px;box-sizing:border-box;border-radius:22px;background:var(--bg-recess);box-shadow:inset 0 0 0 2px var(--fg1);color:var(--fg1)'),
+      cur: { d: srv.d, desc: srv.desc, ini: srv.d[0].toUpperCase(), meta: [srv.members && srv.members + ' people', srv.lang, srv.approval ? 'Approval needed' : 'Open to everyone'].filter(Boolean).join(' · ') },
+      srvToggle: s.srvOpen ? 'Hide other servers' : 'Choose another server', cats, srvList, srvCustom: custom, hasJm: jmList.length > 0, jmList, jmHead: qq ? 'Matches on joinmastodon.org' : 'Popular on joinmastodon.org', srvCustomD: qq, srvName: srv.d,
+      rules, rulesHead: srv.d + ' rules', agreeIcon: s.agree ? 'ph-fill ph-check-square' : 'ph ph-square',
+      emailOk: /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(em), hasEmailSugg: emailSugg.length > 0, emailSugg,
+      pwType: s.pwShow ? 'text' : 'password', pwEye: s.pwShow ? 'ph ph-eye-slash' : 'ph ph-eye', pwEyeLabel: s.pwShow ? 'Hide password' : 'Show password',
+      hasPw: !!s.pw, noPw: !s.pw, strength: [1, 2, 3].map(i => ({ s: S('flex:1;height:4px;border-radius:999px;background:' + (i <= sc ? scCol : 'var(--line-strong)')) })), strengthLabel: ['', 'Weak', 'Fair', 'Strong'][sc],
+      codeEmpty: !s.code, resendLabel: s.resent ? 'Sent again' : 'Resend code',
+      hasAvatar: s.avatar >= 0, noAvatar: s.avatar < 0, avatar: s.avatar >= 0 ? this.AVA(this.AVATARS[s.avatar]) : '', initials: (s.name.trim().split(/\s+/).map(x => x[0]).join('').slice(0, 2) || '?').toUpperCase(), avatarLabel: s.avatar >= 0 ? 'Change photo' : 'Add photo',
+      hStatus: !!s.handle, hIcon: hTaken ? 'ph-fill ph-x-circle' : hValid ? 'ph-fill ph-check-circle' : 'ph-fill ph-warning-circle', hIconStyle: S('font-size:18px;color:' + (hTaken ? 'var(--sys-red,#C0392B)' : hValid ? 'var(--ani-ok)' : 'var(--sys-orange,#C9622A)')),
+      hText: hTaken ? '@' + s.handle + ' is taken on ' + srv.d + '. Try one of these:' : hValid ? '@' + s.handle + '@' + srv.d + ' is available' : 'Use 2–30 letters, numbers, dots or underscores',
+      hasHSugg: hSugg.length > 0, hSugg,
+      bioCount: s.bio.length + (s.bio.length === 1 ? ' character' : ' characters'),
+      writerAria: s.writer ? 'true' : 'false', swTrack: wsw[0], swKnob: wsw[1],
+      creatorAria: s.creator ? 'true' : 'false', crTrack: csw[0], crKnob: csw[1], orgAria: s.org ? 'true' : 'false', orgTrack: osw[0], orgKnob: osw[1],
+      orgSeg: ['Newsroom', 'Nonprofit', 'Company'].map(k => ({ label: k, pick: () => this.setState({ orgKind: k }), s: S('flex:1;height:36px;border:0;border-radius:999px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;' + (s.orgKind === k ? 'background:var(--fg1);color:var(--bg)' : 'background:transparent;color:var(--fg1)')) })),
+      makes: [['ph ph-microphone', 'Podcasts'], ['ph ph-video-camera', 'Video'], ['ph ph-camera', 'Photos'], ['ph ph-paint-brush', 'Art'], ['ph ph-music-notes', 'Music']].map(([icon, label]) => ({ icon, label, on: s.makes[label] ? 'true' : 'false', pick: () => this.setState(st => ({ makes: { ...st.makes, [label]: !st.makes[label] } })), s: S('display:flex;align-items:center;gap:6px;height:36px;padding:0 14px;border:0;border-radius:999px;font-family:inherit;font-size:14px;font-weight:500;cursor:pointer;' + (s.makes[label] ? 'background:var(--fg1);color:var(--bg)' : 'background:var(--bg-elevated);color:var(--fg1);box-shadow:inset 0 0 0 1px var(--line)')) })),
+      pubSeg: [['Free for now', false], ['Paid subscriptions', true]].map(([label, paid]) => ({ label, pick: () => this.setState({ pubPaid: paid }), s: S('flex:1;height:36px;border:0;border-radius:999px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;' + (s.pubPaid === paid ? 'background:var(--fg1);color:var(--bg)' : 'background:transparent;color:var(--fg2)')) })),
+      pubNote: s.pubPaid ? 'You’ll set prices and tiers after setup, from your profile. Readers who subscribe keep what they paid for.' : 'Start free and add paid tiers whenever you’re ready.',
+      sTopics: S('display:flex;flex-wrap:wrap;gap:8px;' + (centered ? 'justify-content:center' : '')),
+      topics: this.TOPICS.map(([label, icon]) => { const on = !!s.topics[label]; return { label, on: on ? 'true' : 'false', icon: (on ? 'ph-fill ' : 'ph ') + icon, pick: () => this.setState(st => ({ topics: { ...st.topics, [label]: !st.topics[label] } })), s: S('display:flex;align-items:center;gap:6px;height:40px;padding:0 16px;border:0;border-radius:999px;font-family:inherit;font-size:15px;font-weight:500;cursor:pointer;transition:background 140ms cubic-bezier(0.4,0,0.2,1);' + (on ? 'background:var(--fg1);color:var(--bg)' : 'background:var(--bg-recess);color:var(--fg1);box-shadow:inset 0 0 0 1px var(--line)')) }; }),
+      topicHint: nTopics >= 3 ? nTopics + ' picked' : nTopics ? 'Pick ' + (3 - nTopics) + ' more' : 'Pick three or more', sTopicHint: S('font-size:14px;color:var(--fg3);' + (centered ? 'text-align:center' : '')),
+      packs, creators, notifRows: nrows,
+      notifInline: isB && s.notif !== 'on', notifStatus: s.notif === 'on' || (isA && s.notif === 'off'), notifIcon: s.notif === 'on' ? 'ph-fill ph-check-circle' : 'ph ph-bell-slash', notifText: s.notif === 'on' ? 'Notifications are on.' : 'Notifications are off. You can turn them on in Settings.',
+      sLooks: S('display:grid;grid-template-columns:repeat(' + (W < 380 ? 2 : 4) + ',minmax(0,1fr));gap:12px'), looks, lookNote: s.look === 'auto' ? 'Auto follows your device: Light by day, Dim at night.' : s.look === 'dim' ? 'Dim is a soft charcoal that’s easier on the eyes in the evening.' : ' ',
+      doneRows: doneRows.map(([icon, label, val]) => ({ icon, label, val })),
+      alertOn: !!alert, alert: alert || { title: '', msg: '', no: '', yes: '', icon: '' },
+      sheetOn: s.auth === 'sheet',
+      sSheetWrap: S('position:absolute;inset:0;z-index:60;background:rgba(10,10,14,0.32);display:flex;' + (compact ? 'align-items:flex-end' : 'align-items:center;justify-content:center;padding:24px')),
+      sSheet: S('display:flex;flex-direction:column;overflow:hidden;background:#FFFFFF;' + (compact ? 'width:100%;height:' + (sheetMd ? '100%' : 'calc(100% - 12px)') + ';border-radius:' + (sheetMd ? '0' : '12px 12px 0 0') : 'width:100%;max-width:480px;height:min(100%,700px);border-radius:24px;box-shadow:0 30px 60px rgba(0,0,0,0.3)')),
+      auth: { domain: authD, name: authB ? 'Bluesky' : (d.info ? d.info[1].split(' · ')[0] : 'Mastodon'), icon: authB ? 'ph-fill ph-butterfly' : 'ph-fill ph-mastodon-logo', handle: authB ? '@' + (d.handle || 'lina.bsky.social') : '@' + (d.user || 'lina') + '@' + authD,
+        logo: S('flex:none;width:64px;height:64px;border-radius:18px;display:grid;place-items:center;color:#FFFFFF;background:' + (authB ? '#0560D9' : '#563ACC')),
+        btn: S('height:48px;border:0;border-radius:12px;color:#FFFFFF;font-family:inherit;font-size:16px;font-weight:600;cursor:pointer;background:' + (authB ? '#0560D9' : '#563ACC') + ';opacity:' + (s.authBusy ? '0.7' : '1')),
+        allowLabel: s.authBusy ? 'Authorizing…' : 'Authorize' }
+    };
+
+    return {
+      rootRef: this.rootRef, scrollRef: this.scrollRef, pwRef: this.pwRef, v,
+      si: s.si, siPw: s.siPw, srvOpen: s.srvOpen, srvQ: s.srvQ, what: s.what, email: s.email, pw: s.pw, code: s.code, name: s.name, handle: s.handle, bio: s.bio, writer: s.writer, pub: s.pub, creator: s.creator, org: s.org, orgName: s.orgName,
+      startNew: () => this.start('new'), startSignin: () => this.start('signin'), back: this.back, primary: this.primary, secondary: this.secondary,
+      keyNext: e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this.primary(); } },
+      setSi: e => this.setState({ si: e.target.value, siStage: 'id', siPw: '', siOpen: true }), siFocusOn: () => this.setState({ siOpen: true }), siFocusOff: () => setTimeout(() => this.setState({ siOpen: false }), 120), clearSi: () => this.setState({ si: '', siStage: 'id', siPw: '' }),
+      setSiPw: e => this.setState({ siPw: e.target.value }),
+      pickRecent: () => this.setState({ si: '@lina@ani.social', siStage: 'id' }), tryEmail: () => this.setState({ si: 'lina.sato@proton.me', siStage: 'id' }), tryMasto: () => this.setState({ si: '@lina@mastodon.social', siStage: 'id' }), tryBsky: () => this.setState({ si: 'lina.bsky.social', siStage: 'id' }),
+      pickRec: () => this.setState({ server: 'qwerty.social', agree: false }), toggleSrv: () => this.setState(st => ({ srvOpen: !st.srvOpen })), setSrvQ: e => this.setState({ srvQ: e.target.value }),
+      useCustom: () => this.setState(st => ({ server: st.srvQ.trim().toLowerCase(), srvQ: '', agree: false })), toggleWhat: () => this.setState(st => ({ what: !st.what })), toggleAgree: () => this.setState(st => ({ agree: !st.agree })),
+      setEmail: e => this.setState({ email: e.target.value }), setPw: e => this.setState({ pw: e.target.value }), togglePw: () => this.setState(st => ({ pwShow: !st.pwShow })), suggestPw: () => this.setState({ pw: 'tide-Maple-41-ledger', pwShow: true }),
+      setCode: e => this.setState({ code: e.target.value.replace(/\D/g, '').slice(0, 6) }), fillCode: () => this.setState({ code: '482913' }), resend: () => this.setState({ resent: true }),
+      cycleAvatar: () => this.setState(st => ({ avatar: (st.avatar + 1) % this.AVATARS.length })), setName: e => this.setState({ name: e.target.value }), setHandle: e => this.setState({ handle: e.target.value.toLowerCase().replace(/^@/, '').replace(/[^a-z0-9_.]/g, '') }),
+      setBio: e => this.setState({ bio: e.target.value }), toggleWriter: () => this.setState(st => ({ writer: !st.writer })), toggleCreator: () => this.setState(st => ({ creator: !st.creator })), toggleOrg: () => this.setState(st => ({ org: !st.org })), setOrgName: e => this.setState({ orgName: e.target.value }), setPub: e => this.setState({ pub: e.target.value }),
+      askPerm: () => this.setState({ perm: true }),
+      alertNo: () => { if (this.state.perm) this.setState({ perm: false, notif: 'off' }, () => { if (this.state.page === 'notify') this.nextPage(); }); else this.setState({ auth: null }); },
+      alertYes: () => { if (this.state.perm) this.setState({ perm: false, notif: 'on' }, () => { if (this.state.page === 'notify') this.nextPage(); }); else this.setState({ auth: 'sheet' }); },
+      authCancel: () => this.setState({ auth: null, authBusy: false }),
+      authAllow: () => { const dd = this.detect(this.state.si); this.setState({ authBusy: true }); this.tm = setTimeout(() => { this.setState({ auth: null, authBusy: false, acct: { name: 'Lina Sato', via: dd.kind, host: dd.domain, handle: dd.kind === 'bsky' ? '@' + (dd.handle || 'lina.bsky.social') : '@' + (dd.user || 'lina') + '@' + dd.domain } }); this.go('back'); }, 650); }
+    };
+  }
+}
+</script>
+</body>
+</html>
