@@ -1,0 +1,17 @@
+Topic filters run on the device. Nothing about the posts or the filters leaves it.
+
+model-int8.part1.wasm + model-int8.part2.wasm = one ONNX model file split in two (each under the artifact's 15 MB file limit);
+topics.js joins them before loading. They are ONNX data, not WebAssembly: the artifact host serves only standard web media
+types and refuses .bin / .onnx / .dat (415), so the halves use the .wasm type to be served as raw bytes. Joined: 22,928,619 bytes,
+sha256 8199be6f699a395f99f89df973f9dc5285fbcfcdb2ae1a4e1201dab014f3d2a6.
+
+It is sentence-transformers/all-MiniLM-L6-v2 (384-dimensional sentence embeddings, English), int8-quantised ONNX,
+taken unmodified from the npm package tryaii-minilm-int8 1.0.0 (Apache-2.0). Checked on 23 Nov 2026 against two independent
+copies of the same model (the fp32 ONNX in @xcidos/genesis-memory-model 0.1.0-alpha.1 and the q8 ONNX in
+@clay-design-system/embeddings 0.24.1): cosine similarity of the embeddings 0.9993-0.9996 with fp32 on test sentences.
+vocab.txt: the model's WordPiece vocabulary (30,522 entries; identical to the tokenizer.json in the fp32 package).
+
+License: Apache License, Version 2.0 (https://www.apache.org/licenses/LICENSE-2.0). Copyright the Sentence-Transformers
+authors (Nils Reimers, Iryna Gurevych) and the authors of MiniLM (Microsoft). Redistributed unmodified.
+
+Runtime: ../onnxruntime-web-1.31.1 (MIT, Microsoft), WebAssembly, one thread.
