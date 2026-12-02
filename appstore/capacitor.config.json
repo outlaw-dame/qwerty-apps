@@ -1,0 +1,26 @@
+{
+  "appId": "social.qwerty.app",
+  "appName": "qwerty.",
+  "webDir": "www",
+  "ios": {
+    "contentInset": "never",
+    "scheme": "qwerty",
+    "limitsNavigationsToAppBoundDomains": true,
+    "backgroundColor": "#FBF8F3"
+  },
+  "server": {
+    "iosScheme": "qwerty"
+  },
+  "plugins": {
+    "SplashScreen": {
+      "backgroundColor": "#FBF8F3",
+      "launchShowDuration": 0
+    },
+    "StatusBar": {
+      "overlaysWebView": true
+    },
+    "CapacitorHttp": {
+      "enabled": true
+    }
+  }
+}

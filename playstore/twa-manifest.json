@@ -1,0 +1,17 @@
+{
+  "packageId": "social.qwerty.app",
+  "name": "qwerty.",
+  "launcherName": "qwerty.",
+  "host": "qwerty.social",
+  "startUrl": "/?theme=md",
+  "display": "standalone",
+  "orientation": "default",
+  "themeColor": "#FBF8F3",
+  "navigationColor": "#FBF8F3",
+  "backgroundColor": "#FBF8F3",
+  "enableNotifications": true,
+  "isChromeOSOnly": false,
+  "fallbackType": "customtabs",
+  "minSdkVersion": 24,
+  "shortcuts": []
+}
