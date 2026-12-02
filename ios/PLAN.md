@@ -1,11 +1,11 @@
 # Native iOS plan (Nov 2026)
 
-Audit of the live app `AniF7v4` against the HTML mock `Qwerty Native iOS.dc.html` and the SwiftUI app `appstore/native/`.
+Audit of the live app `AniF7v4` against the HTML mock `Qwerty Native iOS.dc.html` and the SwiftUI app `ios/`.
 
 **Where things stand**
 - Swift: about 2,700 lines. Profiles (711) and threads (430) are real ports. Every other area is a single-screen stub of 40–120 lines. `Sample` holds about 10 writers and a few notes, while the PWA has `W`, `CX`, 45 notes, `A`, `SHOWS`, `EP` and `EV`.
 - Mock: already covers Activity, Casts, moderation sheets, hashtags, edit history and Settings. Swift still lags it.
-- Rule (CLAUDE.md): native screens reuse the PWA's content and structure; only the chrome is stock Apple.
+- Rule (`../pwa/NOTES.md`): native screens reuse the PWA's content and structure; only the chrome is stock Apple.
 
 Each phase lists what to build, then where it comes from (PWA = `AniF7v4`, mock = `Qwerty Native iOS.dc.html`).
 

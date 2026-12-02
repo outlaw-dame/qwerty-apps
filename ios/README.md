@@ -5,7 +5,7 @@ One SwiftUI app for iPhone, iPhone Duo, iPad and Mac (Mac Catalyst). Built again
 ## Open
 ```
 brew install xcodegen
-cd appstore/native && xcodegen generate && open Qwerty.xcodeproj
+cd ios && xcodegen generate && open Qwerty.xcodeproj
 ```
 Add `Newsreader-Regular.ttf` / `Newsreader-Italic.ttf` to `Qwerty/Resources/` and an app icon (Icon Composer) before running. Set your team in `project.yml`.
 
@@ -21,12 +21,12 @@ Add `Newsreader-Regular.ttf` / `Newsreader-Italic.ttf` to `Qwerty/Resources/` an
 ## Status
 Scaffold of the six areas with real navigation, appearance and playback. Threads (Nov 2026): Cards (3c) is the default for posts and Footnote (3b) for article responses; Outline is kept for comparison (Settings → Appearance → Threads, separate pickers). Oldest first / Popular sort, full reply actions (Reply, Repost menu, Like, Bookmark, More), reply-policy icon by the time, subscriber rings, amber author cards, title kicker at the sheet's large detent. Foundation: `PostText` (Markdown + linkified @handles / #tags via qwerty:// → `AppModel.open`), `MediaView` (carousel, ALT panel, sensitive blur, GIF/duration badges) + `MediaViewer` (Immersive), `Toast` with Undo, `canSee`. See PLAN.md for what's next. Not yet ported from the PWA: moderation sheets, edit history, collections, creator tabs, follow requests list, downloads/history, full onboarding steps.
 
-The PWA wrapper in `../www` + `../capacitor.config.json` stays as a fallback build.
+The PWA wrapper in `../wrappers/appstore/www` + `../wrappers/appstore/capacitor.config.json` stays as a fallback build.
 
 See `DUO.md` for the iPhone Duo checklist.
 
 ## Caught up with the PWA and the mock (20 Nov 2026)
-- **Data and media:** `Resources/sample.json` re-exported from the current PWA (new sample posts n46–n48, the fixed film clip and rail-line posts, all alt text). The PWA's media files the app uses ship in `Resources/media` (folder reference, same paths as the PWA; SVG avatars and favicons as PNG), so the feed works offline. `PWA.local()` resolves them; `Sample.pic()` / `memo()` prefer them too. Regenerate both with `scratchpad/audpatch/swift_media.py`.
+- **Data and media:** `Resources/sample.json` re-exported from the current PWA (new sample posts n46–n48, the fixed film clip and rail-line posts, all alt text). The PWA's media files the app uses ship in `Resources/media` (folder reference, same paths as the PWA; SVG avatars and favicons as PNG), so the feed works offline. `PWA.local()` resolves them; `Sample.pic()` / `memo()` prefer them too. Regenerate both with `swift_media.py` (not in this repository yet).
 - **Newsfeed** is the first tab by default (notes and long reads in one feed: Subscriptions / For you / Saved, a lead story, then a story after every second note). Home + Read stays as the option: Settings → Appearance → Feed layout.
 - **Save for later:** bookmark at the bottom right of every feed story and in the article toolbar; Saved segment; saved stories lead your profile's Bookmarks. Stored in `UserDefaults` (`qwerty-saved-stories`).
 - **Link previews:** the three styles of the PWA: Mastodon-style (poster not on a qwerty server; "More from" footer), large qwerty card ("Written by" + Follow, discussion row), compact card.
@@ -36,11 +36,11 @@ See `DUO.md` for the iPhone Duo checklist.
 
 
 ## Content matches its media (21 Nov 2026)
-sample.json re-exported after the content fixes (see the project CLAUDE.md, "Content matches its media"). `Creator.swift`: products are prints of their photos, Mara's media rail and Dami's collections use matching photos, and Dami's lead story / collections now use sample.json's article ids (a10, a9, a4). `SampleData.swift` fallbacks carry the main app's names and handles. Resources/media re-copied (139 files).
+sample.json re-exported after the content fixes (see `../pwa/NOTES.md`, "Content matches its media"). `Creator.swift`: products are prints of their photos, Mara's media rail and Dami's collections use matching photos, and Dami's lead story / collections now use sample.json's article ids (a10, a9, a4). `SampleData.swift` fallbacks carry the main app's names and handles. Resources/media re-copied (139 files).
 
 ## Video and podcast sound (21 Nov 2026)
-`Design/MediaView.swift` `VideoPage` and `Features/Casts/PlayerModel.swift` `play()` set `AVAudioSession` to `.playback` (video `.moviePlayback`, audio `.spokenAudio` with `.longFormAudio`) and activate it before playing, so the Ring/Silent switch no longer silences them; `VideoPage` pauses the podcast player first, and `PlayerModel` unmutes `av`. sample.json re-exported (n10 video has `silent: true`, unused here). Not compiled in the sandbox; build in Xcode to confirm. See the project CLAUDE.md, "Video sound and podcast audio".
+`Design/MediaView.swift` `VideoPage` and `Features/Casts/PlayerModel.swift` `play()` set `AVAudioSession` to `.playback` (video `.moviePlayback`, audio `.spokenAudio` with `.longFormAudio`) and activate it before playing, so the Ring/Silent switch no longer silences them; `VideoPage` pauses the podcast player first, and `PlayerModel` unmutes `av`. sample.json re-exported (n10 video has `silent: true`, unused here). Not compiled in the sandbox; build in Xcode to confirm. See `../pwa/NOTES.md`, "Video sound and podcast audio".
 
 ## Filters (23 Nov 2026)
-Keyword and topic filters like the PWA's: `Model/ContentFilter.swift` (Mastodon `/api/v2/filters` model, `FilterMatcher` with the PWA's matching rules, `TopicIndex` on Apple's on-device `NLEmbedding` sentence embedding), `AppModel.filterHit(_:in:)`, `NoteRow(note:context:)` with `FilterCover` (Warn) and the sensitive cover (Blur media), Hide in Home / For you / hashtag feeds / profiles, Settings → Filters (`Features/Other/FiltersView.swift`). Topic thresholds were tuned on the PWA's model; re-tune for Apple's embedding in Xcode. Not compiled in the sandbox; build in Xcode to confirm. See the project CLAUDE.md, "Filters (keyword and topic)".
+Keyword and topic filters like the PWA's: `Model/ContentFilter.swift` (Mastodon `/api/v2/filters` model, `FilterMatcher` with the PWA's matching rules, `TopicIndex` on Apple's on-device `NLEmbedding` sentence embedding), `AppModel.filterHit(_:in:)`, `NoteRow(note:context:)` with `FilterCover` (Warn) and the sensitive cover (Blur media), Hide in Home / For you / hashtag feeds / profiles, Settings → Filters (`Features/Other/FiltersView.swift`). Topic thresholds were tuned on the PWA's model; re-tune for Apple's embedding in Xcode. Not compiled in the sandbox; build in Xcode to confirm. See `../pwa/NOTES.md`, "Filters (keyword and topic)".
 
