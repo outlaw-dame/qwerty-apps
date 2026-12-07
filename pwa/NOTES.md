@@ -85,6 +85,12 @@ Open-source Substack alternative PWA. Framework7 v9.2, native fonts (SF on iOS, 
 - Flow B is the default (`flow` defaults to b). App hook: `AniF7v4` shows Flow B on first standalone launch (not in an iframe, no `route=`) until localStorage `qwerty-onboarded` is set on finish; `onboard=a|b` param forces it; Appearance sheet → "Replay onboarding" (B) / "Try Setup Assistant" (A). Iframe overlay, applies chosen look on finish.
 - AniPhone round 10: 10a–10d flow A (iPhone, Android server, desktop sign-in, Duo profile), 10e–10h flow B (iPhone, Android feed, desktop account, Pixel Fold sign-in).
 
+## Live testing (onboarding)
+- `Onboarding.dc.html?live=<https server>` (http only for localhost) reads topics-to-hashtag follows, starter packs and suggestions from a real Emissary server. No `live=`, no change. Token: dev bar at the top, or `#token=` in the fragment (stripped at once, kept in sessionStorage only).
+- Failures fall back to demo data with a "Demo data" label and Retry. Server strings are shown as text only, and only http(s) avatar and link addresses are used.
+- Steps, scopes and the same-origin proxy are in `LIVE-TESTING.md`. Browser checks are in `tests/` (Playwright, Chromium, mocked routes).
+- The iOS native app and the store wrappers are not wired to live mode yet.
+
 ## OAuth sheet (Mastodon / Bluesky sign-in)
 - Modelled on Mastodon's real flow (doorkeeper views, Oct 2026): server login page (email + password, 2FA note) → "Authorization required" + "Review permissions" (Mastodon grouped-scope titles + access type) → Authorize / Deny. "Not you?" → "Re-authentication required" (Mastodon's prompt=login page) → Log out and continue.
 - Mastodon tokens never expire (`access_token_expires_in nil`), so a returning user who is still signed in on the server and hasn't revoked the app is redirected straight back with no prompt. Param `oauth=new|signedin|returning|relogin` (default new) picks login → authorize, authorize only, auto-redirect, or login → redirect (known app, new device).
