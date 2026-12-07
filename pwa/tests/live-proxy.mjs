@@ -5,7 +5,7 @@
 //   TARGET=https://dev.example.com PORT=8787 node live-proxy.mjs
 //   open http://localhost:8787/Onboarding.dc.html?live=http://localhost:8787
 //
-// Only /api/ is passed on, only to TARGET, and only on this machine. Browser headers that identify the page's origin
+// Only /api/ is passed on (dot segments, encoded or not, are refused), only to TARGET, and only on this machine. Browser headers that identify the page's origin
 // and any cookies are dropped, so Emissary sees the Bearer token and nothing else.
 import { request as httpsRequest } from 'node:https';
 import { request as httpRequest, createServer } from 'node:http';
@@ -14,6 +14,17 @@ import { staticHandler } from './static-server.mjs';
 
 const DROP = /^(origin|referer|cookie|host|connection|accept-encoding|x-forwarded-.*|forwarded|sec-fetch-.*)$/i;
 
+// True when the request target stays under /api/ and has no dot segments, plain or percent-encoded. A path that merely
+// resolves to somewhere inside /api/ is refused too, so what is sent upstream is always what was checked.
+export function insideApi(target) {
+  try {
+    const u = new URL(target, 'http://x');
+    if (u.host !== 'x' || !u.pathname.startsWith('/api/')) return false;
+    const decoded = decodeURIComponent(target.split(/[?#]/)[0]);
+    return decoded.startsWith('/api/') && !decoded.includes('\\') && !/(^|\/)\.\.?(\/|$)/.test(decoded);
+  } catch (e) { return false; }
+}
+
 export function proxy(targetUrl) {
   const target = new URL(targetUrl);
   if (!['http:', 'https:'].includes(target.protocol) || target.username || target.password) throw new Error('TARGET must be an http(s) address without credentials');
@@ -21,6 +32,9 @@ export function proxy(targetUrl) {
   return createServer((req, res) => {
     const path = req.url || '/';
     if (!path.startsWith('/api/')) return staticHandler(req, res);
+    // The prefix check alone lets /api/../oauth/token through. Resolve the path the way a server would, and refuse anything
+    // that leaves /api/ or hides a dot segment or a backslash behind encoding.
+    if (!insideApi(path)) { res.writeHead(400, { 'Content-Type': 'application/json' }); return res.end('{"error":"Only /api/ paths are passed on"}'); }
     const headers = Object.fromEntries(Object.entries(req.headers).filter(([k]) => !DROP.test(k)));
     headers.host = target.host;
     headers['accept-encoding'] = 'identity';

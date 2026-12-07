@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { createServer } from 'node:http';
-import { proxy } from './live-proxy.mjs';
+import { createServer, request } from 'node:http';
+import { proxy, insideApi } from './live-proxy.mjs';
 
 const listen = server => new Promise(ok => server.listen(0, '127.0.0.1', () => ok(server.address().port)));
 
@@ -37,4 +37,31 @@ test('the dev proxy answers 502 when the server is down and refuses a bad TARGET
   } finally { front.close(); }
   expect(() => proxy('ftp://example.com')).toThrow();
   expect(() => proxy('https://user:pw@example.com')).toThrow();
+});
+
+// fetch() tidies dot segments before sending, so these go out as raw request targets.
+const raw = (port, path, method = 'GET') => new Promise((ok, fail) => { const r = request({ host: '127.0.0.1', port, path, method }, res => { res.resume(); res.on('end', () => ok(res.statusCode)); }); r.on('error', fail); r.end(); });
+
+test('the dev proxy refuses /api/ paths that climb out or hide dot segments', async () => {
+  const seen = [];
+  const upstream = createServer((req, res) => { seen.push(req.url); res.writeHead(200, { 'Content-Type': 'application/json' }); res.end('{}'); });
+  const upPort = await listen(upstream);
+  const front = proxy('http://127.0.0.1:' + upPort), port = await listen(front);
+  try {
+    for (const bad of ['/api/../oauth/token', '/api/%2e%2e/oauth/token', '/api/%2E%2E%2foauth/token', '/api/v1/../../oauth/token', '/api/./../x', '/api/v1/..', '/api/%5c..%5coauth', '/api/v1/%zz']) expect(await raw(port, bad, 'POST'), bad).toBe(400);
+    expect(seen).toHaveLength(0);
+    // Ordinary paths still go through, including an encoded account address and a query string
+    expect(await raw(port, '/api/v1/accounts/https%3A%2F%2Fa.example%2F%40x/follow', 'POST')).toBe(200);
+    expect(await raw(port, '/api/v2/suggestions?include_interests=true&limit=20')).toBe(200);
+    expect(seen).toEqual(['/api/v1/accounts/https%3A%2F%2Fa.example%2F%40x/follow', '/api/v2/suggestions?include_interests=true&limit=20']);
+  } finally { front.close(); upstream.close(); }
+});
+
+test('insideApi accepts only paths that stay under /api/', () => {
+  expect(insideApi('/api/v1/instance')).toBe(true);
+  expect(insideApi('/api/v1/tags/essays/follow')).toBe(true);
+  expect(insideApi('/api/../oauth/token')).toBe(false);
+  expect(insideApi('/api/..')).toBe(false);
+  expect(insideApi('//evil.example/api/x')).toBe(false);
+  expect(insideApi('/apix/v1')).toBe(false);
 });

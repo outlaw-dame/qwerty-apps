@@ -8,7 +8,11 @@ const liveUrl = (step, extra = '') => page_(step, `&live=${encodeURIComponent(LI
 const ok = json => () => ({ status: 200, json });
 const happy = () => ({ 'GET /api/v1/emissary/starter_packs': ok(packs()), 'GET /api/v2/suggestions': ok(suggestions()), 'POST /api/v1/accounts/:id/follow': c => ({ json: { id: c.path.split('/')[4], following: true, requested: false } }), 'DELETE /api/v1/suggestions/:id': ok({}), 'POST /api/v1/tags/:id/follow': ok({ name: 'x', following: true }) });
 
-test.beforeEach(async ({ page }) => { await isolate(page); });
+// Most tests act as someone who already confirmed the server in this tab. The host confirmation tests remove that.
+const CONFIRMED = 'qwerty-live-host';
+test.beforeEach(async ({ page }) => { await isolate(page); await page.addInitScript(([k, v]) => { try { if (!sessionStorage.getItem('test-fresh')) sessionStorage.setItem(k, v); } catch (e) {} }, [CONFIRMED, LIVE]); });
+// Runs after the seeding script, and only on the first load of the tab, so a reload keeps whatever the person confirmed.
+const unconfirmed = page => page.addInitScript(() => { try { if (!sessionStorage.getItem('test-fresh')) { sessionStorage.setItem('test-fresh', '1'); sessionStorage.removeItem('qwerty-live-host'); } } catch (e) {} });
 
 async function chooseTopics(page, names) {
   // Each chip's accessible name starts with its icon glyph
@@ -150,12 +154,16 @@ test.describe('with live=', () => {
   });
 
   test('a 429 is retried too, and a 401 is not', async ({ page }) => {
-    const calls = mockEmissary(page, { ...happy(), 'GET /api/v1/emissary/starter_packs': (c, n) => (n === 1 ? { status: 429, json: {}, headers: { 'Retry-After': '1' } } : { json: packs() }), 'GET /api/v2/suggestions': () => ({ status: 401, json: { error: 'The access token is invalid' } }) });
-    await page.goto(liveUrl('feed').replace('flow=a', 'flow=b'));
+    const calls = mockEmissary(page, { ...happy(), 'GET /api/v1/emissary/starter_packs': (c, n) => (n === 1 ? { status: 429, json: {}, headers: { 'Retry-After': '1' } } : { json: packs() }) });
+    await page.goto(liveUrl('packs'));
     await expect(page.getByText('Slow reading')).toBeVisible();
     expect(calls.filter(c => c.path === '/api/v1/emissary/starter_packs')).toHaveLength(2);
-    expect(calls.filter(c => c.path === '/api/v2/suggestions')).toHaveLength(1);
-    await expect(page.getByText(/Demo data: people\. The server refused the token/)).toBeVisible();
+    const bad = mockEmissary(page, { ...happy(), 'GET /api/v2/suggestions': () => ({ status: 401, json: { error: 'The access token is invalid' } }) });
+    await page.goto(liveUrl('creators'));
+    await expect(page.getByLabel('Access token')).toBeVisible();
+    await expect(page.getByText(/The server refused the token/)).toBeVisible();
+    await expect(page.getByText('Mara Okafor')).toBeVisible();
+    expect(bad.filter(c => c.path === '/api/v2/suggestions')).toHaveLength(1);
   });
 
   test('a hard failure falls back to the demo list, labelled, and Retry recovers', async ({ page }) => {
@@ -256,8 +264,95 @@ test.describe('with live=', () => {
     const seen = [];
     await page.route(other + '/**', route => { seen.push(route.request().headers()['authorization'] || ''); return route.fulfill({ status: 200, headers: { 'Access-Control-Allow-Origin': '*', 'Content-Type': 'application/json' }, body: '[]' }); });
     await page.goto(page_('packs', '&live=' + encodeURIComponent(other)));
-    await expect(page.getByText('Paste an access token')).toBeVisible();
+    await expect(page.getByText(/Your access token will be sent to https:\/\/other\.test/)).toBeVisible();
+    await expect(page.getByLabel('Access token')).toHaveCount(0);
     expect(seen).toHaveLength(0);
     expect(calls.length).toBeGreaterThan(0);
+  });
+
+  test('a link to a new server asks for confirmation before any token is used', async ({ page }) => {
+    await unconfirmed(page);
+    const calls = mockEmissary(page, happy()), logs = watchConsole(page);
+    await page.goto(liveUrl('packs'));
+    // The whole address is shown, nothing is sent, and the token from the link is not used yet
+    await expect(page.getByText('Live: ' + LIVE)).toBeVisible();
+    await expect(page.getByText('Your access token will be sent to ' + LIVE)).toBeVisible();
+    await expect(page.getByLabel('Access token')).toHaveCount(0);
+    await expect(page.getByText('Blogs on the Fediverse')).toBeVisible();
+    await page.waitForTimeout(300);
+    expect(calls).toHaveLength(0);
+    expect(await page.evaluate(() => sessionStorage.getItem('qwerty-live-token'))).toBeNull();
+    expect(page.url()).not.toContain(TOKEN);
+    await page.getByRole('button', { name: 'Yes, use this server' }).click();
+    await expect(page.getByText('Slow reading')).toBeVisible();
+    expect(calls[0].auth).toBe('Bearer ' + TOKEN);
+    expect(logs.join('\n')).not.toContain(TOKEN);
+    // The choice holds for a reload of the same tab, with the saved token
+    await page.reload();
+    await expect(page.getByText('Slow reading')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Yes, use this server' })).toHaveCount(0);
+  });
+
+  test('without a token in the link, confirming the server leads to the token field', async ({ page }) => {
+    await unconfirmed(page);
+    const calls = mockEmissary(page, happy());
+    await page.goto(page_('packs', '&live=' + encodeURIComponent(LIVE)));
+    await expect(page.getByLabel('Access token')).toHaveCount(0);
+    await page.getByRole('button', { name: 'Yes, use this server' }).click();
+    await expect(page.getByLabel('Access token')).toBeVisible();
+    expect(calls).toHaveLength(0);
+  });
+
+  test('a 401 on a follow removes the saved token and asks for a new one', async ({ page }) => {
+    let revoked = true;
+    const calls = mockEmissary(page, { ...happy(), 'POST /api/v1/accounts/:id/follow': c => (revoked ? { status: 401, json: { error: 'The access token is invalid' } } : { json: { following: true } }) });
+    await page.goto(liveUrl('creators'));
+    await expect(page.getByText('Ruth Adeyemi')).toBeVisible();
+    await page.getByRole('button', { name: 'Follow', exact: true }).first().click();
+    await expect(page.getByLabel('Access token')).toBeVisible();
+    await expect(page.getByText(/The saved token was removed/)).toBeVisible();
+    expect(await page.evaluate(() => sessionStorage.getItem('qwerty-live-token'))).toBeNull();
+    // A 401 is final, not retried
+    expect(calls.filter(c => c.method === 'POST')).toHaveLength(1);
+    // Nothing more is sent without a token
+    const before = calls.length;
+    await page.waitForTimeout(300);
+    expect(calls).toHaveLength(before);
+    // A new token brings the live list back and works
+    revoked = false;
+    await page.getByLabel('Access token').fill('tok_new_0123456789');
+    await page.getByRole('button', { name: 'Connect' }).click();
+    await expect(page.getByText('Ruth Adeyemi')).toBeVisible();
+    await page.getByRole('button', { name: 'Follow', exact: true }).first().click();
+    await expect(page.getByRole('button', { name: 'Following', exact: true })).toBeVisible();
+    expect(calls[calls.length - 1].auth).toBe('Bearer tok_new_0123456789');
+  });
+
+  test('a 403 stops "Follow all" and asks for a new token', async ({ page }) => {
+    const calls = mockEmissary(page, { ...happy(), 'POST /api/v1/accounts/:id/follow': () => ({ status: 403, json: { error: 'outside the authorized scopes' } }) });
+    await page.goto(liveUrl('packs'));
+    await expect(page.getByText('Slow reading')).toBeVisible();
+    await page.getByRole('button', { name: /Follow all/ }).first().click();
+    await expect(page.getByLabel('Access token')).toBeVisible();
+    expect(calls.filter(c => c.method === 'POST')).toHaveLength(1);
+    expect(await page.evaluate(() => sessionStorage.getItem('qwerty-live-token'))).toBeNull();
+  });
+
+  test('a dismissal answered 404 on the second try still counts as done', async ({ page }) => {
+    const calls = mockEmissary(page, { ...happy(), 'DELETE /api/v1/suggestions/:id': (c, n) => (n === 1 ? { status: 503, json: {} } : { status: 404, json: { error: 'Record not found' } }) });
+    await page.goto(liveUrl('creators'));
+    await expect(page.getByText('Ruth Adeyemi')).toBeVisible();
+    await page.getByLabel('Not interested').first().click();
+    await expect(page.getByText('Ruth Adeyemi')).toHaveCount(0, { timeout: 15000 });
+    await expect(page.getByText(/Could not remove that suggestion/)).toHaveCount(0);
+    expect(calls.filter(c => c.method === 'DELETE')).toHaveLength(2);
+  });
+
+  test('a dismissal that fails with another error is still reported', async ({ page }) => {
+    mockEmissary(page, { ...happy(), 'DELETE /api/v1/suggestions/:id': () => ({ status: 400, json: {} }) });
+    await page.goto(liveUrl('creators'));
+    await page.getByLabel('Not interested').first().click();
+    await expect(page.getByText(/Could not remove that suggestion/)).toBeVisible();
+    await expect(page.getByText('Ruth Adeyemi')).toBeVisible();
   });
 });

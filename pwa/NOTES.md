@@ -86,7 +86,7 @@ Open-source Substack alternative PWA. Framework7 v9.2, native fonts (SF on iOS, 
 - AniPhone round 10: 10a–10d flow A (iPhone, Android server, desktop sign-in, Duo profile), 10e–10h flow B (iPhone, Android feed, desktop account, Pixel Fold sign-in).
 
 ## Live testing (onboarding)
-- `Onboarding.dc.html?live=<https server>` (http only for localhost) reads topics-to-hashtag follows, starter packs and suggestions from a real Emissary server. No `live=`, no change. Token: dev bar at the top, or `#token=` in the fragment (stripped at once, kept in sessionStorage only).
+- `Onboarding.dc.html?live=<https server>` (http only for localhost) reads topics-to-hashtag follows, starter packs and suggestions from a real Emissary server. No `live=`, no change. The first use of a server in a tab asks you to confirm its address (the token goes there). Token: dev bar at the top, or `#token=` in the fragment (stripped at once, kept in sessionStorage only).
 - Failures fall back to demo data with a "Demo data" label and Retry. Server strings are shown as text only, and only http(s) avatar and link addresses are used.
 - Steps, scopes and the same-origin proxy are in `LIVE-TESTING.md`. Browser checks are in `tests/` (Playwright, Chromium, mocked routes).
 - The iOS native app and the store wrappers are not wired to live mode yet.
