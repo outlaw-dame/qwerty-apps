@@ -1160,8 +1160,12 @@ class Component extends DCLogic {
     const lv = this.lv, r = lv && lv.rel[key];
     if (!lv || !lv.token || !id || r === 'busy' || r === 'following' || r === 'requested') return false;
     lv.rel[key] = 'busy'; this.forceUpdate();
-    try { return this.lvApply(key, bucket, await this.lvFetch('/api/v1/accounts/' + encodeURIComponent(id) + '/follow', { method: 'POST' })); }
-    catch (e) { return this.lvFail(key, 'follow', e); }
+    try {
+      const j = await this.lvFetch('/api/v1/accounts/' + encodeURIComponent(id) + '/follow', { method: 'POST' });
+      // A 2xx answer that says neither following nor requested means the follow did not take. Say so, rather than quietly showing Follow again.
+      if (!(j && (j.following === true || j.requested === true))) return this.lvFail(key, 'follow', new Error('The server answered, but the account was not followed and no request was sent.'));
+      return this.lvApply(key, bucket, j);
+    } catch (e) { return this.lvFail(key, 'follow', e); }
   }
   // Unfollows an account, or cancels a request that is still waiting. The server treats a repeat as a no-op, so a retry is safe.
   // The busy mark also stops a second press from sending another call while one is in flight.

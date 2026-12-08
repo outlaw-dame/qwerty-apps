@@ -216,6 +216,19 @@ test.describe('with live=', () => {
     await expect(row.getByRole('button', { name: /^Requested/ })).toBeVisible();
   });
 
+  test('a follow answered with neither following nor requested shows a message and Retry', async ({ page }) => {
+    let n = 0;
+    mockEmissary(page, { ...happy(), 'POST /api/v1/accounts/:id/follow': () => (++n === 1 ? rel(false, false) : rel(true, false)) });
+    await page.goto(liveUrl('creators'));
+    const row = peopleRow(page, 'Ruth Adeyemi');
+    await row.getByRole('button', { name: 'Follow', exact: true }).click();
+    await expect(page.locator('[data-live-bar]')).toContainText('Could not follow that account. The server answered, but the account was not followed');
+    await expect(row.getByRole('button', { name: 'Retry' })).toBeVisible();
+    await row.getByRole('button', { name: 'Retry' }).click();
+    await expect(row.getByRole('button', { name: 'Following', exact: true })).toBeVisible();
+    await expect(page.locator('[data-live-bar]')).not.toContainText('Could not follow');
+  });
+
   test('pressing Following calls unfollow and the row goes back to Follow', async ({ page }) => {
     let n = 0;
     const calls = mockEmissary(page, { ...happy(), 'POST /api/v1/accounts/:id/follow': () => (++n === 1 ? rel(true, false) : rel(false, true)), 'POST /api/v1/accounts/:id/unfollow': () => rel(false, false) });
