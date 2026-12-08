@@ -23,7 +23,7 @@ export function mockEmissary(page, routes = {}) {
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     const call = { method: req.method(), path: url.pathname, search: url.search, url: req.url(), auth: req.headers()['authorization'] || '' };
     calls.push(call);
-    const key = req.method() + ' ' + url.pathname, handler = routes[key] || routes[req.method() + ' ' + url.pathname.replace(/\/[^/]+(\/follow)$/, '/:id$1')] || routes[req.method() + ' ' + url.pathname.replace(/^(\/api\/v1\/suggestions)\/[^/]+$/, '$1/:id')];
+    const key = req.method() + ' ' + url.pathname, handler = routes[key] || routes[req.method() + ' ' + url.pathname.replace(/\/[^/]+(\/(?:un)?follow)$/, '/:id$1')] || routes[req.method() + ' ' + url.pathname.replace(/^(\/api\/v1\/suggestions)\/[^/]+$/, '$1/:id')];
     const n = calls.filter(c => c.method === call.method && c.path === call.path).length;
     const out = handler ? await handler(call, n) : { status: 404, json: { error: 'Record not found' } };
     return route.fulfill({ status: out.status ?? 200, headers: { ...cors, 'Content-Type': 'application/json', ...(out.headers || {}) }, body: JSON.stringify(out.json ?? {}) });

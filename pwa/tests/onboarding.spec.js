@@ -86,7 +86,7 @@ test.describe('with live=', () => {
   });
 
   test('suggestions show why they are suggested, and follow and dismiss call the server', async ({ page }) => {
-    const calls = mockEmissary(page, { ...happy(), 'POST /api/v1/accounts/:id/follow': c => ({ json: { id: 'x', following: false, requested: c.path.includes('s2') } }) });
+    const calls = mockEmissary(page, { ...happy(), 'POST /api/v1/accounts/:id/follow': c => ({ json: { id: 'x', following: !c.path.includes('s2'), requested: c.path.includes('s2') } }) });
     await page.goto(liveUrl('creators'));
     await expect(page.getByText('Ruth Adeyemi')).toBeVisible();
     await expect(page.getByText('Recommended by The Slow Hour')).toBeVisible();
@@ -193,6 +193,86 @@ test.describe('with live=', () => {
     await page.goto(liveUrl('creators'));
     await expect(page.getByText(/Demo data: people\. The server had nothing to suggest yet/)).toBeVisible();
     await expect(page.getByText('Mara Okafor')).toBeVisible();
+  });
+
+  // A relationship the way Emissary answers it. Locked and not-yet-accepted remote accounts come back requested.
+  const rel = (following, requested) => ({ json: { id: 'x', following, requested } });
+  const peopleRow = (page, name) => page.locator('div', { has: page.getByText(name, { exact: true }) }).filter({ has: page.getByRole('button') }).last();
+
+  test('a locked account shows Requested, and pressing it cancels the request', async ({ page }) => {
+    const calls = mockEmissary(page, { ...happy(), 'POST /api/v1/accounts/:id/follow': () => rel(false, true), 'POST /api/v1/accounts/:id/unfollow': () => rel(false, false) });
+    await page.goto(liveUrl('creators'));
+    const row = peopleRow(page, 'Ruth Adeyemi');
+    await row.getByRole('button', { name: 'Follow', exact: true }).click();
+    const pending = row.getByRole('button', { name: 'Requested, press to cancel the request' });
+    await expect(pending).toBeVisible();
+    await expect(pending).toHaveText('Requested');
+    await pending.click();
+    await expect(row.getByRole('button', { name: 'Follow', exact: true })).toBeVisible();
+    const mine = calls.filter(c => c.method === 'POST' && !c.path.includes('/tags/')).map(c => `${c.path} ${c.auth === 'Bearer ' + TOKEN}`);
+    expect(mine).toEqual(['/api/v1/accounts/s1/follow true', '/api/v1/accounts/s1/unfollow true']);
+    // It can be asked again after the cancel
+    await row.getByRole('button', { name: 'Follow', exact: true }).click();
+    await expect(row.getByRole('button', { name: /^Requested/ })).toBeVisible();
+  });
+
+  test('pressing Following calls unfollow and the row goes back to Follow', async ({ page }) => {
+    let n = 0;
+    const calls = mockEmissary(page, { ...happy(), 'POST /api/v1/accounts/:id/follow': () => (++n === 1 ? rel(true, false) : rel(false, true)), 'POST /api/v1/accounts/:id/unfollow': () => rel(false, false) });
+    await page.goto(liveUrl('creators'));
+    const row = peopleRow(page, 'Ruth Adeyemi');
+    await row.getByRole('button', { name: 'Follow', exact: true }).click();
+    await row.getByRole('button', { name: 'Following', exact: true }).click();
+    await expect(row.getByRole('button', { name: 'Follow', exact: true })).toBeVisible();
+    expect(calls.filter(c => c.path.endsWith('/unfollow')).map(c => c.path)).toEqual(['/api/v1/accounts/s1/unfollow']);
+  });
+
+  test('unfollowing a pack member undoes the pack as a whole', async ({ page }) => {
+    const calls = mockEmissary(page, { ...happy(), 'POST /api/v1/accounts/:id/unfollow': () => rel(false, false) });
+    await page.goto(liveUrl('packs'));
+    await page.getByRole('button', { name: 'See who’s in it' }).first().click();
+    await page.getByRole('button', { name: 'Follow all 2' }).click();
+    await expect(page.getByRole('button', { name: 'Following all' })).toBeVisible();
+    await page.getByRole('button', { name: 'Following', exact: true }).first().click();
+    await expect(page.getByRole('button', { name: 'Follow all 2' })).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Follow', exact: true })).toHaveCount(1);
+    expect(calls.filter(c => c.path.endsWith('/unfollow')).map(c => c.path)).toEqual(['/api/v1/accounts/a1/unfollow']);
+  });
+
+  test('a second press while the unfollow is in flight sends no second call', async ({ page }) => {
+    const calls = mockEmissary(page, { ...happy(), 'POST /api/v1/accounts/:id/unfollow': async () => { await new Promise(r => setTimeout(r, 600)); return rel(false, false); } });
+    await page.goto(liveUrl('creators'));
+    const row = peopleRow(page, 'Ruth Adeyemi');
+    await row.getByRole('button', { name: 'Follow', exact: true }).click();
+    const btn = row.getByRole('button', { name: 'Following', exact: true });
+    await btn.click();
+    await row.getByRole('button', { name: 'Following…' }).click({ force: true });
+    await expect(row.getByRole('button', { name: 'Follow', exact: true })).toBeVisible();
+    expect(calls.filter(c => c.path.endsWith('/unfollow'))).toHaveLength(1);
+  });
+
+  test('a failed unfollow keeps the follow, shows Retry, and the retry unfollows', async ({ page }) => {
+    let n = 0;
+    const calls = mockEmissary(page, { ...happy(), 'POST /api/v1/accounts/:id/unfollow': () => (++n <= 3 ? { status: 500, json: {} } : rel(false, false)) });
+    await page.goto(liveUrl('creators'));
+    const row = peopleRow(page, 'Ruth Adeyemi');
+    await row.getByRole('button', { name: 'Follow', exact: true }).click();
+    await row.getByRole('button', { name: 'Following', exact: true }).click();
+    await expect(row.getByRole('button', { name: 'Retry' })).toBeVisible({ timeout: 15000 });
+    await expect(page.getByText(/Could not unfollow that account\. The server had a problem \(500\)/)).toBeVisible();
+    await row.getByRole('button', { name: 'Retry' }).click();
+    await expect(row.getByRole('button', { name: 'Follow', exact: true })).toBeVisible();
+    expect(calls.filter(c => c.path.endsWith('/unfollow'))).toHaveLength(4);
+  });
+
+  test('a 401 on unfollow removes the saved token and asks for a new one', async ({ page }) => {
+    const calls = mockEmissary(page, { ...happy(), 'POST /api/v1/accounts/:id/unfollow': () => ({ status: 401, json: { error: 'The access token is invalid' } }) });
+    await page.goto(liveUrl('creators'));
+    const row = peopleRow(page, 'Ruth Adeyemi');
+    await row.getByRole('button', { name: 'Follow', exact: true }).click();
+    await row.getByRole('button', { name: 'Following', exact: true }).click();
+    await expect(page.getByText('Paste an access token')).toBeVisible();
+    expect(calls.filter(c => c.path.endsWith('/unfollow'))).toHaveLength(1);
   });
 
   test('a failed follow shows Retry on that row and keeps the page usable', async ({ page }) => {
