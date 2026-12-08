@@ -5,10 +5,10 @@
 | Step | What it shows | Calls |
 | --- | --- | --- |
 | Interests / topics | Nothing new on screen. After you agree to follow hashtags, each chosen topic is followed. | `POST /api/v1/tags/:name/follow` once per topic |
-| Collections | Starter packs from the server. Remote packs credit their source and link to it. Language and topic show on each card. | `GET /api/v1/emissary/starter_packs?limit=20`, then `POST /api/v1/accounts/:id/follow` per member (there is no follow-all call, so "Follow all" sends one request per member) |
-| Creators / People (and Your feed in Flow B) | Suggested accounts with the reason, who recommended them, and featured, pinned and listed counts. The X dismisses one. | `GET /api/v2/suggestions?include_interests=true&limit=20`, `POST /api/v1/accounts/:id/follow`, `DELETE /api/v1/suggestions/:id` |
+| Collections | Starter packs from the server. Remote packs credit their source and link to it. Language and topic show on each card. | `GET /api/v1/emissary/starter_packs?limit=20`, then `POST /api/v1/accounts/:id/follow` per member, `POST /api/v1/accounts/:id/unfollow` to undo one (there is no follow-all call, so "Follow all" sends one request per member) |
+| Creators / People (and Your feed in Flow B) | Suggested accounts with the reason, who recommended them, and featured, pinned and listed counts. The X dismisses one. | `GET /api/v2/suggestions?include_interests=true&limit=20`, `POST /api/v1/accounts/:id/follow`, `POST /api/v1/accounts/:id/unfollow`, `DELETE /api/v1/suggestions/:id` |
 
-If a call fails after three tries, or the server has nothing to suggest, that list falls back to the demo data with a "Demo data" label and a Retry button in the bar at the top. Retries (timeouts, network errors, 429, 5xx) wait with a doubling, jittered delay. A follow shows "Requested" when the server says the request is pending. Emissary's follow answer does not set `requested` today (`Following.Toot()` fills only `id` and `following`), so against Emissary you will see "Following".
+If a call fails after three tries, or the server has nothing to suggest, that list falls back to the demo data with a "Demo data" label and a Retry button in the bar at the top. Retries (timeouts, network errors, 429, 5xx) wait with a doubling, jittered delay. The page believes the relationship the server returns. `requested: true` shows "Requested", `following: true` shows "Following", and neither goes back to "Follow". Emissary answers a follow with `requested: true` for a locked account and for a remote account that has not accepted yet. Pressing "Following" or "Requested" calls unfollow, which also cancels a pending request. Unfollow is safe to repeat, so Retry after a failure is fine.
 
 ## 1. Same origin (needed for follow and dismiss)
 
@@ -59,7 +59,9 @@ The first time a tab uses a server, the bar at the top shows its full address an
 1. **Interests.** Pick topics, Continue, agree to follow hashtags. The bar reads "Followed N hashtags." Check `GET /api/v1/followed_tags`. Decline instead and nothing is followed. The server stops at 100 followed hashtags (422), and the bar says so.
 2. **Collections.** Packs come from the server, matched to the hashtags you just followed. Remote packs show "Open on <site>". "See who's in it" lists members; Follow sends one request each.
 3. **Creators and people.** Each row shows the server's reason, and counts of collections, pins and directories. X removes it for good (`DELETE /api/v1/suggestions/:id`). Emissary answers 200 even for an account that is already dismissed or unknown. The page also counts a 404 as done, because a retry after a lost answer should not look like a failure. Follow shows Following, or Requested.
-4. **Failure.** Stop the server or revoke the token. Lists fall back to demo data with a label, and Retry loads them again.
+4. **Locked account and cancel.** Follow an account that approves followers by hand. The button reads "Requested" (its accessible name adds "press to cancel the request"). Press it: the page calls `POST /api/v1/accounts/:id/unfollow`, the button goes back to "Follow", and the request is gone from that account's follow requests. Follow again and it is requested again.
+5. **Unfollow.** Follow an open account, then press "Following". The button goes back to "Follow". In a collection, unfollowing one member also turns "Following all" back into "Follow all". If the call fails the button shows "Retry" and the follow is kept until the retry works.
+6. **Failure.** Stop the server or revoke the token. Lists fall back to demo data with a label, and Retry loads them again.
 
 ## What was checked against Emissary
 

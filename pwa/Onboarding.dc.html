@@ -532,7 +532,7 @@ input::placeholder,textarea::placeholder{color:var(--fg3);opacity:1}
                             <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;box-shadow:inset 0 -1px 0 var(--hairline)">
                               <img src="{{ w.av }}" alt="" referrerpolicy="no-referrer" data-fallback="{{ w.avFb }}" style="flex:none;width:32px;height:32px;border-radius:999px;object-fit:cover;background:var(--bg-recess)">
                               <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><span style="font-size:15px;font-weight:600;overflow-wrap:anywhere">{{ w.user }}</span><span style="font-size:13px;color:var(--fg3);overflow-wrap:anywhere">{{ w.host }}</span></span>
-                              <button onClick="{{ w.toggle }}" style="{{ w.bs }}">{{ w.lbl }}</button>
+                              <button onClick="{{ w.toggle }}" aria-label="{{ w.aria }}" style="{{ w.bs }}">{{ w.lbl }}</button>
                             </div>
                           </sc-for>
                           <sc-if value="{{ p.hasMore }}"><span style="padding:10px 12px;font-size:13px;color:var(--fg3)">{{ p.more }}</span></sc-if>
@@ -559,7 +559,7 @@ input::placeholder,textarea::placeholder{color:var(--fg3);opacity:1}
                         <img src="{{ c.avatar }}" alt="" referrerpolicy="no-referrer" data-fallback="{{ c.avFb }}" style="{{ c.as }}">
                         <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><span style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:16px;font-weight:600">{{ c.name }}<sc-if value="{{ c.ver }}"><i class="ph-fill ph-seal-check" aria-label="Verified" style="font-size:15px;color:var(--ani-link)"></i></sc-if><sc-if value="{{ c.hasTag }}"><span style="height:20px;padding:0 7px;border-radius:999px;display:flex;align-items:center;background:var(--bg-elevated);font-size:11px;font-weight:600;color:var(--fg2)">{{ c.tag }}</span></sc-if></span><sc-if value="{{ c.serif }}"><span style="font-family:var(--font-serif);font-style:italic;font-size:15px;color:var(--fg2)">{{ c.pub }}</span></sc-if><sc-if value="{{ c.plain }}"><span style="font-size:14px;color:var(--fg2);overflow-wrap:anywhere">{{ c.pub }}</span></sc-if><span style="font-size:13px;color:var(--fg3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ c.desc }}</span><sc-if value="{{ c.hasNote }}"><span style="font-size:12px;color:var(--fg3);overflow-wrap:anywhere">{{ c.note }}</span></sc-if></span>
                         <sc-if value="{{ c.canX }}"><button onClick="{{ c.dismiss }}" aria-label="Not interested" style="flex:none;width:28px;height:28px;border:0;border-radius:999px;background:transparent;color:var(--fg3);font-size:16px;cursor:pointer"><i class="ph ph-x"></i></button></sc-if>
-                        <button onClick="{{ c.toggle }}" style="{{ c.bs }}">{{ c.bl }}</button>
+                        <button onClick="{{ c.toggle }}" aria-label="{{ c.aria }}" style="{{ c.bs }}">{{ c.bl }}</button>
                       </div>
                     </sc-for>
                   </div>
@@ -578,7 +578,7 @@ input::placeholder,textarea::placeholder{color:var(--fg3);opacity:1}
                         <img src="{{ c.avatar }}" alt="" referrerpolicy="no-referrer" data-fallback="{{ c.avFb }}" style="{{ c.as }}">
                         <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><span style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:16px;font-weight:600">{{ c.name }}<sc-if value="{{ c.ver }}"><i class="ph-fill ph-seal-check" aria-label="Verified" style="font-size:15px;color:var(--ani-link)"></i></sc-if><sc-if value="{{ c.hasTag }}"><span style="height:20px;padding:0 7px;border-radius:999px;display:flex;align-items:center;background:var(--bg-elevated);font-size:11px;font-weight:600;color:var(--fg2)">{{ c.tag }}</span></sc-if></span><sc-if value="{{ c.serif }}"><span style="font-family:var(--font-serif);font-style:italic;font-size:15px;color:var(--fg2)">{{ c.pub }}</span></sc-if><sc-if value="{{ c.plain }}"><span style="font-size:14px;color:var(--fg2);overflow-wrap:anywhere">{{ c.pub }}</span></sc-if><span style="font-size:13px;color:var(--fg3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ c.desc }}</span><sc-if value="{{ c.hasNote }}"><span style="font-size:12px;color:var(--fg3);overflow-wrap:anywhere">{{ c.note }}</span></sc-if></span>
                         <sc-if value="{{ c.canX }}"><button onClick="{{ c.dismiss }}" aria-label="Not interested" style="flex:none;width:28px;height:28px;border:0;border-radius:999px;background:transparent;color:var(--fg3);font-size:16px;cursor:pointer"><i class="ph ph-x"></i></button></sc-if>
-                        <button onClick="{{ c.toggle }}" style="{{ c.bs }}">{{ c.bl }}</button>
+                        <button onClick="{{ c.toggle }}" aria-label="{{ c.aria }}" style="{{ c.bs }}">{{ c.bl }}</button>
                       </div>
                     </sc-for>
                   </div>
@@ -591,7 +591,7 @@ input::placeholder,textarea::placeholder{color:var(--fg3);opacity:1}
                         <img src="{{ c.avatar }}" alt="" referrerpolicy="no-referrer" data-fallback="{{ c.avFb }}" style="{{ c.as }}">
                         <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><span style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:16px;font-weight:600">{{ c.name }}<sc-if value="{{ c.ver }}"><i class="ph-fill ph-seal-check" aria-label="Verified" style="font-size:15px;color:var(--ani-link)"></i></sc-if><sc-if value="{{ c.hasTag }}"><span style="height:20px;padding:0 7px;border-radius:999px;display:flex;align-items:center;background:var(--bg-elevated);font-size:11px;font-weight:600;color:var(--fg2)">{{ c.tag }}</span></sc-if></span><sc-if value="{{ c.serif }}"><span style="font-family:var(--font-serif);font-style:italic;font-size:15px;color:var(--fg2)">{{ c.pub }}</span></sc-if><sc-if value="{{ c.plain }}"><span style="font-size:14px;color:var(--fg2);overflow-wrap:anywhere">{{ c.pub }}</span></sc-if><span style="font-size:13px;color:var(--fg3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ c.desc }}</span><sc-if value="{{ c.hasNote }}"><span style="font-size:12px;color:var(--fg3);overflow-wrap:anywhere">{{ c.note }}</span></sc-if></span>
                         <sc-if value="{{ c.canX }}"><button onClick="{{ c.dismiss }}" aria-label="Not interested" style="flex:none;width:28px;height:28px;border:0;border-radius:999px;background:transparent;color:var(--fg3);font-size:16px;cursor:pointer"><i class="ph ph-x"></i></button></sc-if>
-                        <button onClick="{{ c.toggle }}" style="{{ c.bs }}">{{ c.bl }}</button>
+                        <button onClick="{{ c.toggle }}" aria-label="{{ c.aria }}" style="{{ c.bs }}">{{ c.bl }}</button>
                       </div>
                     </sc-for>
                   </div>
@@ -1139,21 +1139,47 @@ class Component extends DCLogic {
   }
   lvRetryTags = () => { this.lv.tagsP = this.lvFollowTags(); };
   lvLabel(key, on, idle) { const r = this.lv && this.lv.rel[key]; return r === 'busy' ? 'Following…' : r === 'requested' ? 'Requested' : r === 'error' ? 'Retry' : on ? 'Following' : idle; }
-  // Follows one account. A key is a pack member's handle (state.follows) or 'live:<id>' (state.subs), so finish() sees the follows as it does demo ones.
+  // Spoken name for a follow button. A pending request says that pressing it cancels the request.
+  lvAria(key, on, idle) { const r = this.lv && this.lv.rel[key]; return r === 'requested' ? 'Requested, press to cancel the request' : this.lvLabel(key, on, idle); }
+  // Pressing a button that says Following or Requested undoes it, anything else follows.
+  lvToggle(key, id, bucket, packId) { return (this.state[bucket][key] ? this.lvUnfollow(key, id, bucket, packId) : this.lvFollow(key, id, bucket)); }
+  // Moves a row to what the server's relationship says. A key is a pack member's handle (state.follows) or 'live:<id>' (state.subs), so finish() sees the follows as it does demo ones.
+  lvApply(key, bucket, j, packId) {
+    const lv = this.lv, on = !!(j && (j.requested === true || j.following === true));
+    if (on) lv.rel[key] = j.requested === true ? 'requested' : 'following'; else delete lv.rel[key];
+    lv.msg = '';
+    this.setState(st => ({ [bucket]: { ...st[bucket], [key]: on }, ...(!on && packId ? { packs: { ...st.packs, [packId]: false } } : {}) }));
+    return true;
+  }
+  lvFail(key, what, e) {
+    const lv = this.lv;
+    lv.rel[key] = 'error'; if (lv.token) lv.msg = 'Could not ' + what + ' that account. ' + e.message; lv.halt = e.status === 401 || e.status === 403;
+    this.forceUpdate();
+    return false;
+  }
+  // Follows one account. Resolves true when the server accepted it, whether it is following or waiting for approval.
   async lvFollow(key, id, bucket) {
     const lv = this.lv, r = lv && lv.rel[key];
     if (!lv || !lv.token || !id || r === 'busy' || r === 'following' || r === 'requested') return false;
     lv.rel[key] = 'busy'; this.forceUpdate();
     try {
       const j = await this.lvFetch('/api/v1/accounts/' + encodeURIComponent(id) + '/follow', { method: 'POST' });
-      lv.rel[key] = j && j.requested === true ? 'requested' : 'following'; lv.msg = '';
-      this.setState(st => ({ [bucket]: { ...st[bucket], [key]: true } }));
-      return true;
-    } catch (e) {
-      lv.rel[key] = 'error'; if (lv.token) lv.msg = 'Could not follow that account. ' + e.message; lv.halt = e.status === 401 || e.status === 403;
-      this.forceUpdate();
-      return false;
-    }
+      // A 2xx answer that says neither following nor requested means the follow did not take. Say so, rather than quietly showing Follow again.
+      if (!(j && (j.following === true || j.requested === true))) return this.lvFail(key, 'follow', new Error('The server answered, but the account was not followed and no request was sent.'));
+      return this.lvApply(key, bucket, j);
+    } catch (e) { return this.lvFail(key, 'follow', e); }
+  }
+  // Unfollows an account, or cancels a request that is still waiting. The server treats a repeat as a no-op, so a retry is safe.
+  // The busy mark also stops a second press from sending another call while one is in flight.
+  async lvUnfollow(key, id, bucket, packId) {
+    const lv = this.lv, r = lv && lv.rel[key];
+    if (!lv || !lv.token || !id || r === 'busy') return false;
+    lv.rel[key] = 'busy'; this.forceUpdate();
+    try {
+      const j = await this.lvFetch('/api/v1/accounts/' + encodeURIComponent(id) + '/unfollow', { method: 'POST' });
+      // If the answer still says following or requested, trust it rather than showing a state the server does not hold.
+      return this.lvApply(key, bucket, j, packId);
+    } catch (e) { return this.lvFail(key, 'unfollow', e); }
   }
   async lvFollowAll(p) {
     const lv = this.lv, k = 'all:' + p.id;
@@ -1192,7 +1218,7 @@ class Component extends DCLogic {
       const key = 'live:' + a.id, on = !!s.subs[key], r = this.lv.rel[key];
       return { name: a.name, pub: a.handle, desc: a.reason, avatar: a.avatar || this.avFor(a.handle), avFb: this.avFor(a.handle), ver: false, serif: false, plain: true, tag: a.match ? 'Your language' : '', hasTag: a.match,
         as: S('flex:none;width:48px;height:48px;border-radius:999px;object-fit:cover;background:var(--bg-elevated)'), hasNote: !!a.note, note: a.note, canX: true, dismiss: () => this.lvDismiss(a.id),
-        bl: this.lvLabel(key, on, 'Follow'), toggle: () => this.lvFollow(key, a.id, 'subs'),
+        bl: this.lvLabel(key, on, 'Follow'), toggle: () => this.lvToggle(key, a.id, 'subs'), aria: this.lvAria(key, on, 'Follow'),
         bs: S('flex:none;width:auto;min-width:96px;height:32px;padding:0 14px;border:0;border-radius:999px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;' + (on || r === 'requested' ? 'background:var(--bg-elevated);color:var(--fg1);box-shadow:inset 0 0 0 1px var(--line)' : 'background:color-mix(in oklch,var(--ani-accent) 14%,transparent);color:var(--ani-accent)')) };
     });
   }
@@ -1920,10 +1946,10 @@ class Component extends DCLogic {
     const packs = this.lvPicks(s, page === 'feed' ? 3 : this.lv ? 10 : 6).map(({ p, m, lm }) => { const on = !!s.packs[p.id], hidN = p.who.filter(h => blk.includes(h)).length, pw = p.who.filter(h => !blk.includes(h)), pn = p.n ? p.n - hidN : 0, nat = lm ? (this.LANGS.find(x => x[0] === p.lang) || [])[1] : ''; return { hasHid: hidN > 0, hid: hidN + (hidN === 1 ? ' account you’ve blocked is' : ' accounts you’ve blocked are') + ' left out.', name: p.name, by: p.by, desc: p.desc, hasLink: !!(p.live && p.url), linkLbl: p.linkLbl, count: (pn ? pn + ' accounts · ' : (p.plat === 'Loops' ? 'Up to 25 accounts · ' : 'Directory topic · ')) + p.src, url: p.url, tag: p.live && !p.tag ? 'No topic' : '#' + p.tag, plat: p.plat,
       open: !!s.packOpen[p.id], hasWho: true, emptyWho: !p.who.length, whoLbl: s.packOpen[p.id] ? 'Hide people' : 'See who’s in it', whoToggle: () => this.setState(st => ({ packOpen: { ...st.packOpen, [p.id]: !st.packOpen[p.id] } })),
       more: pn && pn > pw.length ? 'Showing ' + pw.length + ' of ' + pn + '. Collections show up to 25 accounts.' : '', hasMore: !!(pn && pn > pw.length),
-      who: pw.map((h, i) => { const f1 = on || !!s.follows[h], pr = h.replace(/^@/, '').split('@'); return { h, user: '@' + pr[0], host: (pr[1] || '') + (this.MAGS.has(h) ? ' · Magazine' : ''), av: p.avs && p.avs[p.who.indexOf(h)] ? p.avs[p.who.indexOf(h)] : this.AVA(p.av[i % p.av.length]), avFb: this.AVA(p.av[i % p.av.length]), lbl: p.live ? this.lvLabel(h, f1, 'Follow') : f1 ? 'Following' : 'Follow', toggle: p.live ? () => this.lvFollow(h, p.ids[h], 'follows') : () => this.setState(st => ({ follows: { ...st.follows, [h]: !st.follows[h] } })), bs: S('flex:none;height:32px;padding:0 14px;border:0;border-radius:999px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;' + (f1 ? 'background:var(--bg-recess);color:var(--fg1);box-shadow:inset 0 0 0 1px var(--line)' : 'background:var(--fg1);color:var(--bg)')) }; }), av: (p.avs ? p.avs.filter(Boolean).slice(0, 4) : p.av.map(n => this.AVA(n))).map((src, j) => ({ src, fb: p.av ? this.AVA(p.av[j % p.av.length]) : this.avFor(src) })), isMatch: m.length > 0 || lm, match: [m[0], nat].filter(Boolean).join(' · '), bl: on ? 'Following all' : p.live && this.lv.rel['all:' + p.id] === 'busy' ? 'Following…' : (pn ? 'Follow all ' + pn : 'Follow all'), bi: on ? 'ph ph-check' : 'ph ph-user-plus', toggle: p.live ? () => { if (!on) this.lvFollowAll(p); } : () => this.setState(st => ({ packs: { ...st.packs, [p.id]: !st.packs[p.id] } })), bs: S('align-self:flex-start;display:flex;align-items:center;gap:6px;height:36px;padding:0 16px;border:0;border-radius:999px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;' + (on ? 'background:var(--bg-elevated);color:var(--fg1);box-shadow:inset 0 0 0 1px var(--line)' : 'background:var(--ani-accent);color:var(--ani-on-accent)')) }; });
+      who: pw.map((h, i) => { const f1 = p.live ? !!s.follows[h] : on || !!s.follows[h], pr = h.replace(/^@/, '').split('@'); return { h, user: '@' + pr[0], host: (pr[1] || '') + (this.MAGS.has(h) ? ' · Magazine' : ''), av: p.avs && p.avs[p.who.indexOf(h)] ? p.avs[p.who.indexOf(h)] : this.AVA(p.av[i % p.av.length]), avFb: this.AVA(p.av[i % p.av.length]), lbl: p.live ? this.lvLabel(h, f1, 'Follow') : f1 ? 'Following' : 'Follow', aria: p.live ? this.lvAria(h, f1, 'Follow') : f1 ? 'Following' : 'Follow', toggle: p.live ? () => this.lvToggle(h, p.ids[h], 'follows', p.id) : () => this.setState(st => ({ follows: { ...st.follows, [h]: !st.follows[h] } })), bs: S('flex:none;height:32px;padding:0 14px;border:0;border-radius:999px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;' + (f1 ? 'background:var(--bg-recess);color:var(--fg1);box-shadow:inset 0 0 0 1px var(--line)' : 'background:var(--fg1);color:var(--bg)')) }; }), av: (p.avs ? p.avs.filter(Boolean).slice(0, 4) : p.av.map(n => this.AVA(n))).map((src, j) => ({ src, fb: p.av ? this.AVA(p.av[j % p.av.length]) : this.avFor(src) })), isMatch: m.length > 0 || lm, match: [m[0], nat].filter(Boolean).join(' · '), bl: on ? 'Following all' : p.live && this.lv.rel['all:' + p.id] === 'busy' ? 'Following…' : (pn ? 'Follow all ' + pn : 'Follow all'), bi: on ? 'ph ph-check' : 'ph ph-user-plus', toggle: p.live ? () => { if (!on) this.lvFollowAll(p); } : () => this.setState(st => ({ packs: { ...st.packs, [p.id]: !st.packs[p.id] } })), bs: S('align-self:flex-start;display:flex;align-items:center;gap:6px;height:36px;padding:0 16px;border:0;border-radius:999px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;' + (on ? 'background:var(--bg-elevated);color:var(--fg1);box-shadow:inset 0 0 0 1px var(--line)' : 'background:var(--ani-accent);color:var(--ani-on-accent)')) }; });
     const tagHits = c => c.tags.filter(t => s.topics[t]).length;
     const pickAcct = (list, n) => { const r = list.slice().sort((a, b) => tagHits(b) - tagHits(a)); const out = r.slice(0, n); const own = r.filter(c => !c.fb && tagHits(c)), fbs = r.filter(c => c.fb && tagHits(c)); if (fbs.length && own.length) { const mix = []; let i = 0, j = 0; while (mix.length < n && (i < own.length || j < fbs.length)) { if (i < own.length && (mix.length % 2 === 0 || j >= fbs.length)) mix.push(own[i++]); else mix.push(fbs[j++]); } r.forEach(c => { if (mix.length < n && !mix.includes(c)) mix.push(c); }); return mix; } return out; };
-    const mkAcct = (list, n, sub) => pickAcct(list, n).map(c => { const on = !!s.subs[c.k], org = c.kind === 'org'; return { name: c.name, pub: c.pub, desc: c.desc, avatar: c.av, avFb: this.avFor(c.pub || c.name), ver: !!c.ver, serif: c.kind === 'writer', plain: c.kind !== 'writer', tag: org ? 'Organization' : c.kind === 'creator' ? 'Creator' : c.mag ? 'Magazine' : '', hasTag: org || c.kind === 'creator' || !!c.mag, as: S('flex:none;width:48px;height:48px;border-radius:' + (org || c.mag ? '14px' : '999px') + ';object-fit:cover;background:var(--bg-elevated)'), bl: on ? (sub ? 'Subscribed' : 'Following') : (sub ? 'Subscribe' : 'Follow'), toggle: () => this.setState(st => ({ subs: { ...st.subs, [c.k]: !st.subs[c.k] } })), bs: S('flex:none;width:auto;min-width:96px;height:32px;padding:0 14px;border:0;border-radius:999px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;' + (on ? 'background:var(--bg-elevated);color:var(--fg1);box-shadow:inset 0 0 0 1px var(--line)' : 'background:color-mix(in oklch,var(--ani-accent) 14%,transparent);color:var(--ani-accent)')) }; });
+    const mkAcct = (list, n, sub) => pickAcct(list, n).map(c => { const on = !!s.subs[c.k], org = c.kind === 'org'; return { name: c.name, pub: c.pub, desc: c.desc, avatar: c.av, avFb: this.avFor(c.pub || c.name), ver: !!c.ver, serif: c.kind === 'writer', plain: c.kind !== 'writer', tag: org ? 'Organization' : c.kind === 'creator' ? 'Creator' : c.mag ? 'Magazine' : '', hasTag: org || c.kind === 'creator' || !!c.mag, as: S('flex:none;width:48px;height:48px;border-radius:' + (org || c.mag ? '14px' : '999px') + ';object-fit:cover;background:var(--bg-elevated)'), bl: on ? (sub ? 'Subscribed' : 'Following') : (sub ? 'Subscribe' : 'Follow'), toggle: () => this.setState(st => ({ subs: { ...st.subs, [c.k]: !st.subs[c.k] } })), bs: S('flex:none;width:auto;min-width:96px;height:32px;padding:0 14px;border:0;border-radius:999px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;' + (on ? 'background:var(--bg-elevated);color:var(--fg1);box-shadow:inset 0 0 0 1px var(--line)' : 'background:color-mix(in oklch,var(--ani-accent) 14%,transparent);color:var(--ani-accent)')) }; }).map(r => ({ ...r, aria: r.bl }));
     const isFeed = page === 'feed';
     const lvp = this.lvRows(s, S), lvA = isFeed ? 4 : 6;
     const creators = lvp ? lvp.slice(0, lvA) : mkAcct(this.CREATORS.filter(c => c.kind === 'writer' || c.kind === 'org'), isFeed ? 4 : 6, true);
