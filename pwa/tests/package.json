@@ -1,0 +1,16 @@
+{
+  "name": "qwerty-onboarding-tests",
+  "private": true,
+  "description": "Browser checks for pwa/Onboarding.dc.html (demo mode and live mode against mocked routes)",
+  "scripts": {
+    "test": "playwright test --project=chromium",
+    "live-proxy": "node live-proxy.mjs"
+  },
+  "devDependencies": {
+    "@babel/standalone": "7.29.0",
+    "@playwright/test": "1.62.0",
+    "react": "18.3.1",
+    "react-dom": "18.3.1"
+  },
+  "type": "module"
+}

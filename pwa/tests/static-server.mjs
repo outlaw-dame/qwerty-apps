@@ -1,0 +1,28 @@
+// Serves the pwa/ folder (one level up) for the browser checks. Read-only, localhost only, no directory listings.
+import { createServer } from 'node:http';
+import { readFile } from 'node:fs/promises';
+import { extname, join, normalize, resolve, sep } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.svg': 'image/svg+xml', '.avif': 'image/avif', '.webp': 'image/webp', '.woff2': 'font/woff2', '.woff': 'font/woff', '.png': 'image/png' };
+
+export async function staticHandler(req, res) {
+  try {
+    const path = normalize(join(root, decodeURIComponent(new URL(req.url, 'http://x').pathname)));
+    if (path !== root && !path.startsWith(root + sep)) { res.writeHead(403).end(); return; }
+    if (path.includes(sep + 'node_modules' + sep) || path.includes(sep + 'tests' + sep)) { res.writeHead(404).end(); return; }
+    const body = await readFile(path);
+    res.writeHead(200, { 'Content-Type': types[extname(path)] || 'application/octet-stream', 'Cache-Control': 'no-store' }).end(body);
+  } catch { res.writeHead(404).end(); }
+}
+
+export function serve(port = 0) {
+  const server = createServer(staticHandler);
+  return new Promise(ok => server.listen(port, '127.0.0.1', () => ok(server)));
+}
+
+if (process.argv[1] === fileURLToPath(import.meta.url)) {
+  const server = await serve(Number(process.env.PORT) || 8099);
+  console.log('Serving ' + root + ' at http://127.0.0.1:' + server.address().port);
+}

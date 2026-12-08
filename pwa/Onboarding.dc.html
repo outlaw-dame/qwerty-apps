@@ -29,6 +29,19 @@ input::placeholder,textarea::placeholder{color:var(--fg3);opacity:1}
 </helmet>
 <div ref="{{ rootRef }}" data-screen-label="Onboarding" style="position:fixed;inset:0;display:flex;flex-direction:column;background:var(--bg);color:var(--fg1);font-family:var(--font-sans);overflow:hidden;-webkit-font-smoothing:antialiased">
 
+  <sc-if value="{{ v.lvBar.on }}">
+    <div data-live-bar role="status" style="flex:none;max-height:30vh;overflow:auto;display:flex;flex-direction:column;gap:4px;padding:6px 12px;box-sizing:border-box;background:var(--bg-recess);box-shadow:inset 0 -1px 0 var(--line);font-size:12px;line-height:1.4;color:var(--fg2)">
+      <span style="font-weight:600;color:var(--fg1)">Live: {{ v.lvBar.host }}</span>
+      <sc-if value="{{ v.lvBar.needConfirm }}">
+        <div><button onClick="{{ lvConfirm }}" style="height:28px;padding:0 12px;border:0;border-radius:8px;background:var(--fg1);color:var(--bg);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer">Yes, use this server</button></div>
+      </sc-if>
+      <sc-if value="{{ v.lvBar.needToken }}">
+        <div style="display:flex;gap:6px"><input type="password" onChange="{{ lvDraft }}" aria-label="Access token" placeholder="Access token" autocomplete="off" autocapitalize="off" spellcheck="false" style="flex:1;min-width:0;height:28px;padding:0 8px;border:0;border-radius:8px;background:var(--bg-elevated);font-family:inherit;font-size:13px;color:var(--fg1)"><button onClick="{{ lvConnect }}" style="flex:none;height:28px;padding:0 12px;border:0;border-radius:8px;background:var(--fg1);color:var(--bg);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer">Connect</button></div>
+      </sc-if>
+      <sc-for list="{{ v.lvBar.lines }}" as="l" hint-placeholder-count="2"><div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap"><span>{{ l.text }}</span><sc-if value="{{ l.retry }}"><button onClick="{{ l.go }}" style="height:24px;padding:0 10px;border:0;border-radius:999px;background:var(--fg1);color:var(--bg);font-family:inherit;font-size:12px;font-weight:600;cursor:pointer">Retry</button></sc-if></div></sc-for>
+    </div>
+  </sc-if>
+
   <sc-if value="{{ v.statusIos }}">
     <div style="flex:none;height:54px;display:flex;align-items:center;justify-content:space-between;padding:6px 34px 0 44px;box-sizing:border-box;font-size:17px;font-weight:600;color:var(--fg1)"><span>9:41</span><span style="display:flex;align-items:center;gap:6px;font-size:18px"><i class="ph-fill ph-cell-signal-full"></i><i class="ph ph-wifi-high"></i><i class="ph-fill ph-battery-full" style="font-size:24px"></i></span></div>
   </sc-if>
@@ -500,22 +513,24 @@ input::placeholder,textarea::placeholder{color:var(--fg3);opacity:1}
               <sc-if value="{{ v.show.packs }}">
                 <div style="display:flex;flex-direction:column;gap:12px">
                   <sc-if value="{{ v.heads }}"><div style="font-size:13px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--fg3)">Collections</div></sc-if>
+                  <sc-if value="{{ v.pillPacks }}"><span style="align-self:flex-start;height:24px;padding:0 10px;border-radius:999px;display:flex;align-items:center;background:var(--bg-recess);box-shadow:inset 0 0 0 1px var(--line);font-size:12px;font-weight:600;color:var(--fg2)">{{ v.pillPacks }}</span></sc-if>
                   <p style="margin:0;font-size:13px;line-height:1.45;color:var(--fg3);text-wrap:pretty">Follow people one at a time, or all at once. Mastodon and Loops collections only list people who agreed to be featured. Server directories list people who opted into discovery; Flipboard ones come from its public directory of federated accounts.</p>
                   <sc-for list="{{ v.packs }}" as="p" hint-placeholder-count="3">
                     <div style="display:flex;flex-direction:column;gap:12px;padding:16px;border-radius:22px;background:var(--bg-recess)">
                       <div style="display:flex;align-items:center;gap:12px">
-                        <div style="display:flex;padding-left:10px"><sc-for list="{{ p.av }}" as="a" hint-placeholder-count="4"><img src="{{ a.src }}" alt="" data-fallback="{{ a.fb }}" style="width:36px;height:36px;margin-left:-10px;border-radius:999px;object-fit:cover;background:var(--bg-elevated);box-shadow:0 0 0 2px var(--bg-recess)"></sc-for></div>
+                        <div style="display:flex;padding-left:10px"><sc-for list="{{ p.av }}" as="a" hint-placeholder-count="4"><img src="{{ a.src }}" alt="" referrerpolicy="no-referrer" data-fallback="{{ a.fb }}" style="width:36px;height:36px;margin-left:-10px;border-radius:999px;object-fit:cover;background:var(--bg-elevated);box-shadow:0 0 0 2px var(--bg-recess)"></sc-for></div>
                         <span style="flex:1;font-size:13px;color:var(--fg3)">{{ p.count }}</span>
                         <sc-if value="{{ p.isMatch }}"><span style="height:22px;padding:0 8px;border-radius:999px;display:flex;align-items:center;background:var(--bg-elevated);font-size:12px;font-weight:600;color:var(--fg2)">{{ p.match }}</span></sc-if>
                       </div>
                       <div style="display:flex;flex-direction:column;gap:3px"><span style="font-size:17px;font-weight:600">{{ p.name }}</span><span style="font-size:13px;color:var(--fg3);overflow-wrap:anywhere">By {{ p.by }}</span><span style="font-size:15px;line-height:1.4;color:var(--fg2);text-wrap:pretty;margin-top:2px">{{ p.desc }}</span></div>
                       <div style="display:flex;gap:6px;flex-wrap:wrap"><span style="height:24px;padding:0 10px;border-radius:999px;display:flex;align-items:center;background:var(--bg-elevated);font-size:13px;font-weight:500;color:var(--fg1)">{{ p.tag }}</span><span style="height:24px;padding:0 10px;border-radius:999px;display:flex;align-items:center;box-shadow:inset 0 0 0 1px var(--line);font-size:13px;color:var(--fg2)">{{ p.plat }}</span></div>
+                      <sc-if value="{{ p.hasLink }}"><a href="{{ p.url }}" target="_blank" rel="noopener noreferrer nofollow" style="align-self:flex-start;font-size:13px;font-weight:600;color:var(--ani-link);text-decoration:none;overflow-wrap:anywhere">{{ p.linkLbl }}</a></sc-if>
                       <sc-if value="{{ p.hasHid }}"><span style="display:flex;align-items:center;gap:6px;font-size:13px;line-height:1.4;color:var(--fg3)"><i class="ph ph-prohibit" style="flex:none;font-size:15px"></i>{{ p.hid }}</span></sc-if>
                       <sc-if value="{{ p.open }}">
                         <div style="display:flex;flex-direction:column;border-radius:16px;background:var(--bg-elevated);overflow:hidden">
                           <sc-for list="{{ p.who }}" as="w" hint-placeholder-count="3">
                             <div style="display:flex;align-items:center;gap:10px;padding:10px 12px;box-shadow:inset 0 -1px 0 var(--hairline)">
-                              <img src="{{ w.av }}" alt="" data-fallback="{{ w.avFb }}" style="flex:none;width:32px;height:32px;border-radius:999px;object-fit:cover;background:var(--bg-recess)">
+                              <img src="{{ w.av }}" alt="" referrerpolicy="no-referrer" data-fallback="{{ w.avFb }}" style="flex:none;width:32px;height:32px;border-radius:999px;object-fit:cover;background:var(--bg-recess)">
                               <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><span style="font-size:15px;font-weight:600;overflow-wrap:anywhere">{{ w.user }}</span><span style="font-size:13px;color:var(--fg3);overflow-wrap:anywhere">{{ w.host }}</span></span>
                               <button onClick="{{ w.toggle }}" style="{{ w.bs }}">{{ w.lbl }}</button>
                             </div>
@@ -536,12 +551,14 @@ input::placeholder,textarea::placeholder{color:var(--fg3);opacity:1}
               <!-- CREATORS -->
               <sc-if value="{{ v.show.creators }}">
                 <div style="display:flex;flex-direction:column;gap:12px">
-                  <sc-if value="{{ v.heads }}"><div style="font-size:13px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--fg3)">Publications &amp; writers</div></sc-if>
+                  <sc-if value="{{ v.heads }}"><div style="font-size:13px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--fg3)">{{ v.crHead }}</div></sc-if>
+                  <sc-if value="{{ v.pillPeople }}"><span style="align-self:flex-start;height:24px;padding:0 10px;border-radius:999px;display:flex;align-items:center;background:var(--bg-recess);box-shadow:inset 0 0 0 1px var(--line);font-size:12px;font-weight:600;color:var(--fg2)">{{ v.pillPeople }}</span></sc-if>
                   <div style="display:flex;flex-direction:column;border-radius:22px;background:var(--bg-recess);overflow:hidden">
                     <sc-for list="{{ v.creators }}" as="c" hint-placeholder-count="4">
                       <div style="display:flex;align-items:center;gap:12px;padding:12px 14px;box-shadow:inset 0 -1px 0 var(--hairline)">
-                        <img src="{{ c.avatar }}" alt="" data-fallback="{{ c.avFb }}" style="{{ c.as }}">
-                        <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><span style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:16px;font-weight:600">{{ c.name }}<sc-if value="{{ c.ver }}"><i class="ph-fill ph-seal-check" aria-label="Verified" style="font-size:15px;color:var(--ani-link)"></i></sc-if><sc-if value="{{ c.hasTag }}"><span style="height:20px;padding:0 7px;border-radius:999px;display:flex;align-items:center;background:var(--bg-elevated);font-size:11px;font-weight:600;color:var(--fg2)">{{ c.tag }}</span></sc-if></span><sc-if value="{{ c.serif }}"><span style="font-family:var(--font-serif);font-style:italic;font-size:15px;color:var(--fg2)">{{ c.pub }}</span></sc-if><sc-if value="{{ c.plain }}"><span style="font-size:14px;color:var(--fg2);overflow-wrap:anywhere">{{ c.pub }}</span></sc-if><span style="font-size:13px;color:var(--fg3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ c.desc }}</span></span>
+                        <img src="{{ c.avatar }}" alt="" referrerpolicy="no-referrer" data-fallback="{{ c.avFb }}" style="{{ c.as }}">
+                        <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><span style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:16px;font-weight:600">{{ c.name }}<sc-if value="{{ c.ver }}"><i class="ph-fill ph-seal-check" aria-label="Verified" style="font-size:15px;color:var(--ani-link)"></i></sc-if><sc-if value="{{ c.hasTag }}"><span style="height:20px;padding:0 7px;border-radius:999px;display:flex;align-items:center;background:var(--bg-elevated);font-size:11px;font-weight:600;color:var(--fg2)">{{ c.tag }}</span></sc-if></span><sc-if value="{{ c.serif }}"><span style="font-family:var(--font-serif);font-style:italic;font-size:15px;color:var(--fg2)">{{ c.pub }}</span></sc-if><sc-if value="{{ c.plain }}"><span style="font-size:14px;color:var(--fg2);overflow-wrap:anywhere">{{ c.pub }}</span></sc-if><span style="font-size:13px;color:var(--fg3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ c.desc }}</span><sc-if value="{{ c.hasNote }}"><span style="font-size:12px;color:var(--fg3);overflow-wrap:anywhere">{{ c.note }}</span></sc-if></span>
+                        <sc-if value="{{ c.canX }}"><button onClick="{{ c.dismiss }}" aria-label="Not interested" style="flex:none;width:28px;height:28px;border:0;border-radius:999px;background:transparent;color:var(--fg3);font-size:16px;cursor:pointer"><i class="ph ph-x"></i></button></sc-if>
                         <button onClick="{{ c.toggle }}" style="{{ c.bs }}">{{ c.bl }}</button>
                       </div>
                     </sc-for>
@@ -552,25 +569,28 @@ input::placeholder,textarea::placeholder{color:var(--fg3);opacity:1}
               <!-- PEOPLE -->
               <sc-if value="{{ v.show.people }}">
                 <div style="display:flex;flex-direction:column;gap:20px">
-                  <div style="display:flex;flex-direction:column;gap:12px">
+                  <sc-if value="{{ v.pillPeople }}"><span style="align-self:flex-start;height:24px;padding:0 10px;border-radius:999px;display:flex;align-items:center;background:var(--bg-recess);box-shadow:inset 0 0 0 1px var(--line);font-size:12px;font-weight:600;color:var(--fg2)">{{ v.pillPeople }}</span></sc-if>
+                  <sc-if value="{{ v.hasCr }}"><div style="display:flex;flex-direction:column;gap:12px">
                     <div style="font-size:13px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--fg3)">Creators</div>
                     <div style="display:flex;flex-direction:column;border-radius:22px;background:var(--bg-recess);overflow:hidden">
                     <sc-for list="{{ v.crList }}" as="c" hint-placeholder-count="4">
                       <div style="display:flex;align-items:center;gap:12px;padding:12px 14px;box-shadow:inset 0 -1px 0 var(--hairline)">
-                        <img src="{{ c.avatar }}" alt="" data-fallback="{{ c.avFb }}" style="{{ c.as }}">
-                        <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><span style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:16px;font-weight:600">{{ c.name }}<sc-if value="{{ c.ver }}"><i class="ph-fill ph-seal-check" aria-label="Verified" style="font-size:15px;color:var(--ani-link)"></i></sc-if><sc-if value="{{ c.hasTag }}"><span style="height:20px;padding:0 7px;border-radius:999px;display:flex;align-items:center;background:var(--bg-elevated);font-size:11px;font-weight:600;color:var(--fg2)">{{ c.tag }}</span></sc-if></span><sc-if value="{{ c.serif }}"><span style="font-family:var(--font-serif);font-style:italic;font-size:15px;color:var(--fg2)">{{ c.pub }}</span></sc-if><sc-if value="{{ c.plain }}"><span style="font-size:14px;color:var(--fg2);overflow-wrap:anywhere">{{ c.pub }}</span></sc-if><span style="font-size:13px;color:var(--fg3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ c.desc }}</span></span>
+                        <img src="{{ c.avatar }}" alt="" referrerpolicy="no-referrer" data-fallback="{{ c.avFb }}" style="{{ c.as }}">
+                        <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><span style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:16px;font-weight:600">{{ c.name }}<sc-if value="{{ c.ver }}"><i class="ph-fill ph-seal-check" aria-label="Verified" style="font-size:15px;color:var(--ani-link)"></i></sc-if><sc-if value="{{ c.hasTag }}"><span style="height:20px;padding:0 7px;border-radius:999px;display:flex;align-items:center;background:var(--bg-elevated);font-size:11px;font-weight:600;color:var(--fg2)">{{ c.tag }}</span></sc-if></span><sc-if value="{{ c.serif }}"><span style="font-family:var(--font-serif);font-style:italic;font-size:15px;color:var(--fg2)">{{ c.pub }}</span></sc-if><sc-if value="{{ c.plain }}"><span style="font-size:14px;color:var(--fg2);overflow-wrap:anywhere">{{ c.pub }}</span></sc-if><span style="font-size:13px;color:var(--fg3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ c.desc }}</span><sc-if value="{{ c.hasNote }}"><span style="font-size:12px;color:var(--fg3);overflow-wrap:anywhere">{{ c.note }}</span></sc-if></span>
+                        <sc-if value="{{ c.canX }}"><button onClick="{{ c.dismiss }}" aria-label="Not interested" style="flex:none;width:28px;height:28px;border:0;border-radius:999px;background:transparent;color:var(--fg3);font-size:16px;cursor:pointer"><i class="ph ph-x"></i></button></sc-if>
                         <button onClick="{{ c.toggle }}" style="{{ c.bs }}">{{ c.bl }}</button>
                       </div>
                     </sc-for>
                   </div>
-                  </div>
+                  </div></sc-if>
                   <div style="display:flex;flex-direction:column;gap:12px">
                     <div style="font-size:13px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--fg3)">People</div>
                     <div style="display:flex;flex-direction:column;border-radius:22px;background:var(--bg-recess);overflow:hidden">
                     <sc-for list="{{ v.ppList }}" as="c" hint-placeholder-count="4">
                       <div style="display:flex;align-items:center;gap:12px;padding:12px 14px;box-shadow:inset 0 -1px 0 var(--hairline)">
-                        <img src="{{ c.avatar }}" alt="" data-fallback="{{ c.avFb }}" style="{{ c.as }}">
-                        <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><span style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:16px;font-weight:600">{{ c.name }}<sc-if value="{{ c.ver }}"><i class="ph-fill ph-seal-check" aria-label="Verified" style="font-size:15px;color:var(--ani-link)"></i></sc-if><sc-if value="{{ c.hasTag }}"><span style="height:20px;padding:0 7px;border-radius:999px;display:flex;align-items:center;background:var(--bg-elevated);font-size:11px;font-weight:600;color:var(--fg2)">{{ c.tag }}</span></sc-if></span><sc-if value="{{ c.serif }}"><span style="font-family:var(--font-serif);font-style:italic;font-size:15px;color:var(--fg2)">{{ c.pub }}</span></sc-if><sc-if value="{{ c.plain }}"><span style="font-size:14px;color:var(--fg2);overflow-wrap:anywhere">{{ c.pub }}</span></sc-if><span style="font-size:13px;color:var(--fg3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ c.desc }}</span></span>
+                        <img src="{{ c.avatar }}" alt="" referrerpolicy="no-referrer" data-fallback="{{ c.avFb }}" style="{{ c.as }}">
+                        <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><span style="display:flex;align-items:center;gap:5px;flex-wrap:wrap;font-size:16px;font-weight:600">{{ c.name }}<sc-if value="{{ c.ver }}"><i class="ph-fill ph-seal-check" aria-label="Verified" style="font-size:15px;color:var(--ani-link)"></i></sc-if><sc-if value="{{ c.hasTag }}"><span style="height:20px;padding:0 7px;border-radius:999px;display:flex;align-items:center;background:var(--bg-elevated);font-size:11px;font-weight:600;color:var(--fg2)">{{ c.tag }}</span></sc-if></span><sc-if value="{{ c.serif }}"><span style="font-family:var(--font-serif);font-style:italic;font-size:15px;color:var(--fg2)">{{ c.pub }}</span></sc-if><sc-if value="{{ c.plain }}"><span style="font-size:14px;color:var(--fg2);overflow-wrap:anywhere">{{ c.pub }}</span></sc-if><span style="font-size:13px;color:var(--fg3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">{{ c.desc }}</span><sc-if value="{{ c.hasNote }}"><span style="font-size:12px;color:var(--fg3);overflow-wrap:anywhere">{{ c.note }}</span></sc-if></span>
+                        <sc-if value="{{ c.canX }}"><button onClick="{{ c.dismiss }}" aria-label="Not interested" style="flex:none;width:28px;height:28px;border:0;border-radius:999px;background:transparent;color:var(--fg3);font-size:16px;cursor:pointer"><i class="ph ph-x"></i></button></sc-if>
                         <button onClick="{{ c.toggle }}" style="{{ c.bs }}">{{ c.bl }}</button>
                       </div>
                     </sc-for>
@@ -916,6 +936,289 @@ class Component extends DCLogic {
   pN = u => parseFloat(u) * (/M$/.test(u) ? 1e6 : /K$/.test(u) ? 1e3 : 1);
   fmtN = n => n >= 1e6 ? (n / 1e6).toFixed(1).replace(/\.0$/, '') + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'K' : n >= 1e3 ? (n / 1e3).toFixed(1).replace(/\.0$/, '') + 'K' : String(n || 0);
   JM = 'mastodon.social:2.6M:General|mstdn.social:230K:General|mastodon.online:190K:General|mas.to:180K:General|mastodon.world:150K:General|mstdn.jp:200K:Local|det.social:70K:Local|infosec.exchange:65K:Tech|fosstodon.org:60K:Tech|mastodon.cloud:60K:General|hachyderm.io:52K:Tech|troet.cafe:50K:Local|techhub.social:40K:Tech|mastodonapp.uk:40K:Local|mstdn.ca:38K:Local|mastodon.art:31K:Art|universeodon.com:30K:General|piaille.fr:30K:Local|c.im:30K:General|aus.social:25K:Local|mastodon.uno:25K:Local|mastodon.lol:20K:General|scholar.social:20K:Academia|mastodon.gamedev.place:20K:Tech|mamot.fr:20K:Local|mastodon.nl:20K:Local|kolektiva.social:20K:Activism|sfba.social:20K:Local|ioc.exchange:20K:Tech|mstdn.party:20K:General|mathstodon.xyz:15K:Academia|mastodon.green:15K:Activism|mastodon.ie:15K:Local|mastodon.nz:15K:Local|norden.social:15K:Local|chaos.social:13K:Tech|mastodon.scot:12K:Local|zirk.us:10K:Art|toot.community:10K:General|mastodon.sdf.org:10K:Tech|tech.lgbt:9K:General|writing.exchange:9K:Writing|newsie.social:8K:Journalism|sciencemastodon.com:8K:Academia|climatejustice.social:8K:Activism|med-mastodon.com:5K:Academia|social.coop:4.1K:Co-op|journa.host:4K:Journalism|union.place:4K:Activism|historians.social:3K:Academia|mediapart.social:2K:Journalism'.split('|').map(r => { const [d, u, cat] = r.split(':'); return { d, users: u, n: this.pN(u), cat, desc: '', lang: '', approval: false }; });
+  /* ---- Live mode (opt-in). ?live=<server address> reads real data from an Emissary server; without it none of this runs
+     and the demo data is used exactly as before. Setup steps are in LIVE-TESTING.md. Everything the server sends is untrusted:
+     it reaches the page as text only, and only http(s) addresses are used for pictures and links. ---- */
+  LV_KEY = 'qwerty-live-token';
+  // The one server address the person has confirmed in this tab. A token is only taken for a server that is confirmed.
+  LV_OK_KEY = 'qwerty-live-host';
+  // Only an https address is accepted, or http for a server on this machine.
+  lvOrigin(raw) {
+    try {
+      const u = new URL(String(raw || '').trim());
+      if (u.username || u.password) return '';
+      if (u.protocol === 'https:' || (u.protocol === 'http:' && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(u.hostname))) return u.origin;
+    } catch (e) {}
+    return '';
+  }
+  lvTokenOk = t => typeof t === 'string' && /^[A-Za-z0-9._~+\/=-]{8,4096}$/.test(t);
+  // Reads a token from the address fragment (an OAuth redirect puts it there) and removes it, and anything beside it, from the address bar.
+  // A token in the query string is never used, only removed (lvInit tells the person why).
+  lvTakeToken() {
+    let tok = '';
+    try {
+      const u = new URL(location.href), h = new URLSearchParams(u.hash.slice(1));
+      tok = h.get('access_token') || h.get('token') || '';
+      const drop = (ps, ks) => ks.reduce((n, k) => { if (ps.has(k)) { ps.delete(k); n++; } return n; }, 0);
+      const found = tok ? ['access_token', 'token', 'token_type', 'iss', 'state'] : ['access_token', 'token'];
+      const inQuery = drop(u.searchParams, ['access_token', 'token']);
+      this.lvQueryTok = inQuery > 0;
+      if (drop(h, found) + inQuery) { u.hash = h.toString(); history.replaceState(history.state, '', u.pathname + u.search + u.hash); }
+    } catch (e) {}
+    return tok;
+  }
+  lvInit(p) {
+    this.lv = null; this.lvBad = false;
+    const tok = this.lvTakeToken(), raw = p.get('live');
+    if (!raw) return;
+    const origin = this.lvOrigin(raw);
+    if (!origin) { this.lvBad = true; return; }
+    // A link can name any server, so a token is not used until the person confirms the address shown in the bar. A token from the
+    // address waits in memory until then.
+    let ok = false, t = '', pending = this.lvTokenOk(tok) ? tok : '';
+    try {
+      ok = sessionStorage.getItem(this.LV_OK_KEY) === origin;
+      if (ok && pending) { t = pending; pending = ''; sessionStorage.setItem(this.LV_KEY, JSON.stringify({ o: origin, t })); }
+      else if (ok) { const sv = JSON.parse(sessionStorage.getItem(this.LV_KEY) || 'null'); if (sv && sv.o === origin && this.lvTokenOk(sv.t)) t = sv.t; }
+    } catch (e) {}
+    this.lv = { origin, host: new URL(origin).host, ok, pending, token: t, n: { packs: 0, people: 0 }, tags: null, tagDone: {}, packs: null, people: null, rel: {}, gone: {}, msg: '', halt: false, note: this.lvQueryTok ? 'A token in the address before the # was ignored, since addresses end up in history and logs. Paste it below, or put it after the #.' : '' };
+  }
+  lvConfirm = () => {
+    const lv = this.lv;
+    if (!lv || lv.ok) return;
+    lv.ok = true; lv.msg = '';
+    try { sessionStorage.setItem(this.LV_OK_KEY, lv.origin); } catch (e) {}
+    const t = lv.pending; lv.pending = '';
+    if (t) { lv.token = t; try { sessionStorage.setItem(this.LV_KEY, JSON.stringify({ o: lv.origin, t })); } catch (e) {} if (this.state.tagConsent === true) lv.tagsP = this.lvFollowTags(); }
+    this.lvEnter(this.state.page); this.forceUpdate();
+  };
+  // The server refused the token (401 or 403): forget it, drop the lists that depended on it, and ask for a new one.
+  lvForget(status) {
+    const lv = this.lv;
+    if (!lv || !lv.token) return;
+    lv.token = ''; lv.n.packs++; lv.n.people++; lv.packs = null; lv.people = null; lv.halt = true;
+    lv.msg = this.lvWords(status) + ' The saved token was removed. Paste a new one to go on.';
+    try { sessionStorage.removeItem(this.LV_KEY); } catch (e) {}
+    this.forceUpdate();
+  }
+  lvDraft = e => { this.lvDraftVal = e.target.value; };
+  lvConnect = () => {
+    const lv = this.lv, t = (this.lvDraftVal || '').trim();
+    if (!lv || !lv.ok) return;
+    if (!this.lvTokenOk(t)) { lv.msg = 'That does not look like an access token.'; this.forceUpdate(); return; }
+    lv.token = t; lv.msg = ''; lv.note = ''; this.lvDraftVal = '';
+    try { sessionStorage.setItem(this.LV_KEY, JSON.stringify({ o: lv.origin, t })); } catch (e) {}
+    if (this.state.tagConsent === true) lv.tagsP = this.lvFollowTags();
+    this.lvEnter(this.state.page); this.forceUpdate();
+  };
+  lvWords(status) {
+    if (status === 401) return 'The server refused the token. It may be wrong, revoked or missing a scope.';
+    if (status === 403) return 'The token is missing a scope. It needs read and write.';
+    if (status === 422) return 'The server would not use this request (422). A token for a person is needed.';
+    if (status === 429) return 'The server is rate limiting this page. Try again in a moment.';
+    if (status >= 500) return 'The server had a problem (' + status + ').';
+    if (status >= 400) return 'The server refused the request (' + status + ').';
+    return 'Could not reach the server, or it took too long.';
+  }
+  // One request with the Bearer token. A timeout, a network failure, 429 and 5xx are tried again (three tries in all) after a
+  // jittered, doubling wait; anything else fails at once. Nothing from the request, token included, is ever logged.
+  async lvFetch(path, { method = 'GET', timeout = 10000, tries = 3, okStatus = [] } = {}) {
+    const lv = this.lv;
+    let status = 0;
+    for (let i = 0; i < tries; i++) {
+      if (this.gone) break;
+      if (!lv.token) { status = 401; break; }
+      const ac = new AbortController(), timer = setTimeout(() => ac.abort(), timeout);
+      let wait = 0;
+      try {
+        const r = await fetch(lv.origin + path, { method, headers: { Authorization: 'Bearer ' + lv.token, Accept: 'application/json' }, signal: ac.signal, credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' });
+        status = r.status;
+        if (okStatus.includes(status)) return {};
+        if (r.ok) { const txt = await r.text(); return txt ? JSON.parse(txt) : {}; }
+        if (status !== 429 && status < 500) break;
+        const ra = parseInt(r.headers.get('Retry-After'), 10);
+        wait = ra > 0 ? Math.min(ra, 5) * 1000 : 0;
+      } catch (e) {
+        status = 0;
+        if (e instanceof SyntaxError) break;
+      } finally { clearTimeout(timer); }
+      if (i < tries - 1) await new Promise(res => setTimeout(res, Math.max(wait, Math.min(4000, 500 * 2 ** i) * (0.5 + Math.random() / 2))));
+    }
+    if (status === 401 || status === 403) this.lvForget(status);
+    const err = new Error(this.lvWords(status)); err.status = status;
+    throw err;
+  }
+  lvText(x, max) { return typeof x === 'string' ? x.replace(/[\u0000-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : ''; }
+  lvPlain(html, max) {
+    if (typeof html !== 'string') return '';
+    const h = html.slice(0, 6000).replace(/<(br|\/p)\s*\/?>/gi, ' ');
+    try { return this.lvText(new DOMParser().parseFromString(h, 'text/html').body.textContent, max); } catch (e) { return this.lvText(h.replace(/<[^>]*>/g, ' '), max); }
+  }
+  lvUrl(x) {
+    try { const u = new URL(String(x)); if ((u.protocol === 'https:' || u.protocol === 'http:') && !u.username && !u.password) return u.href; } catch (e) {}
+    return '';
+  }
+  lvList(x, n, max) { return Array.isArray(x) ? x.map(v => this.lvText(v, max)).filter(Boolean).slice(0, n) : []; }
+  // An account from the server, as the few fields the page shows, or null when it has no usable id.
+  lvAcct(a) {
+    if (!a || typeof a !== 'object' || typeof a.id !== 'string' || !a.id || a.id.length > 2048) return null;
+    const acct = this.lvText(a.acct, 200) || this.lvText(a.username, 100);
+    if (!acct) return null;
+    const handle = '@' + acct + (acct.indexOf('@') < 0 ? '@' + this.lv.host : '');
+    return { id: a.id, handle, name: this.lvText(a.display_name, 80) || acct.split('@')[0], note: this.lvPlain(a.note, 160), avatar: this.lvUrl(a.avatar) };
+  }
+  lvPack(k) {
+    if (!k || typeof k !== 'object' || typeof k.id !== 'string') return null;
+    const who = [], ids = {}, avs = [];
+    (Array.isArray(k.accounts) ? k.accounts : []).slice(0, 25).forEach(x => { const a = this.lvAcct(x); if (a && !ids[a.handle]) { who.push(a.handle); ids[a.handle] = a.id; avs.push(a.avatar); } });
+    if (!who.length) return null;
+    const topics = this.lvList(k.topics, 6, 40), matched = this.lvList(k.matched_tags, 3, 40), at = k.attribution && typeof k.attribution === 'object' ? k.attribution : null;
+    const credit = at ? this.lvText(at.name, 80) : '', local = !credit, lang = this.lvList(k.languages, 1, 12)[0] || '';
+    let langName = '';
+    try { langName = lang ? new Intl.DisplayNames(['en'], { type: 'language' }).of(lang) || '' : ''; } catch (e) {}
+    const reason = this.lvText(k.reason, 140), desc = this.lvPlain(k.description, 300);
+    const acct = k.account && typeof k.account === 'object' ? this.lvText(k.account.acct, 120) : '';
+    return { live: true, id: 'live:' + k.id.slice(0, 200), tag: topics[0] ? topics[0].replace(/[^\p{L}\p{N}_]/gu, '') : '', plat: local ? this.lv.host : credit, name: this.lvText(k.name, 100) || 'Starter pack',
+      by: local ? (acct ? '@' + acct : this.lv.host) : credit, src: (local ? 'Collection on ' + this.lv.host : credit) + (langName ? ' · ' + langName : ''), url: this.lvUrl(k.url), linkLbl: local ? 'See the curator' : 'Open on ' + credit,
+      desc: [desc, reason].filter(Boolean).join(' '), who, ids, avs: avs.some(Boolean) ? avs : null, av: who.slice(0, 4).map(h => +this.avFor(h).match(/memo_(\d+)/)[1]), tags: [], n: who.length,
+      lang: langName, matched, langMatch: k.language_match === 'match' };
+  }
+  lvSuggestion(s) {
+    const a = s && typeof s === 'object' ? this.lvAcct(s.account) : null;
+    if (!a) return null;
+    const x = s.emissary && typeof s.emissary === 'object' ? s.emissary : {}, num = n => Number.isFinite(n) && n > 0 ? Math.floor(n) : 0;
+    const by = (Array.isArray(x.recommended_by) ? x.recommended_by : []).map(r => r && this.lvText(r.display_name || r.acct, 60)).filter(Boolean).slice(0, 3);
+    const ints = this.lvList(x.interests, 3, 40);
+    const reason = this.lvText(x.reason, 160) || (by.length ? 'Recommended by ' + by.join(', ') : ints.length ? 'Based on your interest in ' + ints.map(t => '#' + t).join(', ') : '');
+    const fi = num(x.featured_in), pp = num(x.pinned_posts), li = num(x.listed_in);
+    const facts = [fi && 'Featured in ' + fi + (fi === 1 ? ' collection' : ' collections'), pp && pp + (pp === 1 ? ' pinned post' : ' pinned posts'), li && 'Listed in ' + li + (li === 1 ? ' directory' : ' directories'), x.opted_in === true && 'Opted in to discovery'].filter(f => f && reason.indexOf(f) < 0);
+    return { ...a, reason: reason || a.note, note: facts.join(' · '), match: x.language_match === 'match' };
+  }
+  lvEnter(page) {
+    if (!this.lv || !this.lv.token) return;
+    if (page === 'packs' || page === 'feed') this.lvLoad('packs');
+    if (page === 'creators' || page === 'people' || page === 'feed') this.lvLoad('people');
+  }
+  async lvLoad(kind, force) {
+    const lv = this.lv, cur = lv && lv[kind];
+    if (!lv || !lv.token || (!force && cur && (cur.st === 'ok' || cur.st === 'loading' || cur.st === 'demo'))) return;
+    const seq = ++lv.n[kind];
+    lv[kind] = { st: 'loading' }; this.forceUpdate();
+    try {
+      // Hashtags the person just agreed to follow shape both lists, so wait for them
+      if (lv.tagsP) await lv.tagsP;
+      const j = await this.lvFetch(kind === 'packs' ? '/api/v1/emissary/starter_packs?limit=20' : '/api/v2/suggestions?include_interests=true&limit=20');
+      if (this.gone || lv.n[kind] !== seq) return;
+      if (!Array.isArray(j)) throw Object.assign(new Error(this.lvWords(0)), { status: 0 });
+      const list = j.map(x => kind === 'packs' ? this.lvPack(x) : this.lvSuggestion(x)).filter(Boolean);
+      lv[kind] = list.length ? { st: 'ok', list } : { st: 'demo', err: 'The server had nothing to suggest yet.' };
+    } catch (e) {
+      if (this.gone || lv.n[kind] !== seq) return;
+      lv[kind] = { st: 'demo', err: e.message, retry: true };
+    }
+    this.forceUpdate();
+  }
+  // Follows each chosen topic's hashtag, one at a time. Only called once the person has agreed to follow hashtags.
+  lvFollowTags() {
+    const lv = this.lv;
+    if (!lv || !lv.token || (lv.tags && lv.tags.st === 'busy')) return lv && lv.tagsP;
+    const names = [...new Set(Object.keys(this.state.topics).filter(k => this.state.topics[k]).map(k => k.replace(/[^A-Za-z0-9]/g, '').toLowerCase()).filter(Boolean))];
+    const t = lv.tags = { st: 'busy', total: names.length, ok: 0, failed: 0, err: '' };
+    return (async () => {
+      for (const n of names) {
+        if (this.gone) return;
+        if (lv.tagDone[n]) { t.ok++; continue; }
+        if (t.err) { t.failed++; continue; }
+        try { await this.lvFetch('/api/v1/tags/' + encodeURIComponent(n) + '/follow', { method: 'POST' }); lv.tagDone[n] = 1; t.ok++; }
+        catch (e) { t.failed++; if (e.status === 401 || e.status === 403 || e.status === 422) t.err = e.status === 422 ? 'The server will not follow more hashtags (the limit is 100).' : e.message; }
+        this.forceUpdate();
+      }
+      t.st = t.failed ? 'error' : 'ok'; t.err = t.err || (t.failed ? 'Some hashtags could not be followed.' : '');
+      this.forceUpdate();
+    })();
+  }
+  lvRetryTags = () => { this.lv.tagsP = this.lvFollowTags(); };
+  lvLabel(key, on, idle) { const r = this.lv && this.lv.rel[key]; return r === 'busy' ? 'Following…' : r === 'requested' ? 'Requested' : r === 'error' ? 'Retry' : on ? 'Following' : idle; }
+  // Follows one account. A key is a pack member's handle (state.follows) or 'live:<id>' (state.subs), so finish() sees the follows as it does demo ones.
+  async lvFollow(key, id, bucket) {
+    const lv = this.lv, r = lv && lv.rel[key];
+    if (!lv || !lv.token || !id || r === 'busy' || r === 'following' || r === 'requested') return false;
+    lv.rel[key] = 'busy'; this.forceUpdate();
+    try {
+      const j = await this.lvFetch('/api/v1/accounts/' + encodeURIComponent(id) + '/follow', { method: 'POST' });
+      lv.rel[key] = j && j.requested === true ? 'requested' : 'following'; lv.msg = '';
+      this.setState(st => ({ [bucket]: { ...st[bucket], [key]: true } }));
+      return true;
+    } catch (e) {
+      lv.rel[key] = 'error'; if (lv.token) lv.msg = 'Could not follow that account. ' + e.message; lv.halt = e.status === 401 || e.status === 403;
+      this.forceUpdate();
+      return false;
+    }
+  }
+  async lvFollowAll(p) {
+    const lv = this.lv, k = 'all:' + p.id;
+    if (!lv || !lv.token || lv.rel[k] === 'busy') return;
+    lv.rel[k] = 'busy'; lv.halt = false; this.forceUpdate();
+    let ok = true;
+    for (const h of p.who) {
+      if (this.gone) return;
+      const r = lv.rel[h];
+      if (r === 'following' || r === 'requested' || this.state.follows[h]) continue;
+      if (!(await this.lvFollow(h, p.ids[h], 'follows'))) { ok = false; if (lv.halt) break; }
+    }
+    delete lv.rel[k];
+    if (ok) this.setState(st => ({ packs: { ...st.packs, [p.id]: true } })); else this.forceUpdate();
+  }
+  async lvDismiss(id) {
+    const lv = this.lv, k = 'x:' + id;
+    if (!lv || !lv.token || lv.rel[k] === 'busy') return;
+    lv.rel[k] = 'busy';
+    // A 404 means the suggestion is already gone, which can happen when an earlier try went through and its answer was lost.
+    try { await this.lvFetch('/api/v1/suggestions/' + encodeURIComponent(id), { method: 'DELETE', okStatus: [404] }); lv.gone[id] = 1; lv.msg = ''; }
+    catch (e) { if (lv.token) lv.msg = 'Could not remove that suggestion. ' + e.message; }
+    delete lv.rel[k]; this.forceUpdate();
+  }
+  lvFollowCount() { return this.lv ? Object.values(this.lv.rel).filter(r => r === 'following' || r === 'requested').length : 0; }
+  // Packs the page lists: the live ones when they loaded, else the demo ones.
+  lvPicks(s, n) {
+    const L = this.lv && this.lv.packs;
+    return L && L.st === 'ok' ? L.list.slice(0, n).map(p => ({ p, m: p.matched, lm: p.langMatch })) : this.pickPacks(s, n);
+  }
+  // Suggested people as the rows the demo lists use, or null when the demo lists should show.
+  lvRows(s, S) {
+    const L = this.lv && this.lv.people;
+    if (!L || L.st !== 'ok') return null;
+    return L.list.filter(a => !this.lv.gone[a.id]).map(a => {
+      const key = 'live:' + a.id, on = !!s.subs[key], r = this.lv.rel[key];
+      return { name: a.name, pub: a.handle, desc: a.reason, avatar: a.avatar || this.avFor(a.handle), avFb: this.avFor(a.handle), ver: false, serif: false, plain: true, tag: a.match ? 'Your language' : '', hasTag: a.match,
+        as: S('flex:none;width:48px;height:48px;border-radius:999px;object-fit:cover;background:var(--bg-elevated)'), hasNote: !!a.note, note: a.note, canX: true, dismiss: () => this.lvDismiss(a.id),
+        bl: this.lvLabel(key, on, 'Follow'), toggle: () => this.lvFollow(key, a.id, 'subs'),
+        bs: S('flex:none;width:auto;min-width:96px;height:32px;padding:0 14px;border:0;border-radius:999px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;' + (on || r === 'requested' ? 'background:var(--bg-elevated);color:var(--fg1);box-shadow:inset 0 0 0 1px var(--line)' : 'background:color-mix(in oklch,var(--ani-accent) 14%,transparent);color:var(--ani-accent)')) };
+    });
+  }
+  // The status strip at the top of the page: where the data comes from, what failed, and a way to try again.
+  lvBar() {
+    const lv = this.lv;
+    if (!lv && !this.lvBad) return { on: false, needToken: false, needConfirm: false, lines: [], host: '' };
+    if (!lv) return { on: true, needToken: false, needConfirm: false, host: 'not connected', lines: [{ text: 'The live address must be https, or http for a server on this machine. Showing demo data.', retry: false }] };
+    const lines = [], line = (text, go) => lines.push({ text, retry: !!go, go });
+    if (!lv.ok) line('Your access token will be sent to ' + lv.origin + '. Only go on if you know this server and trust it, and you opened this link yourself. Showing demo data until then.');
+    else if (!lv.token) line('Paste an access token to read live data. Showing demo data until then.');
+    const t = lv.tags;
+    if (t && t.st === 'busy') line('Following hashtags: ' + (t.ok + t.failed) + ' of ' + t.total + '…');
+    else if (t && t.st === 'ok') line('Followed ' + t.ok + (t.ok === 1 ? ' hashtag.' : ' hashtags.'));
+    else if (t && t.st === 'error') line('Followed ' + t.ok + ' of ' + t.total + ' hashtags. ' + t.err, this.lvRetryTags);
+    [['packs', 'Collections'], ['people', 'People']].forEach(([k, label]) => {
+      const L = lv[k];
+      if (!L) return;
+      if (L.st === 'loading') line(label + ': loading…');
+      else if (L.st === 'ok') line(label + ': live data (' + L.list.filter(a => !lv.gone[a.id]).length + ').');
+      else line('Demo data: ' + label.toLowerCase() + '. ' + L.err, L.retry ? () => this.lvLoad(k, true) : null);
+    });
+    if (lv.note) line(lv.note);
+    if (lv.msg) line(lv.msg);
+    return { on: true, needToken: lv.ok && !lv.token, needConfirm: !lv.ok, host: lv.origin, lines };
+  }
   loadJM() {
     try { const c = JSON.parse(localStorage.getItem('qwerty-jm') || 'null'); if (c && c.l && c.v === 2 && Date.now() - c.t < 864e5) { this.JM = c.l; return; } } catch (e) {}
     fetch('https://api.joinmastodon.org/servers').then(r => r.json()).then(j => {
@@ -1390,6 +1693,7 @@ class Component extends DCLogic {
     document.addEventListener('error', this.onImgErr, true);
     document.querySelectorAll('img[data-fallback]').forEach(im => { if (im.complete && !im.naturalWidth) this.avSwap(im); });
     const p = this.q();
+    this.lvInit(p);
     this.loadJM();
     this.flowUrl = p.get('flow'); this.flow = (p.get('flow') || this.props.flow || 'b').toLowerCase() === 'a' ? 'a' : 'b';
     let t = p.get('theme') || this.props.theme; if (t !== 'ios' && t !== 'md') t = /android/i.test(navigator.userAgent) ? 'md' : 'ios';
@@ -1423,13 +1727,14 @@ class Component extends DCLogic {
     const attach = () => { const el = this.rootRef.current; if (!el) { this.raf = requestAnimationFrame(attach); return; } this.onWin(); if (window.ResizeObserver) { this.ro = new ResizeObserver(this.onWin); this.ro.observe(el); } };
     attach();
   }
-  componentWillUnmount() { document.removeEventListener('error', this.onImgErr, true); if (this.ro) this.ro.disconnect(); cancelAnimationFrame(this.raf); window.removeEventListener('resize', this.onWin); clearTimeout(this.tm); }
+  componentWillUnmount() { this.gone = true; document.removeEventListener('error', this.onImgErr, true); if (this.ro) this.ro.disconnect(); cancelAnimationFrame(this.raf); window.removeEventListener('resize', this.onWin); clearTimeout(this.tm); }
   componentDidUpdate(pp, ps) {
     const pos = this.state.path + '/' + this.state.page;
     if (pos === this.lastPos) return;
     this.lastPos = pos;
     if (this.keepPos) { try { localStorage.setItem(this.posKey, JSON.stringify({ page: this.state.page, path: this.state.path })); } catch (e) {} }
-    if (this.scrollRef.current) this.scrollRef.current.scrollTop = 0; }
+    if (this.scrollRef.current) this.scrollRef.current.scrollTop = 0;
+    this.lvEnter(this.state.page); }
   applyLook(mode) {
     const osDark = matchMedia('(prefers-color-scheme: dark)').matches;
     const look = mode === 'dark' ? 'dark' : mode === 'dim' || (mode === 'auto' && osDark) ? 'dim' : 'light', dark = look !== 'light';
@@ -1551,7 +1856,7 @@ class Component extends DCLogic {
     if (page === 'feed' && !Object.values(s.topics).some(Boolean)) show.topics = true;
     const srv = this.SRV.find(x => x.d === s.server) || this.XSRV.find(x => x.d === s.server) || this.jmSrv(s.server) || { d: s.server, desc: 'A server you entered.', members: '', lang: '', cat: '' };
     const d = this.detect(s.si), first = (s.name.trim().split(/\s+/)[0]) || (s.acct ? s.acct.name.split(' ')[0] : 'Lina');
-    const followN = this.PACKS.filter(p => s.packs[p.id]).reduce((a, p) => a + (p.n || 3), 0), subN = Object.values(s.subs).filter(Boolean).length;
+    const followN = this.PACKS.filter(p => s.packs[p.id]).reduce((a, p) => a + (p.n || 3), 0) + this.lvFollowCount(), subN = Object.values(s.subs).filter(Boolean).length;
     const authD = d.domain || 'mastodon.social', authB = d.kind === 'bsky';
     const HERO = {
       server: ['ph ph-globe-hemisphere-west', 'Choose where your account lives', 'qwerty. is part of the fediverse. We picked a server that matches your language. You can follow anyone, anywhere, and move later.'],
@@ -1612,17 +1917,19 @@ class Component extends DCLogic {
     const nTopics = Object.values(s.topics).filter(Boolean).length;
     const mixLbl = m => [[m[0], 'creator'], [m[1], 'organization'], [m[2], m[2] === 1 ? 'person' : 'people']].filter(x => x[0]).map(x => x[0] + ' ' + (x[1] === 'people' || x[1] === 'person' ? x[1] : x[1] + (x[0] === 1 ? '' : 's'))).join(' · ');
     const blk = s.blocked || (s.path === 'link' ? this.PACKS.filter((p, i) => i % 3 === 0 && p.who.length > 4).map(p => p.who[2]) : []);
-    const packs = this.pickPacks(s, page === 'feed' ? 3 : 6).map(({ p, m, lm }) => { const on = !!s.packs[p.id], hidN = p.who.filter(h => blk.includes(h)).length, pw = p.who.filter(h => !blk.includes(h)), pn = p.n ? p.n - hidN : 0, nat = lm ? (this.LANGS.find(x => x[0] === p.lang) || [])[1] : ''; return { hasHid: hidN > 0, hid: hidN + (hidN === 1 ? ' account you’ve blocked is' : ' accounts you’ve blocked are') + ' left out.', name: p.name, by: p.by, desc: p.desc, count: (pn ? pn + ' accounts · ' : (p.plat === 'Loops' ? 'Up to 25 accounts · ' : 'Directory topic · ')) + p.src, url: p.url, tag: '#' + p.tag, plat: p.plat,
+    const packs = this.lvPicks(s, page === 'feed' ? 3 : this.lv ? 10 : 6).map(({ p, m, lm }) => { const on = !!s.packs[p.id], hidN = p.who.filter(h => blk.includes(h)).length, pw = p.who.filter(h => !blk.includes(h)), pn = p.n ? p.n - hidN : 0, nat = lm ? (this.LANGS.find(x => x[0] === p.lang) || [])[1] : ''; return { hasHid: hidN > 0, hid: hidN + (hidN === 1 ? ' account you’ve blocked is' : ' accounts you’ve blocked are') + ' left out.', name: p.name, by: p.by, desc: p.desc, hasLink: !!(p.live && p.url), linkLbl: p.linkLbl, count: (pn ? pn + ' accounts · ' : (p.plat === 'Loops' ? 'Up to 25 accounts · ' : 'Directory topic · ')) + p.src, url: p.url, tag: p.live && !p.tag ? 'No topic' : '#' + p.tag, plat: p.plat,
       open: !!s.packOpen[p.id], hasWho: true, emptyWho: !p.who.length, whoLbl: s.packOpen[p.id] ? 'Hide people' : 'See who’s in it', whoToggle: () => this.setState(st => ({ packOpen: { ...st.packOpen, [p.id]: !st.packOpen[p.id] } })),
       more: pn && pn > pw.length ? 'Showing ' + pw.length + ' of ' + pn + '. Collections show up to 25 accounts.' : '', hasMore: !!(pn && pn > pw.length),
-      who: pw.map((h, i) => { const f1 = on || !!s.follows[h], pr = h.replace(/^@/, '').split('@'); return { h, user: '@' + pr[0], host: (pr[1] || '') + (this.MAGS.has(h) ? ' · Magazine' : ''), av: p.avs && p.avs[p.who.indexOf(h)] ? p.avs[p.who.indexOf(h)] : this.AVA(p.av[i % p.av.length]), avFb: this.AVA(p.av[i % p.av.length]), lbl: f1 ? 'Following' : 'Follow', toggle: () => this.setState(st => ({ follows: { ...st.follows, [h]: !st.follows[h] } })), bs: S('flex:none;height:32px;padding:0 14px;border:0;border-radius:999px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;' + (f1 ? 'background:var(--bg-recess);color:var(--fg1);box-shadow:inset 0 0 0 1px var(--line)' : 'background:var(--fg1);color:var(--bg)')) }; }), av: (p.avs ? p.avs.filter(Boolean).slice(0, 4) : p.av.map(n => this.AVA(n))).map((src, j) => ({ src, fb: p.av ? this.AVA(p.av[j % p.av.length]) : this.avFor(src) })), isMatch: m.length > 0 || lm, match: [m[0], nat].filter(Boolean).join(' · '), bl: on ? 'Following all' : (pn ? 'Follow all ' + pn : 'Follow all'), bi: on ? 'ph ph-check' : 'ph ph-user-plus', toggle: () => this.setState(st => ({ packs: { ...st.packs, [p.id]: !st.packs[p.id] } })), bs: S('align-self:flex-start;display:flex;align-items:center;gap:6px;height:36px;padding:0 16px;border:0;border-radius:999px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;' + (on ? 'background:var(--bg-elevated);color:var(--fg1);box-shadow:inset 0 0 0 1px var(--line)' : 'background:var(--ani-accent);color:var(--ani-on-accent)')) }; });
+      who: pw.map((h, i) => { const f1 = on || !!s.follows[h], pr = h.replace(/^@/, '').split('@'); return { h, user: '@' + pr[0], host: (pr[1] || '') + (this.MAGS.has(h) ? ' · Magazine' : ''), av: p.avs && p.avs[p.who.indexOf(h)] ? p.avs[p.who.indexOf(h)] : this.AVA(p.av[i % p.av.length]), avFb: this.AVA(p.av[i % p.av.length]), lbl: p.live ? this.lvLabel(h, f1, 'Follow') : f1 ? 'Following' : 'Follow', toggle: p.live ? () => this.lvFollow(h, p.ids[h], 'follows') : () => this.setState(st => ({ follows: { ...st.follows, [h]: !st.follows[h] } })), bs: S('flex:none;height:32px;padding:0 14px;border:0;border-radius:999px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;' + (f1 ? 'background:var(--bg-recess);color:var(--fg1);box-shadow:inset 0 0 0 1px var(--line)' : 'background:var(--fg1);color:var(--bg)')) }; }), av: (p.avs ? p.avs.filter(Boolean).slice(0, 4) : p.av.map(n => this.AVA(n))).map((src, j) => ({ src, fb: p.av ? this.AVA(p.av[j % p.av.length]) : this.avFor(src) })), isMatch: m.length > 0 || lm, match: [m[0], nat].filter(Boolean).join(' · '), bl: on ? 'Following all' : p.live && this.lv.rel['all:' + p.id] === 'busy' ? 'Following…' : (pn ? 'Follow all ' + pn : 'Follow all'), bi: on ? 'ph ph-check' : 'ph ph-user-plus', toggle: p.live ? () => { if (!on) this.lvFollowAll(p); } : () => this.setState(st => ({ packs: { ...st.packs, [p.id]: !st.packs[p.id] } })), bs: S('align-self:flex-start;display:flex;align-items:center;gap:6px;height:36px;padding:0 16px;border:0;border-radius:999px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;' + (on ? 'background:var(--bg-elevated);color:var(--fg1);box-shadow:inset 0 0 0 1px var(--line)' : 'background:var(--ani-accent);color:var(--ani-on-accent)')) }; });
     const tagHits = c => c.tags.filter(t => s.topics[t]).length;
     const pickAcct = (list, n) => { const r = list.slice().sort((a, b) => tagHits(b) - tagHits(a)); const out = r.slice(0, n); const own = r.filter(c => !c.fb && tagHits(c)), fbs = r.filter(c => c.fb && tagHits(c)); if (fbs.length && own.length) { const mix = []; let i = 0, j = 0; while (mix.length < n && (i < own.length || j < fbs.length)) { if (i < own.length && (mix.length % 2 === 0 || j >= fbs.length)) mix.push(own[i++]); else mix.push(fbs[j++]); } r.forEach(c => { if (mix.length < n && !mix.includes(c)) mix.push(c); }); return mix; } return out; };
     const mkAcct = (list, n, sub) => pickAcct(list, n).map(c => { const on = !!s.subs[c.k], org = c.kind === 'org'; return { name: c.name, pub: c.pub, desc: c.desc, avatar: c.av, avFb: this.avFor(c.pub || c.name), ver: !!c.ver, serif: c.kind === 'writer', plain: c.kind !== 'writer', tag: org ? 'Organization' : c.kind === 'creator' ? 'Creator' : c.mag ? 'Magazine' : '', hasTag: org || c.kind === 'creator' || !!c.mag, as: S('flex:none;width:48px;height:48px;border-radius:' + (org || c.mag ? '14px' : '999px') + ';object-fit:cover;background:var(--bg-elevated)'), bl: on ? (sub ? 'Subscribed' : 'Following') : (sub ? 'Subscribe' : 'Follow'), toggle: () => this.setState(st => ({ subs: { ...st.subs, [c.k]: !st.subs[c.k] } })), bs: S('flex:none;width:auto;min-width:96px;height:32px;padding:0 14px;border:0;border-radius:999px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;' + (on ? 'background:var(--bg-elevated);color:var(--fg1);box-shadow:inset 0 0 0 1px var(--line)' : 'background:color-mix(in oklch,var(--ani-accent) 14%,transparent);color:var(--ani-accent)')) }; });
     const isFeed = page === 'feed';
-    const creators = mkAcct(this.CREATORS.filter(c => c.kind === 'writer' || c.kind === 'org'), isFeed ? 4 : 6, true);
-    const crList = mkAcct(this.CREATORS.filter(c => c.kind === 'creator'), isFeed ? 3 : 4, false);
-    const ppList = mkAcct(this.CREATORS.filter(c => c.kind === 'person'), isFeed ? 3 : 4, false);
+    const lvp = this.lvRows(s, S), lvA = isFeed ? 4 : 6;
+    const creators = lvp ? lvp.slice(0, lvA) : mkAcct(this.CREATORS.filter(c => c.kind === 'writer' || c.kind === 'org'), isFeed ? 4 : 6, true);
+    const crList = lvp ? [] : mkAcct(this.CREATORS.filter(c => c.kind === 'creator'), isFeed ? 3 : 4, false);
+    const ppList = lvp ? lvp.slice(lvA, lvA + (isFeed ? 3 : 6)) : mkAcct(this.CREATORS.filter(c => c.kind === 'person'), isFeed ? 3 : 4, false);
+    const lvPill = k => { const L = this.lv && this.lv[k]; return !this.lv ? '' : L && L.st === 'ok' ? '' : L && L.st === 'loading' ? 'Loading live data…' : 'Demo data'; };
     const nrows = [['replies', 'ph ph-chat-circle', 'Replies and mentions'], ['posts', 'ph ph-article', 'New posts from subscriptions'], ['follows', 'ph ph-user-plus', 'New followers']].map(([k, icon, label]) => { const on = !!s.nrows[k], t = sw(on); return { icon, label, on: on ? 'true' : 'false', track: t[0], knob: t[1], toggle: () => this.setState(st => ({ nrows: { ...st.nrows, [k]: !st.nrows[k] } })) }; });
     const seg = (opts, cur, key) => opts.map(([k, label]) => ({ label, on: cur === k ? 'true' : 'false', pick: () => this.setState({ [key]: k }), s: S('flex:1;height:36px;border:0;border-radius:999px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;' + (cur === k ? 'background:var(--fg1);color:var(--bg)' : 'background:transparent;color:var(--fg1)')) }));
     const sensSeg = seg([['blur', 'Blur'], ['show', 'Show'], ['hide', 'Hide']], s.sens, 'sens'), cwSeg = seg([['collapse', 'Collapsed'], ['expand', 'Expanded']], s.cwMode, 'cwMode');
@@ -1722,7 +2029,7 @@ class Component extends DCLogic {
       regionChips: this.REGIONS.map(([k, icon]) => { const on = !!(s.regions || {})[k]; return { label: k, on: on ? 'true' : 'false', icon: (on ? 'ph-fill ' : 'ph ') + icon, pick: () => this.setState(st => ({ regions: { ...st.regions, [k]: !(st.regions || {})[k] } })), s: S('display:flex;align-items:center;gap:6px;height:40px;padding:0 16px;border:0;border-radius:999px;font-family:inherit;font-size:15px;font-weight:500;cursor:pointer;transition:background 140ms cubic-bezier(0.4,0,0.2,1);' + (on ? 'background:var(--fg1);color:var(--bg)' : 'background:var(--bg-recess);color:var(--fg1);box-shadow:inset 0 0 0 1px var(--line)')) }; }),
       topics: this.TOPICS.map(([label, icon]) => { const on = !!s.topics[label]; return { label, on: on ? 'true' : 'false', icon: (on ? 'ph-fill ' : 'ph ') + icon, pick: () => this.setState(st => ({ topics: { ...st.topics, [label]: !st.topics[label] } })), s: S('display:flex;align-items:center;gap:6px;height:40px;padding:0 16px;border:0;border-radius:999px;font-family:inherit;font-size:15px;font-weight:500;cursor:pointer;transition:background 140ms cubic-bezier(0.4,0,0.2,1);' + (on ? 'background:var(--fg1);color:var(--bg)' : 'background:var(--bg-recess);color:var(--fg1);box-shadow:inset 0 0 0 1px var(--line)')) }; }),
       topicHint: nTopics >= 3 ? nTopics + ' picked' : nTopics ? 'Pick ' + (3 - nTopics) + ' more' : 'Pick three or more', sTopicHint: S('font-size:14px;color:var(--fg3);' + (centered ? 'text-align:center' : '')),
-      packs, creators, notifRows: nrows, sensSeg, cwSeg, safeRows, filtChips, filtSugg, hasFiltSugg: filtSugg.length > 0, fEdOn: !!fEd, fEd: fEd || { title: '', related: [], hasRelated: false, act: [], actNote: '', dur: [], scope: [], ctx: [], tog: [] }, filtCount: fKeys.length ? fKeys.length + (fKeys.length === 1 ? ' filter' : ' filters') : 'No filters yet', sensNote: s.sens === 'blur' ? 'Marked photos and videos stay blurred until you tap them.' : s.sens === 'show' ? 'Marked media shows right away, with a label.' : 'Posts with marked media are hidden from your feed.',
+      packs, creators, lvBar: this.lvBar(), pillPacks: lvPill('packs'), pillPeople: lvPill('people'), crHead: lvp ? 'Suggested for you' : 'Publications & writers', hasCr: !lvp || crList.length > 0, notifRows: nrows, sensSeg, cwSeg, safeRows, filtChips, filtSugg, hasFiltSugg: filtSugg.length > 0, fEdOn: !!fEd, fEd: fEd || { title: '', related: [], hasRelated: false, act: [], actNote: '', dur: [], scope: [], ctx: [], tog: [] }, filtCount: fKeys.length ? fKeys.length + (fKeys.length === 1 ? ' filter' : ' filters') : 'No filters yet', sensNote: s.sens === 'blur' ? 'Marked photos and videos stay blurred until you tap them.' : s.sens === 'show' ? 'Marked media shows right away, with a label.' : 'Posts with marked media are hidden from your feed.',
       notifInline: isB && s.notif !== 'on', notifStatus: s.notif === 'on' || (isA && s.notif === 'off'), notifIcon: s.notif === 'on' ? 'ph-fill ph-check-circle' : 'ph ph-bell-slash', notifText: s.notif === 'on' ? 'Notifications are on.' : 'Notifications are off. You can turn them on in Settings.',
       sLooks: S('display:grid;grid-template-columns:repeat(' + (W < 380 ? 2 : 4) + ',minmax(0,1fr));gap:12px'), looks, lookNote: s.look === 'auto' ? 'Auto follows your device: Light by day, Dim at night.' : s.look === 'dim' ? 'Dim is a soft charcoal that’s easier on the eyes in the evening.' : ' ',
       doneRows: doneRows.map(([icon, label, val]) => ({ icon, label, val })),
@@ -1767,6 +2074,7 @@ class Component extends DCLogic {
     return {
       rootRef: this.rootRef, scrollRef: this.scrollRef, pwRef: this.pwRef, v,
       si: s.si, siPw: s.siPw, srvOpen: s.srvOpen, srvQ: s.srvQ, what: s.what, email: s.email, pw: s.pw, code: s.code, name: s.name, handle: s.handle, bio: s.bio, bot: s.bot, botOp: s.botOp, botContact: s.botContact, writer: s.writer, pub: s.pub, creator: s.creator, org: s.org, orgName: s.orgName,
+      lvDraft: this.lvDraft, lvConnect: this.lvConnect, lvConfirm: this.lvConfirm,
       startNew: () => this.start('new'), startSignin: () => this.start('signin'), back: this.back, primary: this.primary, secondary: this.secondary,
       keyNext: e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this.primary(); } },
       setSi: e => this.setState({ si: e.target.value, siStage: 'id', siPw: '', siOpen: true }), siFocusOn: () => this.setState({ siOpen: true }), siFocusOff: () => setTimeout(() => this.setState({ siOpen: false }), 120), clearSi: () => this.setState({ si: '', siStage: 'id', siPw: '' }),
@@ -1781,7 +2089,7 @@ class Component extends DCLogic {
       filtQ: s.filtQ, setFiltQ: e => this.setState({ filtQ: e.target.value }),
       addFilt: () => { const q = this.state.filtQ.trim(); if (!q) return; const k = q.length > 1 ? q[0].toUpperCase() + q.slice(1) : q; this.setState(st => ({ filt: st.filt[k] ? st.filt : { ...st.filt, [k]: this.newFilt() }, filtOpen: k, filtQ: '' })); },
       filtKey: e => { if (e.key === 'Enter') { e.preventDefault(); const q = this.state.filtQ.trim(); if (!q) return; const k = q[0].toUpperCase() + q.slice(1); this.setState(st => ({ filt: st.filt[k] ? st.filt : { ...st.filt, [k]: this.newFilt() }, filtOpen: k, filtQ: '' })); } },
-      tagDone: () => { if (this.state.tagConsent === null) return; this.setState({ tagSheet: false, tagAsked: true }, () => this.primary()); },
+      tagDone: () => { if (this.state.tagConsent === null) return; if (this.state.tagConsent === true && this.lv && this.lv.token) this.lv.tagsP = this.lvFollowTags(); this.setState({ tagSheet: false, tagAsked: true }, () => this.primary()); },
       setBio: e => this.setState({ bio: e.target.value }), toggleWriter: () => this.setState(st => ({ writer: !st.writer })), toggleBot: () => this.setState(st => ({ bot: !st.bot })), toggleLock: () => this.setState(st => ({ locked: !st.locked })), setBotOp: e => this.setState({ botOp: e.target.value }), setBotContact: e => this.setState({ botContact: e.target.value }), toggleCreator: () => this.setState(st => ({ creator: !st.creator })), toggleOrg: () => this.setState(st => ({ org: !st.org })), setOrgName: e => this.setState({ orgName: e.target.value }), setPub: e => this.setState({ pub: e.target.value }),
       askPerm: () => this.setState({ perm: true }),
       alertNo: () => { if (this.state.perm) this.setState({ perm: false, notif: 'off' }, () => { if (this.state.page === 'notify') this.nextPage(); }); else this.setState({ auth: null }); },
