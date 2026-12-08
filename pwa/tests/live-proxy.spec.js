@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { createServer, request } from 'node:http';
-import { proxy, insideApi } from './live-proxy.mjs';
+import { proxy, insideApi, hostOk } from './live-proxy.mjs';
 
 const listen = server => new Promise(ok => server.listen(0, '127.0.0.1', () => ok(server.address().port)));
 
@@ -64,4 +64,59 @@ test('insideApi accepts only paths that stay under /api/', () => {
   expect(insideApi('/api/..')).toBe(false);
   expect(insideApi('//evil.example/api/x')).toBe(false);
   expect(insideApi('/apix/v1')).toBe(false);
+});
+
+// A raw request lets the test choose the Host header, which fetch() does not allow.
+const withHost = (port, path, host, extra = {}) => new Promise((ok, fail) => { const r = request({ host: '127.0.0.1', port, path, headers: { host, ...extra } }, res => { res.resume(); res.on('end', () => ok(res.statusCode)); }); r.on('error', fail); r.end(); });
+
+test('the dev proxy refuses a Host header that is not this machine and port (DNS rebinding)', async () => {
+  const seen = [];
+  const upstream = createServer((req, res) => { seen.push(req.url); res.writeHead(200, { 'Content-Type': 'application/json' }); res.end('{}'); });
+  const upPort = await listen(upstream);
+  const front = proxy('http://127.0.0.1:' + upPort), port = await listen(front);
+  try {
+    for (const bad of ['evil.example:' + port, 'evil.example', 'localhost', 'localhost:' + (port + 1), '127.0.0.1.evil.example:' + port, 'localhost:' + port + '@evil.example', 'localhost:' + port + ', evil.example']) {
+      expect(await withHost(port, '/api/v1/instance', bad), 'api ' + bad).toBe(403);
+      expect(await withHost(port, '/Onboarding.dc.html', bad), 'page ' + bad).toBe(403);
+    }
+    expect(seen).toHaveLength(0);
+    for (const good of ['localhost:' + port, '127.0.0.1:' + port, 'LOCALHOST:' + port]) expect(await withHost(port, '/api/v1/instance', good), good).toBe(200);
+    expect(await withHost(port, '/api/v1/instance', '[::1]:' + port)).toBe(200);
+    expect(seen).toHaveLength(4);
+  } finally { front.close(); upstream.close(); }
+  expect(hostOk('[::1]:8787', 8787)).toBe(true);
+  expect(hostOk('localhost:08787', 8787)).toBe(true);
+  expect(hostOk(undefined, 8787)).toBe(false);
+});
+
+test('the dev proxy strips identifying request headers and redirect or cookie response headers', async () => {
+  const seen = [];
+  const upstream = createServer((req, res) => {
+    seen.push(req.headers);
+    res.writeHead(200, { 'Content-Type': 'application/json', 'Set-Cookie': ['a=b', 'c=d'], Location: 'https://evil.example/', 'X-Keep': 'yes' });
+    res.end('{"ok":true}');
+  });
+  const upPort = await listen(upstream);
+  const front = proxy('http://127.0.0.1:' + upPort), port = await listen(front);
+  try {
+    const status = await new Promise((ok, fail) => {
+      const r = request({ host: '127.0.0.1', port, path: '/api/v1/instance', headers: {
+        host: 'localhost:' + port, authorization: 'Bearer abc12345', accept: 'application/json', 'accept-encoding': 'gzip',
+        origin: 'http://localhost:1', referer: 'http://localhost:1/page', cookie: 'sid=1', forwarded: 'for=9.9.9.9', 'x-forwarded-for': '9.9.9.9', 'x-forwarded-host': 'evil.example', 'sec-fetch-site': 'cross-site' } }, res => {
+        res.resume(); res.on('end', () => ok({ code: res.statusCode, headers: res.headers }));
+      });
+      r.on('error', fail); r.end();
+    });
+    expect(status.code).toBe(200);
+    expect(status.headers['set-cookie']).toBeUndefined();
+    expect(status.headers.location).toBeUndefined();
+    expect(status.headers['x-keep']).toBe('yes');
+    expect(seen).toHaveLength(1);
+    const h = seen[0];
+    for (const k of ['origin', 'referer', 'cookie', 'forwarded', 'x-forwarded-for', 'x-forwarded-host', 'sec-fetch-site']) expect(h[k], k).toBeUndefined();
+    expect(h.authorization).toBe('Bearer abc12345');
+    expect(h.accept).toBe('application/json');
+    expect(h.host).toBe('127.0.0.1:' + upPort);
+    expect(h['accept-encoding']).toBe('identity');
+  } finally { front.close(); upstream.close(); }
 });

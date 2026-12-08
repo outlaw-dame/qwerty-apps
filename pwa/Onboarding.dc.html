@@ -953,7 +953,7 @@ class Component extends DCLogic {
   }
   lvTokenOk = t => typeof t === 'string' && /^[A-Za-z0-9._~+\/=-]{8,4096}$/.test(t);
   // Reads a token from the address fragment (an OAuth redirect puts it there) and removes it, and anything beside it, from the address bar.
-  // A token in the query string is never used, only removed.
+  // A token in the query string is never used, only removed (lvInit tells the person why).
   lvTakeToken() {
     let tok = '';
     try {
@@ -961,7 +961,9 @@ class Component extends DCLogic {
       tok = h.get('access_token') || h.get('token') || '';
       const drop = (ps, ks) => ks.reduce((n, k) => { if (ps.has(k)) { ps.delete(k); n++; } return n; }, 0);
       const found = tok ? ['access_token', 'token', 'token_type', 'iss', 'state'] : ['access_token', 'token'];
-      if (drop(h, found) + drop(u.searchParams, ['access_token', 'token'])) { u.hash = h.toString(); history.replaceState(history.state, '', u.pathname + u.search + u.hash); }
+      const inQuery = drop(u.searchParams, ['access_token', 'token']);
+      this.lvQueryTok = inQuery > 0;
+      if (drop(h, found) + inQuery) { u.hash = h.toString(); history.replaceState(history.state, '', u.pathname + u.search + u.hash); }
     } catch (e) {}
     return tok;
   }
@@ -979,7 +981,7 @@ class Component extends DCLogic {
       if (ok && pending) { t = pending; pending = ''; sessionStorage.setItem(this.LV_KEY, JSON.stringify({ o: origin, t })); }
       else if (ok) { const sv = JSON.parse(sessionStorage.getItem(this.LV_KEY) || 'null'); if (sv && sv.o === origin && this.lvTokenOk(sv.t)) t = sv.t; }
     } catch (e) {}
-    this.lv = { origin, host: new URL(origin).host, ok, pending, token: t, n: { packs: 0, people: 0 }, tags: null, tagDone: {}, packs: null, people: null, rel: {}, gone: {}, msg: '', halt: false };
+    this.lv = { origin, host: new URL(origin).host, ok, pending, token: t, n: { packs: 0, people: 0 }, tags: null, tagDone: {}, packs: null, people: null, rel: {}, gone: {}, msg: '', halt: false, note: this.lvQueryTok ? 'A token in the address before the # was ignored, since addresses end up in history and logs. Paste it below, or put it after the #.' : '' };
   }
   lvConfirm = () => {
     const lv = this.lv;
@@ -1004,7 +1006,7 @@ class Component extends DCLogic {
     const lv = this.lv, t = (this.lvDraftVal || '').trim();
     if (!lv || !lv.ok) return;
     if (!this.lvTokenOk(t)) { lv.msg = 'That does not look like an access token.'; this.forceUpdate(); return; }
-    lv.token = t; lv.msg = ''; this.lvDraftVal = '';
+    lv.token = t; lv.msg = ''; lv.note = ''; this.lvDraftVal = '';
     try { sessionStorage.setItem(this.LV_KEY, JSON.stringify({ o: lv.origin, t })); } catch (e) {}
     if (this.state.tagConsent === true) lv.tagsP = this.lvFollowTags();
     this.lvEnter(this.state.page); this.forceUpdate();
@@ -1239,6 +1241,7 @@ class Component extends DCLogic {
       else if (L.st === 'ok') line(label + ': live data (' + L.list.filter(a => !lv.gone[a.id]).length + ').');
       else line('Demo data: ' + label.toLowerCase() + '. ' + L.err, L.retry ? () => this.lvLoad(k, true) : null);
     });
+    if (lv.note) line(lv.note);
     if (lv.msg) line(lv.msg);
     return { on: true, needToken: lv.ok && !lv.token, needConfirm: !lv.ok, host: lv.origin, lines };
   }
