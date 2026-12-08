@@ -45,6 +45,17 @@ test.describe('without live=', () => {
 });
 
 test.describe('with live=', () => {
+  test('a token in the query string is ignored and the person is told why', async ({ page }) => {
+    const calls = mockEmissary(page, happy());
+    await page.goto(page_('packs', `&live=${encodeURIComponent(LIVE)}&access_token=${TOKEN}`));
+    await expect(page.locator('[data-live-bar]')).toContainText('A token in the address before the # was ignored');
+    expect(page.url()).not.toContain(TOKEN);
+    expect(calls).toHaveLength(0);
+    // Without a query token there is no such note
+    await page.goto(page_('packs', `&live=${encodeURIComponent(LIVE)}`));
+    await expect(page.locator('[data-live-bar]')).not.toContainText('was ignored');
+  });
+
   test('collections come from the server, credited and linked, with the token in a header only', async ({ page }) => {
     const calls = mockEmissary(page, happy()), logs = watchConsole(page);
     await page.goto(liveUrl('packs'));
