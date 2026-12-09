@@ -6,9 +6,9 @@
 | --- | --- | --- |
 | Interests / topics | Nothing new on screen. After you agree to follow hashtags, each chosen topic is followed. | `POST /api/v1/tags/:name/follow` once per topic |
 | Collections | Starter packs from the server. Remote packs credit their source and link to it. Language and topic show on each card. | `GET /api/v1/emissary/starter_packs?limit=20`, then `POST /api/v1/accounts/:id/follow` per member, `POST /api/v1/accounts/:id/unfollow` to undo one (there is no follow-all call, so "Follow all" sends one request per member) |
-| Creators / People (and Your feed in Flow B) | Suggested accounts with the reason, who recommended them, and featured, pinned and listed counts. The X dismisses one. | `GET /api/v2/suggestions?include_interests=true&limit=20`, `POST /api/v1/accounts/:id/follow`, `POST /api/v1/accounts/:id/unfollow`, `DELETE /api/v1/suggestions/:id` |
+| Creators / People (and Your feed in Flow B) | Suggested accounts with the reason, who recommended them, and featured, pinned and listed counts. A staff pick says so ("Staff pick on <server>"). The X dismisses one. | `GET /api/v2/suggestions?include_interests=true&limit=20`, `POST /api/v1/accounts/:id/follow`, `GET /api/v1/accounts/relationships` (the follow-up check), `POST /api/v1/accounts/:id/unfollow`, `DELETE /api/v1/suggestions/:id` |
 
-If a call fails after three tries, or the server has nothing to suggest, that list falls back to the demo data with a "Demo data" label and a Retry button in the bar at the top. Retries (timeouts, network errors, 429, 5xx) wait with a doubling, jittered delay. The page believes the relationship the server returns. `requested: true` shows "Requested", `following: true` shows "Following", and neither goes back to "Follow". Emissary answers a follow with `requested: true` for a locked account and for a remote account that has not accepted yet. Pressing "Following" or "Requested" calls unfollow, which also cancels a pending request. Unfollow is safe to repeat, so Retry after a failure is fine.
+If a call fails after three tries, or the server has nothing to suggest, that list falls back to the demo data with a "Demo data" label and a Retry button in the bar at the top. Retries (timeouts, network errors, 429, 5xx) wait with a doubling, jittered delay. The page believes the relationship the server returns. `requested: true` shows "Requested", `following: true` shows "Following", and neither goes back to "Follow". Emissary answers every ActivityPub follow with `requested: true`, even for an open local account, because the other side's Accept arrives a moment later. So after a request the page asks `GET /api/v1/accounts/relationships?id[]=<id>` again, about 1, 2, 4 and 8 seconds later with some jitter, and moves the row to "Following" as soon as the server says `following: true`. A check is dropped if the person pressed the button in the meantime, if the token is gone or the page is closed. After the fourth check the row stays "Requested", which is right for a locked account. Pressing "Following" or "Requested" calls unfollow, which also cancels a pending request. Unfollow is safe to repeat, so Retry after a failure is fine.
 
 ## 1. Same origin (needed for follow and dismiss)
 
@@ -63,13 +63,80 @@ The first time a tab uses a server, the bar at the top shows its full address an
 5. **Unfollow.** Follow an open account, then press "Following". The button goes back to "Follow". In a collection, unfollowing one member also turns "Following all" back into "Follow all". If the call fails the button shows "Retry" and the follow is kept until the retry works.
 6. **Failure.** Stop the server or revoke the token. Lists fall back to demo data with a label, and Retry loads them again.
 
-## What was checked against Emissary
+## Running a local Emissary for live testing
 
-Read from the code, not run against a live server:
+This is the setup used for the live run below. Nothing here is a real secret: use your own values for the angle-bracket parts.
 
-- Suggestions and starter packs need `read` or `read:accounts`, dismissal needs `write` or `write:accounts`. A wrong scope is a 403, a token with no person behind it is a 422, no Bearer header is a 401.
-- The follow and hashtag routes go through toot-echo. A missing scope there comes back as 401 (not 403), which the page handles the same way.
-- A dismissal of an unknown or already dismissed account is a 200 with `{}`.
+1. Install Go 1.27 (or set `GOTOOLCHAIN=go1.27.4`) and MongoDB 7. Emissary needs a replica set, even on one machine:
+   ```sh
+   mkdir -p ~/emissary-db
+   mongod --dbpath ~/emissary-db --replSet rs0 --bind_ip 127.0.0.1 --fork --logpath ~/emissary-db/mongod.log
+   mongosh --eval 'rs.initiate({_id: "rs0", members: [{_id: 0, host: "127.0.0.1:27017"}]})'
+   ```
+2. Make a config from the demo one. Run this in the Emissary checkout. It reads `.docker/demo.json` and writes `~/emissary-local/config.json` with mode 600. The file holds the `masterKey`, so keep it outside any git checkout.
+   ```sh
+   python3 - <<'PY'
+   import json, os, secrets
+   home = os.path.expanduser("~/emissary-local")
+   os.makedirs(home + "/uploads", exist_ok=True)
+   with open(".docker/demo.json") as f:
+       cfg = json.load(f)
+   mongo = "mongodb://127.0.0.1:27017/?replicaSet=rs0"
+   for domain in cfg["domains"]:
+       domain["connectString"] = mongo
+       domain["masterKey"] = secrets.token_hex(32)
+   cfg["activityPubCache"]["connectString"] = mongo
+   cfg["httpPort"] = 8080
+   for key, name in [("attachmentOriginals", "originals"), ("attachmentCache", "cache"),
+                     ("exportCache", "exports"), ("certificates", "certificates")]:
+       cfg[key]["location"] = home + "/uploads/" + name
+   cfg["allowPrivateIPs"] = True
+   path = home + "/config.json"
+   fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+   with os.fdopen(fd, "w") as f:
+       json.dump(cfg, f, indent=2)
+   os.chmod(path, 0o600)
+   PY
+   ```
+   The demo config points the four folders at `/data/uploads/...`, which is usually not writable on a laptop, so the snippet moves them under `~/emissary-local/uploads/`. `allowPrivateIPs` is not in the demo config. Without it, a follow between two people on the same localhost server is refused by Emissary's address check when it is delivered, and the row stays "Requested" for good. Never turn it on for a server on the internet. The live run below used port 18080 and Mongo on 27117 only because 8080 and 27017 were busy in the sandbox.
+3. Build and start it from the Emissary checkout:
+   ```sh
+   go build -o emissary . && ./emissary --config file://$HOME/emissary-local/config.json
+   ```
+   On a `localhost` domain Emissary creates the owner `demo` with password `demo` by itself.
+4. Sign in at `http://localhost:8080/signin`. The collections and people lists need data. The API has no call for Recommends lists or profile hashtags, so make a few more people (Admin, People), give them hashtags and a Recommends list in the web interface, and mark some as discoverable.
+5. Get a token as in section 2 (register the app with `read write`, open the authorize address, copy the tab title).
+6. Start the proxy and open the page:
+   ```sh
+   cd pwa/tests && npm ci
+   TARGET=http://localhost:8080 PORT=8787 node live-proxy.mjs
+   ```
+   Live address:
+   ```
+   http://localhost:8787/Onboarding.dc.html?flow=a&theme=ios&live=http://localhost:8787
+   ```
+   Demo address (no `live=`):
+   ```
+   http://localhost:8787/Onboarding.dc.html?flow=a&theme=ios
+   ```
+
+## What was run against Emissary
+
+Run live on 2026-12-09 against Emissary `origin/main` (commit 2c03b2ab4) with MongoDB 7.0.14, a localhost domain and `allowPrivateIPs` on, through `live-proxy.mjs`, driven by Playwright:
+
+- Registering an app with `read write` and authorizing it with `response_type=token` worked. The token is the tab title, about 290 characters long. The same works for scope `read`.
+- The confirm bar, Connect, and the token kept in `sessionStorage` only (never in the address) behaved as described above.
+- Topics: Photography and Science with consent called `POST /api/v1/tags/photography/follow` and `.../science/follow` (200), the bar read "Followed 2 hashtags.", and `GET /api/v1/followed_tags` listed both.
+- Collections: `GET /api/v1/emissary/starter_packs?limit=20` answered in about 15 ms with three local packs. Following one member, "Follow all" (one request per remaining member) and cancelling with the Requested button all matched the server's following list.
+- People: `GET /api/v2/suggestions?include_interests=true&limit=20` answered in about 25 ms. The staff pick with a related interest came first, then full interest matches, then related ones, then accounts only in collections. Accounts that are not discoverable, that opted out of recommendations, or that were already followed (a pending request counts) were left out. Dismissing (`DELETE /api/v1/suggestions/:id`) returned 200 and the account stayed gone.
+- A follow answered `requested: true`, and the relationship turned `following: true` about a second or two later. The follow-up check moves the row to "Following" on both Collections and People.
+- Failures: with the upstream stopped, three 502s and then "Demo data" with Retry, and Retry loaded live data once it was back. A bad token gave 401, the token was removed and the token field came back. A read-only token could read both lists but got 401 on follow and on hashtag follow, 403 on dismiss, and 401 with no Authorization header.
+
+Scopes seen from the code, and confirmed by the read-only run above: suggestions and starter packs need `read` or `read:accounts`, dismissal needs `write` or `write:accounts`. The follow and hashtag routes go through toot-echo, where a missing scope is a 401 (not 403), which the page handles the same way. A dismissal of an unknown or already dismissed account is a 200 with `{}`.
+
+Not tested: federation with remote servers (a `http://localhost` instance is refused by them, and following a hashtag relay returned 400), a locked account (Emissary has no locked local accounts), remote starter packs and remote suggestions.
+
+Flow B was run live afterwards (`flow=b&step=feed&live=...`). Starter packs and suggestions loaded (200), the packs showed "Follow all N", and the staff pick showed "Staff pick on localhost:8787 · Featured in 3 collections · Opted in to discovery". Follow sent `POST .../follow` (200) and then `GET /api/v1/accounts/relationships`. The change from "Requested" to "Following" on the feed step was not confirmed by eye.
 
 ## Not wired yet
 

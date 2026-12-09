@@ -101,7 +101,7 @@ test.describe('with live=', () => {
     await page.goto(liveUrl('creators'));
     await expect(page.getByText('Ruth Adeyemi')).toBeVisible();
     await expect(page.getByText('Recommended by The Slow Hour')).toBeVisible();
-    await expect(page.getByText('Featured in 3 collections · 2 pinned posts · Listed in 1 directory · Opted in to discovery')).toBeVisible();
+    await expect(page.getByText('Staff pick on emissary.test · Featured in 3 collections · 2 pinned posts · Listed in 1 directory · Opted in to discovery')).toBeVisible();
     await expect(page.getByText('Your language')).toBeVisible();
     // The reason already says "Featured in 2 collections", so it is not repeated
     await expect(page.getByText('Featured in 2 collections')).toHaveCount(1);
@@ -458,5 +458,112 @@ test.describe('with live=', () => {
     await page.getByLabel('Not interested').first().click();
     await expect(page.getByText(/Could not remove that suggestion/)).toBeVisible();
     await expect(page.getByText('Ruth Adeyemi')).toBeVisible();
+  });
+});
+
+// Emissary answers a follow with requested:true until the other side's Accept arrives, so the page checks the relationship again.
+test.describe('after a follow request', () => {
+  const rel = (following, requested) => ({ json: { id: 'x', following, requested } });
+  const requested = () => ({ ...happy(), 'POST /api/v1/accounts/:id/follow': () => rel(false, true), 'POST /api/v1/accounts/:id/unfollow': () => rel(false, false) });
+  const peopleRow = (page, name) => page.locator('div', { has: page.getByText(name, { exact: true }) }).filter({ has: page.getByRole('button') }).last();
+  const checks = calls => calls.filter(c => c.path === '/api/v1/accounts/relationships');
+  const idOf = c => new URLSearchParams(c.search).get('id[]');
+  // The relationship answer for the account in the question, in the array shape Mastodon uses
+  const answer = (following, requested) => c => ({ json: [{ id: 'unrelated', following: true, requested: false }, { id: idOf(c), following, requested }] });
+  // Moves the page's clock on in small steps until the page has made n checks. Real time passes too, so answers can arrive between steps.
+  const untilChecks = (page, calls, n) => expect.poll(async () => { await page.clock.runFor(1500); return checks(calls).length; }, { intervals: [30], timeout: 30000 }).toBe(n);
+
+  test('a request that is accepted later turns into Following, and the check carries the token', async ({ page }) => {
+    const calls = mockEmissary(page, { ...requested(), 'GET /api/v1/accounts/relationships': (c, n) => answer(n >= 2, n < 2)(c) });
+    await page.clock.install();
+    await page.goto(liveUrl('creators'));
+    const row = peopleRow(page, 'Ruth Adeyemi');
+    await row.getByRole('button', { name: 'Follow', exact: true }).click();
+    await expect(row.getByRole('button', { name: /^Requested/ })).toBeVisible();
+    await untilChecks(page, calls, 2);
+    await expect(row.getByRole('button', { name: 'Following', exact: true })).toBeVisible();
+    expect(checks(calls).map(idOf)).toEqual(['s1', 's1']);
+    expect(checks(calls).every(c => c.auth === 'Bearer ' + TOKEN)).toBe(true);
+    // The row is settled, so there are no more checks
+    await page.clock.runFor(30000);
+    expect(checks(calls)).toHaveLength(2);
+  });
+
+  test('a request that is never accepted stays Requested and is checked four times at most', async ({ page }) => {
+    const calls = mockEmissary(page, { ...requested(), 'GET /api/v1/accounts/relationships': (c) => answer(false, true)(c) });
+    await page.clock.install();
+    await page.goto(liveUrl('creators'));
+    const row = peopleRow(page, 'Ruth Adeyemi');
+    await row.getByRole('button', { name: 'Follow', exact: true }).click();
+    await untilChecks(page, calls, 4);
+    for (let i = 0; i < 4; i++) { await page.clock.runFor(20000); await page.waitForTimeout(50); }
+    expect(checks(calls)).toHaveLength(4);
+    await expect(row.getByRole('button', { name: /^Requested/ })).toBeVisible();
+  });
+
+  test('a check that fails or answers nonsense does not change the row', async ({ page }) => {
+    const calls = mockEmissary(page, { ...requested(), 'GET /api/v1/accounts/relationships': (c, n) => (n === 1 ? { status: 400, json: {} } : n === 2 ? { json: { id: idOf(c), following: true } } : { json: [{ id: 'other', following: true }] }) });
+    await page.clock.install();
+    await page.goto(liveUrl('creators'));
+    const row = peopleRow(page, 'Ruth Adeyemi');
+    await row.getByRole('button', { name: 'Follow', exact: true }).click();
+    await untilChecks(page, calls, 4);
+    await expect(row.getByRole('button', { name: /^Requested/ })).toBeVisible();
+    await expect(page.getByText(/Could not/)).toHaveCount(0);
+  });
+
+  test('cancelling while a check is out is not undone by its answer', async ({ page }) => {
+    let release;
+    const gate = new Promise(res => { release = res; });
+    const calls = mockEmissary(page, { ...requested(), 'GET /api/v1/accounts/relationships': async c => { await gate; return answer(true, false)(c); } });
+    await page.clock.install();
+    await page.goto(liveUrl('creators'));
+    const row = peopleRow(page, 'Ruth Adeyemi');
+    await row.getByRole('button', { name: 'Follow', exact: true }).click();
+    await untilChecks(page, calls, 1);
+    await row.getByRole('button', { name: /^Requested/ }).click();
+    await expect(row.getByRole('button', { name: 'Follow', exact: true })).toBeVisible();
+    release();
+    await page.clock.runFor(30000);
+    await page.waitForTimeout(100);
+    await expect(row.getByRole('button', { name: 'Follow', exact: true })).toBeVisible();
+    await expect(row.getByRole('button', { name: 'Following', exact: true })).toHaveCount(0);
+    expect(checks(calls)).toHaveLength(1);
+  });
+
+  test('every member of a pack followed with Follow all is checked and turns into Following', async ({ page }) => {
+    const calls = mockEmissary(page, { ...requested(), 'GET /api/v1/accounts/relationships': c => answer(true, false)(c) });
+    await page.clock.install();
+    await page.goto(liveUrl('packs'));
+    await page.getByRole('button', { name: 'See who’s in it' }).first().click();
+    await page.getByRole('button', { name: 'Follow all 2' }).click();
+    await expect(page.getByRole('button', { name: /^Requested/ })).toHaveCount(2);
+    await untilChecks(page, calls, 2);
+    await expect(page.getByRole('button', { name: 'Following', exact: true })).toHaveCount(2);
+    expect(checks(calls).map(idOf).sort()).toEqual(['a1', 'a2']);
+  });
+});
+
+// Mastodon's own sources: a staff pick is shown as one, and stands in for a missing reason.
+test.describe('suggestion sources', () => {
+  const pick = (id, acct, sources, emissary) => ({ source: sources[0] || 'global', sources, account: { id, username: acct, acct, display_name: acct, url: 'https://emissary.test/@' + acct, note: '<p>Bio of ' + acct + '</p>', avatar: '' }, ...(emissary ? { emissary } : {}) });
+
+  test('a staff pick with no Emissary extension says so instead of showing the bio', async ({ page }) => {
+    mockEmissary(page, { ...happy(), 'GET /api/v2/suggestions': ok([pick('f1', 'frida', ['featured']), pick('f2', 'gus', ['friends_of_friends']), pick('f3', 'hana', ['most_followed']), pick('f4', 'ivo', ['bogus'])]) });
+    await page.goto(liveUrl('creators'));
+    await expect(page.getByText('Staff pick on emissary.test')).toHaveCount(1);
+    await expect(page.getByText('Followed by people you follow')).toBeVisible();
+    await expect(page.getByText('Popular across the fediverse')).toBeVisible();
+    await expect(page.getByText('Bio of frida')).toHaveCount(0);
+    // A source the page does not know is ignored, so that row keeps the bio
+    await expect(page.getByText('Bio of ivo')).toBeVisible();
+  });
+
+  test('a staff pick with a reason from the server keeps the reason and adds the staff pick fact', async ({ page }) => {
+    mockEmissary(page, { ...happy(), 'GET /api/v2/suggestions': ok([pick('f1', 'frida', ['featured'], { reason: 'Related to your interest in #photography', interests: ['photography'] })]) });
+    await page.goto(liveUrl('creators'));
+    await expect(page.getByText('Related to your interest in #photography')).toBeVisible();
+    await expect(page.getByText('Staff pick on emissary.test')).toHaveCount(1);
+    await expect(page.getByText('Bio of frida')).toHaveCount(0);
   });
 });
