@@ -73,20 +73,51 @@ This is the setup used for the live run below. Nothing here is a real secret: us
    mongod --dbpath ~/emissary-db --replSet rs0 --bind_ip 127.0.0.1 --fork --logpath ~/emissary-db/mongod.log
    mongosh --eval 'rs.initiate({_id: "rs0", members: [{_id: 0, host: "127.0.0.1:27017"}]})'
    ```
-2. Copy `.docker/demo.json` from the Emissary repository to `config.json` and change four things: `connectString` to `mongodb://127.0.0.1:27017/?replicaSet=rs0`, `httpPort` to `8080`, `masterKey` to a fresh value from `openssl rand -hex 32`, and add `"allowPrivateIPs": true` at the top level. The demo config does not set that last flag. Without it, a follow between two people on the same localhost server is refused by Emissary's address check when it is delivered, and the row stays "Requested" for good. Never turn it on for a server on the internet.
-3. Build and start it:
+2. Make a config from the demo one. Run this in the Emissary checkout. It reads `.docker/demo.json` and writes `~/emissary-local/config.json` with mode 600. The file holds the `masterKey`, so keep it outside any git checkout.
    ```sh
-   go build -o emissary . && ./emissary --config file://$PWD/config.json
+   python3 - <<'PY'
+   import json, os, secrets
+   home = os.path.expanduser("~/emissary-local")
+   os.makedirs(home + "/uploads", exist_ok=True)
+   with open(".docker/demo.json") as f:
+       cfg = json.load(f)
+   mongo = "mongodb://127.0.0.1:27017/?replicaSet=rs0"
+   for domain in cfg["domains"]:
+       domain["connectString"] = mongo
+       domain["masterKey"] = secrets.token_hex(32)
+   cfg["activityPubCache"]["connectString"] = mongo
+   cfg["httpPort"] = 8080
+   for key, name in [("attachmentOriginals", "originals"), ("attachmentCache", "cache"),
+                     ("exportCache", "exports"), ("certificates", "certificates")]:
+       cfg[key]["location"] = home + "/uploads/" + name
+   cfg["allowPrivateIPs"] = True
+   path = home + "/config.json"
+   fd = os.open(path, os.O_WRONLY | os.O_CREAT | os.O_TRUNC, 0o600)
+   with os.fdopen(fd, "w") as f:
+       json.dump(cfg, f, indent=2)
+   os.chmod(path, 0o600)
+   PY
+   ```
+   The demo config points the four folders at `/data/uploads/...`, which is usually not writable on a laptop, so the snippet moves them under `~/emissary-local/uploads/`. `allowPrivateIPs` is not in the demo config. Without it, a follow between two people on the same localhost server is refused by Emissary's address check when it is delivered, and the row stays "Requested" for good. Never turn it on for a server on the internet. The live run below used port 18080 and Mongo on 27117 only because 8080 and 27017 were busy in the sandbox.
+3. Build and start it from the Emissary checkout:
+   ```sh
+   go build -o emissary . && ./emissary --config file://$HOME/emissary-local/config.json
    ```
    On a `localhost` domain Emissary creates the owner `demo` with password `demo` by itself.
 4. Sign in at `http://localhost:8080/signin`. The collections and people lists need data. The API has no call for Recommends lists or profile hashtags, so make a few more people (Admin, People), give them hashtags and a Recommends list in the web interface, and mark some as discoverable.
 5. Get a token as in section 2 (register the app with `read write`, open the authorize address, copy the tab title).
 6. Start the proxy and open the page:
    ```sh
-   cd pwa/tests && TARGET=http://localhost:8080 PORT=8787 node live-proxy.mjs
+   cd pwa/tests && npm ci
+   TARGET=http://localhost:8080 PORT=8787 node live-proxy.mjs
    ```
+   Live address:
    ```
    http://localhost:8787/Onboarding.dc.html?flow=a&theme=ios&live=http://localhost:8787
+   ```
+   Demo address (no `live=`):
+   ```
+   http://localhost:8787/Onboarding.dc.html?flow=a&theme=ios
    ```
 
 ## What was run against Emissary
@@ -103,7 +134,9 @@ Run live on 2026-12-09 against Emissary `origin/main` (commit 2c03b2ab4) with Mo
 
 Scopes seen from the code, and confirmed by the read-only run above: suggestions and starter packs need `read` or `read:accounts`, dismissal needs `write` or `write:accounts`. The follow and hashtag routes go through toot-echo, where a missing scope is a 401 (not 403), which the page handles the same way. A dismissal of an unknown or already dismissed account is a 200 with `{}`.
 
-Not tested: federation with remote servers (a `http://localhost` instance is refused by them, and following a hashtag relay returned 400), a locked account (Emissary has no locked local accounts), remote starter packs, remote suggestions, and Flow B.
+Not tested: federation with remote servers (a `http://localhost` instance is refused by them, and following a hashtag relay returned 400), a locked account (Emissary has no locked local accounts), remote starter packs and remote suggestions.
+
+Flow B was run live afterwards (`flow=b&step=feed&live=...`). Starter packs and suggestions loaded (200), the packs showed "Follow all N", and the staff pick showed "Staff pick on localhost:8787 · Featured in 3 collections · Opted in to discovery". Follow sent `POST .../follow` (200) and then `GET /api/v1/accounts/relationships`. The change from "Requested" to "Following" on the feed step was not confirmed by eye.
 
 ## Not wired yet
 
