@@ -306,6 +306,55 @@ test.describe('saving a collection from its label', () => {
     expect(await page.evaluate(() => sessionStorage.getItem('qwerty-live-token'))).toBeNull();
   });
 
+  test('a token refused on a list request while a save is in flight does not leave the toggle locked', async ({ page }) => {
+    let release; const gate = new Promise(r => { release = r; });
+    const calls = mockEmissary(page, {
+      ['GET ' + HOME]: (c, n) => n === 2 ? { status: 401, json: { error: 'The access token is invalid' } } : both(),
+      'POST /api/v1/emissary/collections/:id/unsave': async () => { await gate; return { json: {} }; }
+    });
+    await page.goto(liveUrl());
+    await expect(unsaveBtn(page)).toHaveCount(2);
+    await unsaveBtn(page).first().click();
+    await expect(page.locator('button[data-act="acol-save"]').first()).toBeDisabled();
+    // The refresh gets a 401 while the save is still out, so the token is dropped
+    await page.getByRole('button', { name: 'Refresh' }).click();
+    const bar = page.locator('[data-lf-bar]');
+    await expect(bar.getByLabel('Access token')).toBeVisible();
+    release();
+    await expect.poll(() => calls.filter(c => c.method === 'POST').length).toBe(1);
+    await bar.getByLabel('Access token').fill('new_token_12345678');
+    await bar.getByRole('button', { name: 'Connect' }).click();
+    await expect(item(page, '2')).toBeVisible();
+    await expect(unsaveBtn(page).first()).toBeEnabled();
+    // And it still works: one more tap sends the request
+    await unsaveBtn(page).first().click();
+    await expect.poll(() => calls.filter(c => c.method === 'POST').length).toBe(2);
+  });
+
+  test('a collection name with quotes and angle brackets stays inert on the collection page', async ({ page }) => {
+    mockEmissary(page, { ['GET ' + HOME]: () => pg([status(1)]) });
+    await page.goto(liveUrl());
+    await expect(item(page, '1')).toBeVisible();
+    const name = '"><img src=x onerror="window.__pwn=1"><b id="x">';
+    // The page component is not exposed, so reach its logic object through React's fiber on a rendered node
+    await page.evaluate(n => {
+      const el = [...document.querySelectorAll('*')].find(e => Object.keys(e).some(k => k.startsWith('__reactFiber$'))), key = Object.keys(el).find(k => k.startsWith('__reactFiber$'));
+      let f = el[key]; while (f && !(f.stateNode && f.stateNode.logic)) f = f.return;
+      const c = f.stateNode.logic; c.lf.cols['c1'] = { name: n, busy: false }; c.acolSaved['c1'] = true;
+      window.__aniF7.views.current.router.navigate('/collection/c1/');
+    }, name);
+    const btn = page.locator('[data-acol-body="c1"] button[data-act="acol-save"]');
+    await expect(btn).toHaveCount(1);
+    await expect(btn).toHaveAttribute('aria-label', 'Saved: ' + name);
+    expect(await page.evaluate(() => window.__pwn)).toBeUndefined();
+    expect(await page.locator('[data-acol-body="c1"] img[src="x"], [data-acol-body="c1"] #x, [data-acol-body="c1"] [onerror]').count()).toBe(0);
+    expect(await page.locator('[data-lf-slot]').count()).toBe(0);
+    // The string the page builds holds no server text at all, only an empty slot
+    const html = await page.evaluate(() => { const el = [...document.querySelectorAll('*')].find(e => Object.keys(e).some(k => k.startsWith('__reactFiber$'))); let f = el[Object.keys(el).find(k => k.startsWith('__reactFiber$'))]; while (f && !(f.stateNode && f.stateNode.logic)) f = f.return; return f.stateNode.logic.acolSaveBtn('c1'); });
+    expect(html).not.toContain('onerror');
+    expect(html).not.toContain('Saved');
+  });
+
   test('a 404 on unsave means it is already gone', async ({ page }) => {
     mockEmissary(page, { ['GET ' + HOME]: both, 'POST /api/v1/emissary/collections/:id/unsave': () => ({ status: 404, json: {} }) });
     await page.goto(liveUrl());

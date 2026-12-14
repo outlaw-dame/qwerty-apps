@@ -1068,8 +1068,17 @@ class Component extends DCLogic {
     if (c.busy) b.disabled = true;
     return b;
   }
+  // The collection page is built as a string, so it holds an empty slot where a live Save toggle goes. The toggle itself is made
+  // with DOM calls here, so the server's collection name never passes through a string that is parsed as HTML.
+  lfSlots(root) {
+    root.querySelectorAll('[data-lf-slot]').forEach(s => {
+      if (!this.lf || !this.lf.cols[s.dataset.lfSlot]) return;
+      const b = this.lfSaveBtn(s.dataset.lfSlot);
+      s.replaceWith(b); this.convertAll(b);
+    });
+  }
   lfSaveRepaint(id) {
-    document.querySelectorAll('[data-lf-list] button[data-act="acol-save"]').forEach(old => {
+    document.querySelectorAll('[data-lf-list] button[data-act="acol-save"], [data-acol-body] button[data-act="acol-save"]').forEach(old => {
       if (old.dataset.c !== id) return;
       const had = document.activeElement === old, nb = this.lfSaveBtn(id);
       old.replaceWith(nb); this.convertAll(nb);
@@ -1208,8 +1217,10 @@ class Component extends DCLogic {
       this.toast(this.lfWhy(e));
       return;
     }
-    if (c.seq !== my || lf.gen !== gen) return;
+    if (c.seq !== my) return;
+    // Free the toggle first. A token drop while the request was out changes lf.gen, and the toggle must not stay locked then.
     c.busy = false;
+    if (lf.gen !== gen) { this.lfSaveRepaint(id); return; }
     if (want) { this.toast('Saved. Its posts will show here.'); this.lfRefresh(); }
     else {
       lf.items = lf.items.filter(i => !(i.col && i.col.id === id));
@@ -2293,7 +2304,7 @@ class Component extends DCLogic {
   acolVis(c) { const own = this.W[c.by].me; return this.acolItems(c).filter(([k, s]) => (own ? s !== 'r' : s === 'a') && !this.acolBlk(k) && !(c.disc && this.W[k].optOut)); }
   acolOut(c) { return c.disc ? this.acolItems(c).filter(([k, s]) => s === 'a' && this.W[k].optOut && !this.acolBlk(k)).length : 0; }
   acolSaved = {};
-  acolSaveBtn(id) { if (this.lf && this.lf.cols[id]) return this.lfSaveBtn(id).outerHTML; const c = this.acol(id), on = !!this.acolSaved[id], n = (c.saves || 0) + (on ? 1 : 0); return '<button data-act="acol-save" data-c="' + id + '" aria-pressed="' + on + '" style="width:auto;height:44px;padding:0 20px;border:0;border-radius:999px;display:flex;align-items:center;gap:8px;font-family:inherit;font-size:16px;font-weight:600;cursor:pointer;background:var(--bg-elevated);color:var(--fg1);box-shadow:inset 0 0 0 1px var(--line)"><i class="ph' + (on ? '-fill' : '') + ' ph-bookmark-simple" style="font-size:19px"></i>' + (on ? 'Saved' : 'Save') + (n ? '<span style="font-weight:500;color:var(--fg3);font-variant-numeric:tabular-nums">' + n.toLocaleString() + '</span>' : '') + '</button>'; }
+  acolSaveBtn(id) { if (this.lf && this.lf.cols[id]) return '<span data-lf-slot="' + this.esc(id) + '"></span>'; const c = this.acol(id), on = !!this.acolSaved[id], n = (c.saves || 0) + (on ? 1 : 0); return '<button data-act="acol-save" data-c="' + id + '" aria-pressed="' + on + '" style="width:auto;height:44px;padding:0 20px;border:0;border-radius:999px;display:flex;align-items:center;gap:8px;font-family:inherit;font-size:16px;font-weight:600;cursor:pointer;background:var(--bg-elevated);color:var(--fg1);box-shadow:inset 0 0 0 1px var(--line)"><i class="ph' + (on ? '-fill' : '') + ' ph-bookmark-simple" style="font-size:19px"></i>' + (on ? 'Saved' : 'Save') + (n ? '<span style="font-weight:500;color:var(--fg3);font-variant-numeric:tabular-nums">' + n.toLocaleString() + '</span>' : '') + '</button>'; }
   acolStack(ks, bg) { return '<span style="display:flex">' + ks.slice(0, 4).map((k, i) => '<img src="' + this.W[k].avatar + '" alt="" style="width:32px;height:32px;border-radius:' + (this.W[k].orgAcct ? '9px' : '999px') + ';object-fit:cover;margin-left:' + (i ? '-8px' : '0') + ';box-shadow:0 0 0 2px ' + bg + '">').join('') + '</span>'; }
   magShelf(k) {
     const ms = Object.keys(this.W).filter(m => this.W[m].mag && this.W[m].curator === k && !this.isBlocked(m));
@@ -2371,7 +2382,7 @@ class Component extends DCLogic {
   }
   acolRefresh() {
     document.querySelectorAll('[data-acol-strip]').forEach(el => { el.innerHTML = this.acolStripInner(el.dataset.acolStrip); this.convertAll(el); });
-    document.querySelectorAll('[data-acol-body]').forEach(el => { el.innerHTML = this.acolBody(el.dataset.acolBody); this.convertAll(el); });
+    document.querySelectorAll('[data-acol-body]').forEach(el => { el.innerHTML = this.acolBody(el.dataset.acolBody); this.lfSlots(el); this.convertAll(el); });
   }
   acolHtml(id) {
     const c = this.acol(id), own = c && this.W[c.by].me;
@@ -5850,7 +5861,7 @@ class Component extends DCLogic {
         { path: '/follow-requests/', async({ resolve }) { resolve({ content: self.freqHtml() }); } },
         { path: '/collection/new/', async({ to, resolve }) { resolve({ content: self.acolEditHtml(null, to.query.with) }); }, on: { pageInit(e, p) { self.cdBind(p); } } },
         { path: '/collection/:id/edit/', async({ to, resolve }) { resolve({ content: self.acolEditHtml(to.params.id) }); }, on: { pageInit(e, p) { self.cdBind(p); } } },
-        { path: '/collection/:id/', async({ to, resolve }) { resolve({ content: self.acolHtml(to.params.id) }); } },
+        { path: '/collection/:id/', async({ to, resolve }) { resolve({ content: self.acolHtml(to.params.id) }); }, on: { pageInit(e, p) { self.lfSlots(p.el); } } },
         { path: '/recs/:k/', async({ to, resolve }) { resolve({ content: self.recHtml(to.params.k) }); } },
         { path: '/settings/attribution/', async({ resolve }) { resolve({ content: self.attributionHtml() }); } }
       ]
