@@ -16,14 +16,24 @@ export const suggestions = () => [
   { source: 'global', sources: [], account: account('s3', 'noor@social.example', { name: 'Noor' }), emissary: { reason: 'Featured in 2 collections', featured_in: 2 } }
 ];
 
+// A Mastodon Status as Emissary's home timeline sends it. `collection` is {id, name} for a post that comes from a saved Collection.
+export const COL = { id: 'a1b2c3d4e5f6a1b2c3d4e5f6', name: 'Slow reading' };
+export const status = (id, o = {}) => ({
+  id: String(id), created_at: new Date(Date.now() - (o.minutes ?? 5) * 60000).toISOString(), url: 'https://remote.example/@mara/' + id, spoiler_text: '', sensitive: false,
+  content: '<p>Post number ' + id + '</p>', account: { id: 'u1', username: 'mara', acct: o.acct ?? 'mara@remote.example', display_name: o.name ?? 'Mara Okafor', url: 'https://remote.example/@mara', avatar: 'https://remote.example/a.png' },
+  media_attachments: [], reblog: null, replies_count: 2, reblogs_count: 1, favourites_count: 4, collection: null, ...o.raw
+});
+// A page of the timeline answer: the body and the headers (an absolute rel=next Link, as Emissary writes it).
+export const page = (list, next) => ({ status: 200, json: list, headers: next ? { Link: '<' + next + '>; rel="next"' } : {} });
+
 export function mockEmissary(page, routes = {}) {
   const calls = [];
   page.route(LIVE + '/**', async route => {
-    const req = route.request(), url = new URL(req.url()), cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET,POST,DELETE' };
+    const req = route.request(), url = new URL(req.url()), cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET,POST,DELETE', 'Access-Control-Expose-Headers': 'Link' };
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     const call = { method: req.method(), path: url.pathname, search: url.search, url: req.url(), auth: req.headers()['authorization'] || '' };
     calls.push(call);
-    const key = req.method() + ' ' + url.pathname, handler = routes[key] || routes[req.method() + ' ' + url.pathname.replace(/\/[^/]+(\/(?:un)?follow)$/, '/:id$1')] || routes[req.method() + ' ' + url.pathname.replace(/^(\/api\/v1\/suggestions)\/[^/]+$/, '$1/:id')];
+    const key = req.method() + ' ' + url.pathname, handler = routes[key] || routes[req.method() + ' ' + url.pathname.replace(/\/[^/]+(\/(?:un)?follow)$/, '/:id$1')] || routes[req.method() + ' ' + url.pathname.replace(/^(\/api\/v1\/suggestions)\/[^/]+$/, '$1/:id')] || routes[req.method() + ' ' + url.pathname.replace(/^(\/api\/v1\/emissary\/collections)\/[^/]+(\/(?:un)?save)$/, '$1/:id$2')];
     const n = calls.filter(c => c.method === call.method && c.path === call.path).length;
     const out = handler ? await handler(call, n) : { status: 404, json: { error: 'Record not found' } };
     return route.fulfill({ status: out.status ?? 200, headers: { ...cors, 'Content-Type': 'application/json', ...(out.headers || {}) }, body: JSON.stringify(out.json ?? {}) });

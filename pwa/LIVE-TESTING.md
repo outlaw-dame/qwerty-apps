@@ -63,6 +63,26 @@ The first time a tab uses a server, the bar at the top shows its full address an
 5. **Unfollow.** Follow an open account, then press "Following". The button goes back to "Follow". In a collection, unfollowing one member also turns "Following all" back into "Follow all". If the call fails the button shows "Retry" and the follow is kept until the retry works.
 6. **Failure.** Stop the server or revoke the token. Lists fall back to demo data with a label, and Retry loads them again.
 
+## The Newsfeed (home timeline and saved collections)
+
+`AniF7v4 Newsfeed.dc.html` takes the same `live=` address, token rules and confirmation as the onboarding (both share `live-core.js`). The token needs the scopes **read** (the timeline) and **write** (save and unsave).
+
+```
+http://localhost:8787/AniF7v4%20Newsfeed.dc.html?theme=ios&live=http://localhost:8787
+```
+
+The **Subscriptions** tab then shows `GET /api/v1/emissary/timelines/home?limit=20`. If that route answers 404 (an older Emissary) the page uses `GET /api/v1/timelines/home` instead and shows no labels. A failure after three tries, a 401 or 403, or an empty timeline is handled as in the onboarding: "Demo data" with Retry, token removed and asked for again, or an empty-feed message.
+
+What to check:
+
+1. Posts from a saved collection read "via <name>" with a Save toggle that shows Saved. Other posts have no label.
+2. "Load older posts" follows the `Link` header (`max_id` comes from the server, never from the page).
+3. Scroll down, then press Refresh (or pull down at the top). New posts appear and the post you were reading stays where it is.
+4. Press Saved on a label: it flips at once, then the posts of that collection leave the list and "Undo" appears. Undo saves it again and the posts return after the refresh.
+5. A token without the write scope: the toggle goes back and the page asks for a new token.
+
+Save and unsave are POST requests, so against a server on another origin they need the same-origin proxy described in section 1, as the onboarding's follow does. The timeline is a GET. The page reads the `Link` header, so the server must list it in `Access-Control-Expose-Headers` for a cross-origin run (through the proxy it is same-origin and needs nothing).
+
 ## Running a local Emissary for live testing
 
 This is the setup used for the live run below. Nothing here is a real secret: use your own values for the angle-bracket parts.
