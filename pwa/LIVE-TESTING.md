@@ -158,6 +158,31 @@ Not tested: federation with remote servers (a `http://localhost` instance is ref
 
 Flow B was run live afterwards (`flow=b&step=feed&live=...`). Starter packs and suggestions loaded (200), the packs showed "Follow all N", and the staff pick showed "Staff pick on localhost:8787 · Featured in 3 collections · Opted in to discovery". Follow sent `POST .../follow` (200) and then `GET /api/v1/accounts/relationships`. The change from "Requested" to "Following" on the feed step was not confirmed by eye.
 
+## Run against Emissary (Newsfeed)
+
+Run live on 2026-12-14 against Emissary `origin/main` (25457bc7e) plus the two fixes on `qwerty/home-feed-fixes`, with MongoDB 7.0.14 (one-node replica set), one localhost server with `allowPrivateIPs` on, through `live-proxy.mjs`, with the real page opened in Chromium by a Playwright script. The script is not kept in the repo. The setup was one publication ("Reader Pub", Recommends list with two local members who had posted 5 and 25 public posts, one direct message), a saver, and a user who saved nothing. The saver used a token with `read write`. The reader cycle was started by adding the `SavedCollection-Index` task to the queue and setting `CollectionMember.nextFetch` to 0, which stands in for the hourly schedule. `savedCollectionMaxSaved` was set to 20 in the Domain record so one page could pass 20 posts.
+
+What worked:
+
+- `GET /api/v1/emissary/timelines/home?limit=20` answered 200 with `Link` (next and prev, absolute URLs on the Emissary host), `Cache-Control: private, no-store` and `collection: {id, name}` on each post. The page showed 20 posts labelled "via Reader Pub", each with a pressed Saved toggle, and no demo posts. The token was only in the `Authorization` header.
+- "Load older posts" requested the path from the `Link` header (`max_id` from the server) and added 5 more posts without duplicates.
+- Saved on a label sent `POST .../collections/<id>/unsave`, the 25 posts left the list and the server's timeline was empty. Undo sent `.../save`. After a reader cycle and Refresh the posts were back.
+- A token the server does not know gave 401 and the page asked for a new token. A user with no saved collection got the "feed is quiet" message.
+- The direct message never appeared. HEAD, `limit=0`, `limit=-1`, `limit=abc` and a junk `max_id` all answered 200 (a bad limit means the default). `max_id=0` gives an empty list. Unsave of a collection that was never saved is a 200 with `saved: false`. An unknown collection id is a 404.
+
+What the run found in Emissary, fixed on `qwerty/home-feed-fixes`:
+
+1. A browser on another origin could not read `Link`, because the CORS setup did not list it in `Access-Control-Expose-Headers`. Through `live-proxy.mjs` the page is same-origin, so it never showed. Now exposed.
+2. Saving a collection again after unsaving it (or saving it after another user's save had been read) brought no old posts back. The reader keeps one stop point per account for everyone, and the page showed an empty feed after Undo. Before the fix, a resave plus a reader cycle left the page with 0 posts. Saving now clears the stop points of the collection's members. The posts arrive with the next scheduled read, not at once.
+
+Not run or not checked:
+
+- Federation with a remote server, so every post here came from a local member.
+- A revoked token. The 401 case used an altered token.
+- Cross-origin use of the page without the proxy. Save and unsave are POST requests, which Emissary refuses from another origin, so only the timeline GET can work that way, and that was tested only as a header check in Emissary's unit tests.
+- The scheduled hourly tick (the task was queued by hand).
+- A saved collection whose owner has no Recommends name: the label shows the owner's display name ("Reader Pub" here), which is the server's rule.
+
 ## Not wired yet
 
 The iOS app (`ios/`) and the store wrappers (`wrappers/`) do not use live mode. This works in the PWA only.
