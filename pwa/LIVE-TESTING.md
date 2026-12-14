@@ -63,6 +63,26 @@ The first time a tab uses a server, the bar at the top shows its full address an
 5. **Unfollow.** Follow an open account, then press "Following". The button goes back to "Follow". In a collection, unfollowing one member also turns "Following all" back into "Follow all". If the call fails the button shows "Retry" and the follow is kept until the retry works.
 6. **Failure.** Stop the server or revoke the token. Lists fall back to demo data with a label, and Retry loads them again.
 
+## The Newsfeed (home timeline and saved collections)
+
+`AniF7v4 Newsfeed.dc.html` takes the same `live=` address, token rules and confirmation as the onboarding (both share `live-core.js`). The token needs the scopes **read** (the timeline) and **write** (save and unsave).
+
+```
+http://localhost:8787/AniF7v4%20Newsfeed.dc.html?theme=ios&live=http://localhost:8787
+```
+
+The **Subscriptions** tab then shows `GET /api/v1/emissary/timelines/home?limit=20`. If that route answers 404 (an older Emissary) the page uses `GET /api/v1/timelines/home` instead and shows no labels. A failure after three tries, a 401 or 403, or an empty timeline is handled as in the onboarding: "Demo data" with Retry, token removed and asked for again, or an empty-feed message. A 403 on save or unsave only shows the missing-scope message: the token still reads, so it is kept. A save that fails with a 401 for an old token, after a new one was pasted, is ignored.
+
+What to check:
+
+1. Posts from a saved collection read "via <name>" with a Save toggle that shows Saved. Other posts have no label.
+2. "Load older posts" follows the `Link` header (`max_id` comes from the server, never from the page).
+3. Scroll down, then press Refresh (or pull down at the top). New posts appear and the post you were reading stays where it is.
+4. Press Saved on a label: it flips at once, then the posts of that collection leave the list and "Undo" appears. Undo saves it again and the posts return after the refresh.
+5. A token without the write scope: the toggle goes back and the page asks for a new token.
+
+Save and unsave are POST requests, so against a server on another origin they need the same-origin proxy described in section 1, as the onboarding's follow does. The timeline is a GET. The page reads the `Link` header, so the server must list it in `Access-Control-Expose-Headers` for a cross-origin run (through the proxy it is same-origin and needs nothing).
+
 ## Running a local Emissary for live testing
 
 This is the setup used for the live run below. Nothing here is a real secret: use your own values for the angle-bracket parts.
@@ -137,6 +157,31 @@ Scopes seen from the code, and confirmed by the read-only run above: suggestions
 Not tested: federation with remote servers (a `http://localhost` instance is refused by them, and following a hashtag relay returned 400), a locked account (Emissary has no locked local accounts), remote starter packs and remote suggestions.
 
 Flow B was run live afterwards (`flow=b&step=feed&live=...`). Starter packs and suggestions loaded (200), the packs showed "Follow all N", and the staff pick showed "Staff pick on localhost:8787 · Featured in 3 collections · Opted in to discovery". Follow sent `POST .../follow` (200) and then `GET /api/v1/accounts/relationships`. The change from "Requested" to "Following" on the feed step was not confirmed by eye.
+
+## Run against Emissary (Newsfeed)
+
+Run live on 2026-12-14 against Emissary `origin/main` (25457bc7e) plus the two fixes on `qwerty/home-feed-fixes`, with MongoDB 7.0.14 (one-node replica set), one localhost server with `allowPrivateIPs` on, through `live-proxy.mjs`, with the real page opened in Chromium by a Playwright script. The script is not kept in the repo. The setup was one publication ("Reader Pub", Recommends list with two local members who had posted 5 and 25 public posts, one direct message), a saver, and a user who saved nothing. The saver used a token with `read write`. The reader cycle was started by adding the `SavedCollection-Index` task to the queue and setting `CollectionMember.nextFetch` to 0, which stands in for the hourly schedule. `savedCollectionMaxSaved` was set to 20 in the Domain record so one page could pass 20 posts.
+
+What worked:
+
+- `GET /api/v1/emissary/timelines/home?limit=20` answered 200 with `Link` (next and prev, absolute URLs on the Emissary host), `Cache-Control: private, no-store` and `collection: {id, name}` on each post. The page showed 20 posts labelled "via Reader Pub", each with a pressed Saved toggle, and no demo posts. The token was only in the `Authorization` header.
+- "Load older posts" requested the path from the `Link` header (`max_id` from the server) and added 5 more posts without duplicates.
+- Saved on a label sent `POST .../collections/<id>/unsave`, the 25 posts left the list and the server's timeline was empty. Undo sent `.../save`. After a reader cycle and Refresh the posts were back.
+- A token the server does not know gave 401 and the page asked for a new token. A user with no saved collection got the "feed is quiet" message.
+- The direct message never appeared. HEAD, `limit=0`, `limit=-1`, `limit=abc` and a junk `max_id` all answered 200 (a bad limit means the default). `max_id=0` gives an empty list. Unsave of a collection that was never saved is a 200 with `saved: false`. An unknown collection id is a 404.
+
+What the run found in Emissary, fixed on `qwerty/home-feed-fixes`:
+
+1. A browser on another origin could not read `Link`, because the CORS setup did not list it in `Access-Control-Expose-Headers`. Through `live-proxy.mjs` the page is same-origin, so it never showed. Now exposed.
+2. Saving a collection again after unsaving it (or saving it after another user's save had been read) brought no old posts back. The reader keeps one stop point per account for everyone, and the page showed an empty feed after Undo. Before the fix, a resave plus a reader cycle left the page with 0 posts. Saving now clears the stop points of the collection's members. The posts arrive with the next scheduled read, not at once.
+
+Not run or not checked:
+
+- Federation with a remote server, so every post here came from a local member.
+- A revoked token. The 401 case used an altered token.
+- Cross-origin use of the page without the proxy. Save and unsave are POST requests, which Emissary refuses from another origin, so only the timeline GET can work that way, and that was tested only as a header check in Emissary's unit tests.
+- The scheduled hourly tick (the task was queued by hand).
+- A saved collection whose owner has no Recommends name: the label shows the owner's display name ("Reader Pub" here), which is the server's rule.
 
 ## Not wired yet
 
