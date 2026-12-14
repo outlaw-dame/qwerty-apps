@@ -71,7 +71,7 @@ The first time a tab uses a server, the bar at the top shows its full address an
 http://localhost:8787/AniF7v4%20Newsfeed.dc.html?theme=ios&live=http://localhost:8787
 ```
 
-The **Subscriptions** tab then shows `GET /api/v1/emissary/timelines/home?limit=20`. If that route answers 404 (an older Emissary) the page uses `GET /api/v1/timelines/home` instead and shows no labels. A failure after three tries, a 401 or 403, or an empty timeline is handled as in the onboarding: "Demo data" with Retry, token removed and asked for again, or an empty-feed message.
+The **Subscriptions** tab then shows `GET /api/v1/emissary/timelines/home?limit=20`. If that route answers 404 (an older Emissary) the page uses `GET /api/v1/timelines/home` instead and shows no labels. A failure after three tries, a 401 or 403, or an empty timeline is handled as in the onboarding: "Demo data" with Retry, token removed and asked for again, or an empty-feed message. A 403 on save or unsave only shows the missing-scope message: the token still reads, so it is kept. A save that fails with a 401 for an old token, after a new one was pasted, is ignored.
 
 What to check:
 

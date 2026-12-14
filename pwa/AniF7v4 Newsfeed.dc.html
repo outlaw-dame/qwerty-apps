@@ -868,7 +868,7 @@ class Component extends DCLogic {
   }
   lfGet(path, gen) {
     const lf = this.lf;
-    return QwertyLive.request(lf.sess, path, { gone: () => this._gone || lf.gen !== gen, onAuthFail: st => this.lfAuth(st) });
+    return QwertyLive.request(lf.sess, path, { gone: () => this._gone || lf.gen !== gen, onAuthFail: (st, tok) => this.lfAuth(st, tok) });
   }
   // Turns the answer into checked items and the path of the next older page. The next path is rebuilt by QwertyLive.nextPath from
   // the Link header, so a header naming another host can never send the token there.
@@ -957,6 +957,9 @@ class Component extends DCLogic {
         if (lf.gen !== gen) return;
         const m = this.lfMerge(p.items, lf.items);
         lf.items = m.items.slice(0, this.LF_MAX_ITEMS); if (!m.keepNext) lf.next = p.next;
+        // The old next link points past the posts that were loaded before. Once the list is at the cap (the same point where
+        // lfMore stops) some of those can have been cut, so a link kept from before would skip them. Stop paging instead.
+        if (lf.items.length >= this.LF_MAX_ITEMS) lf.next = '';
         lf.more = ''; lf.lastAt = Date.now(); this.lfNote(p.items);
         lf.st = lf.items.length ? 'ok' : 'empty';
       } catch (e) {
@@ -964,10 +967,12 @@ class Component extends DCLogic {
       } finally { if (lf.gen === gen) lf.refreshing = false; }
     });
   }
-  // The server refused the token (401 or 403): forget it, drop what depended on it and ask for a new one.
-  lfAuth(status) {
+  // The server refused the token (401 or 403): forget it, drop what depended on it and ask for a new one. `used` is the token the
+  // failing request was sent with. If the person has pasted a different one since, this is a late answer about the old token and
+  // the new one is left alone.
+  lfAuth(status, used) {
     const lf = this.lf;
-    if (!lf || !lf.sess.token) return;
+    if (!lf || !lf.sess.token || (used !== undefined && used !== lf.sess.token)) return;
     QwertyLive.forget(lf.sess);
     lf.gen++; lf.job = null; lf.kind = ''; lf.refreshing = false; lf.items = []; lf.next = ''; lf.more = ''; lf.st = 'demo';
     lf.err = QwertyLive.words(status) + ' The saved token was removed. Paste a new one to go on.';
@@ -1114,18 +1119,29 @@ class Component extends DCLogic {
 
   lfMode() { const lf = this.lf; return lf.items.length ? 'live' : lf.st === 'empty' ? 'empty' : lf.st === 'loading' ? 'loading' : 'demo'; }
   lfSkeleton() { return '<div data-lf><div data-lf-bar role="status"></div><div data-lf-list></div><div data-lf-foot></div></div>'; }
+  // Rebuilding a region removes the control the person just used, and focus would drop to the page. This notes which control had
+  // focus, runs the rebuild, then puts focus on the matching new control (a Retry becomes a Refresh), or on the region itself.
+  lfKeepFocus(box, rebuild) {
+    const a = document.activeElement, inside = box.contains(a), key = inside && a !== box ? a.dataset.act || a.dataset.lfKey || '' : '';
+    rebuild();
+    if (!inside) return;
+    const pick = k => k && box.querySelector('[data-act="' + k + '"]:not(:disabled), [data-lf-key="' + k + '"]:not(:disabled)');
+    const next = pick(key) || pick(key === 'lf-retry' ? 'lf-refresh' : '');
+    if (next) next.focus();
+    else { box.tabIndex = -1; box.focus({ preventScroll: true }); }
+  }
   lfBar(bar, mode) {
     const lf = this.lf, s = lf.sess, ready = !lf.bad && s.ok && !!s.token;
     const sig = JSON.stringify([lf.bad, s.ok, !!s.token, s.note, mode, lf.err, lf.refreshing]);
     if (bar.dataset.sig === sig) return;
     bar.dataset.sig = sig;
-    const btn = (label, act, css) => this.lfEl('button', 'width:auto;height:28px;padding:0 12px;border:0;border-radius:8px;background:var(--fg1);color:var(--bg);font-family:inherit;font-size:13px;font-weight:600;cursor:pointer' + (css || ''), { type: 'button', 'data-act': act }, [label]);
+    const btn = (label, act, css) => this.lfEl('button', 'width:auto;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--fg1);color:var(--bg);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer' + (css || ''), { type: 'button', 'data-act': act }, [label]);
     const row = kids => this.lfEl('div', 'display:flex;align-items:center;gap:8px;flex-wrap:wrap', {}, kids);
     const rows = [];
     if (!lf.bad) rows.push(this.lfEl('span', 'font-weight:600;color:var(--fg1)', {}, ['Live: ' + s.host]));
     if (!lf.bad && !s.ok) rows.push(row(['Nothing is requested until you confirm this server.', btn('Yes, use this server', 'lf-confirm')]));
     if (!lf.bad && s.ok && !s.token) {
-      const input = this.lfEl('input', 'flex:1;min-width:0;height:28px;padding:0 8px;border:0;border-radius:8px;background:var(--bg-elevated);font-family:inherit;font-size:13px;color:var(--fg1)', { type: 'password', 'aria-label': 'Access token', placeholder: 'Access token', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
+      const input = this.lfEl('input', 'flex:1;min-width:0;height:44px;padding:0 12px;border:0;border-radius:12px;background:var(--bg-elevated);font-family:inherit;font-size:16px;color:var(--fg1)', { 'data-lf-key': 'lf-token', type: 'password', 'aria-label': 'Access token', placeholder: 'Access token', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
       input.value = lf.draft || '';
       input.addEventListener('input', () => { lf.draft = input.value; });
       input.addEventListener('keydown', e => { if (e.key === 'Enter') { e.preventDefault(); lf.draft = input.value; this.lfConnect(); } });
@@ -1135,8 +1151,8 @@ class Component extends DCLogic {
     if (lf.err) rows.push(row([lf.err, ready && mode !== 'demo' ? btn('Retry', 'lf-retry') : null]));
     if (mode === 'demo') rows.push(row(['Demo data', ready ? btn('Retry', 'lf-retry') : null]));
     if (ready && (mode === 'live' || mode === 'empty')) rows.push(row([lf.refreshing ? 'Refreshing…' : null, btn('Refresh', 'lf-refresh', lf.refreshing ? ';opacity:0.6' : '')]));
-    bar.replaceChildren(...rows.filter(Boolean));
-    bar.style.cssText = 'display:flex;flex-direction:column;gap:4px;padding:6px 12px;background:var(--bg-recess);box-shadow:inset 0 -1px 0 var(--line);font-size:12px;line-height:1.4;color:var(--fg2)';
+    this.lfKeepFocus(bar, () => bar.replaceChildren(...rows.filter(Boolean)));
+    bar.style.cssText = 'outline:none;display:flex;flex-direction:column;gap:4px;padding:6px 12px;background:var(--bg-recess);box-shadow:inset 0 -1px 0 var(--line);font-size:12px;line-height:1.4;color:var(--fg2)';
   }
   // The first post that is at least partly in view, and where it sits, so the list can be put back after posts above it change.
   lfAnchor(list, pc) {
@@ -1181,11 +1197,12 @@ class Component extends DCLogic {
     const lf = this.lf, sig = JSON.stringify([mode, !!lf.next, lf.more, lf.moreErr]);
     if (foot.dataset.sig === sig) return;
     foot.dataset.sig = sig;
-    if (mode !== 'live' || !lf.next) { foot.replaceChildren(); return; }
+    if (mode !== 'live' || !lf.next) { this.lfKeepFocus(foot, () => foot.replaceChildren()); return; }
     const b = this.lfEl('button', 'width:auto;height:44px;padding:0 20px;border:0;border-radius:999px;background:var(--bg-recess);color:var(--fg1);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer', { type: 'button', 'data-act': 'lf-more' }, [lf.more === 'loading' ? 'Loading…' : lf.more === 'error' ? 'Try again' : 'Load older posts']);
-    if (lf.more === 'loading') b.disabled = true;
-    foot.replaceChildren(...(lf.more === 'error' ? [this.lfEl('span', 'font-size:13px;color:var(--fg2)', {}, [lf.moreErr])] : []), b);
-    foot.setAttribute('style', 'display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 20px 32px');
+    // aria-disabled, not disabled, so the button keeps focus while the page loads (lfMore ignores a press while a request is out)
+    if (lf.more === 'loading') b.setAttribute('aria-disabled', 'true');
+    this.lfKeepFocus(foot, () => foot.replaceChildren(...(lf.more === 'error' ? [this.lfEl('span', 'font-size:13px;color:var(--fg2)', {}, [lf.moreErr])] : []), b));
+    foot.setAttribute('style', 'outline:none;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 20px 32px');
   }
   lfPaint() {
     const lf = this.lf, root = this.appRef.current, wrap = root && root.querySelector('[data-lf]');
@@ -1211,7 +1228,10 @@ class Component extends DCLogic {
     const my = c.seq, gen = lf.gen;
     this.lfSaveRepaint(id);
     try {
-      await QwertyLive.request(lf.sess, '/api/v1/emissary/collections/' + encodeURIComponent(id) + '/' + (want ? 'save' : 'unsave'), { method: 'POST', okStatus: want ? [] : [404], gone: () => this._gone, onAuthFail: st => this.lfAuth(st) });
+      // idempotent: Emissary returns the existing row when a collection is saved twice, and unsave succeeds when there is nothing
+      // to remove, so repeating either one after a timeout cannot do harm. That is the only reason a POST is retried here.
+      // A 403 means the token cannot write but can still read, so it is kept and only the message is shown (a 401 drops it).
+      await QwertyLive.request(lf.sess, '/api/v1/emissary/collections/' + encodeURIComponent(id) + '/' + (want ? 'save' : 'unsave'), { method: 'POST', idempotent: true, okStatus: want ? [] : [404], gone: () => this._gone, onAuthFail: (st, tok) => { if (st === 401) this.lfAuth(st, tok); } });
     } catch (e) {
       if (c.seq === my) { this.acolSaved[id] = was; c.busy = false; this.lfSaveRepaint(id); }
       this.toast(this.lfWhy(e));

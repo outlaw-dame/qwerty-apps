@@ -297,13 +297,48 @@ test.describe('saving a collection from its label', () => {
     expect(calls.filter(c => c.method === 'POST')).toHaveLength(3);
   });
 
-  test('a 403 on unsave says the scope is missing and asks for a new token', async ({ page }) => {
-    mockEmissary(page, { ['GET ' + HOME]: both, 'POST /api/v1/emissary/collections/:id/unsave': () => ({ status: 403, json: {} }) });
+  test('a 403 on unsave says the scope is missing, keeps the token that still reads, and leaves the list alone', async ({ page }) => {
+    const calls = mockEmissary(page, { ['GET ' + HOME]: both, 'POST /api/v1/emissary/collections/:id/unsave': () => ({ status: 403, json: {} }) });
     await page.goto(liveUrl());
     await unsaveBtn(page).first().click();
     await expect(page.getByText('The token is missing a scope. It needs read and write.').first()).toBeVisible();
-    await expect(page.locator('[data-lf-bar]').getByLabel('Access token')).toBeVisible();
-    expect(await page.evaluate(() => sessionStorage.getItem('qwerty-live-token'))).toBeNull();
+    // No prompt for a new token, the token stays stored, the posts stay, and the toggle is back to saved and usable
+    await expect(page.locator('[data-lf-bar]').getByLabel('Access token')).toHaveCount(0);
+    expect(await page.evaluate(() => sessionStorage.getItem('qwerty-live-token'))).toContain(TOKEN);
+    await expect(item(page, '2')).toBeVisible();
+    await expect(item(page, '2').locator('button[data-act="acol-save"]')).toHaveAttribute('aria-pressed', 'true');
+    await expect(item(page, '2').locator('button[data-act="acol-save"]')).toBeEnabled();
+    // A refused write is not tried again, and reading still works with the same token
+    expect(calls.filter(c => c.method === 'POST')).toHaveLength(1);
+    await page.getByRole('button', { name: 'Refresh' }).click();
+    await expect.poll(() => calls.filter(c => c.path === HOME).length).toBe(2);
+    expect(calls.filter(c => c.path === HOME).every(c => c.auth === 'Bearer ' + TOKEN)).toBe(true);
+  });
+
+  test('a late 401 answering a request made with an old token does not remove the token pasted since', async ({ page }) => {
+    let release; const gate = new Promise(r => { release = r; }); let gets = 0;
+    const calls = mockEmissary(page, {
+      ['GET ' + HOME]: () => ++gets === 2 ? { status: 401, json: {} } : both(),
+      'POST /api/v1/emissary/collections/:id/unsave': async () => { await gate; return { status: 401, json: {} }; }
+    });
+    await page.goto(liveUrl());
+    await unsaveBtn(page).first().click();
+    await expect.poll(() => calls.filter(c => c.method === 'POST').length).toBe(1);
+    // The refresh is refused: the old token goes and a new one is pasted
+    await page.getByRole('button', { name: 'Refresh' }).click();
+    const bar = page.locator('[data-lf-bar]');
+    await expect(bar.getByLabel('Access token')).toBeVisible();
+    await bar.getByLabel('Access token').fill('new_token_12345678');
+    await bar.getByRole('button', { name: 'Connect' }).click();
+    await expect(item(page, '2')).toBeVisible();
+    // Now the save that was sent with the old token is refused
+    release();
+    await expect(page.getByText('The server refused the token.').first()).toBeVisible();
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => sessionStorage.getItem('qwerty-live-token'))).toContain('new_token_12345678');
+    await expect(bar.getByLabel('Access token')).toHaveCount(0);
+    await expect(item(page, '2')).toBeVisible();
+    expect(calls.filter(c => c.path === HOME).at(-1).auth).toBe('Bearer new_token_12345678');
   });
 
   test('a token refused on a list request while a save is in flight does not leave the toggle locked', async ({ page }) => {
@@ -370,5 +405,364 @@ test.describe('saving a collection from its label', () => {
     await expect(list(page)).not.toContainText('via ');
     await expect(page.locator('button[data-act="acol-save"]')).toHaveCount(0);
     expect(calls.filter(c => c.method === 'POST')).toHaveLength(0);
+  });
+});
+
+// ---- Helpers for the tests below ----
+// The page component is not exposed, so reach its logic object through React's fiber on a rendered node and run `fn(logic, arg)` there.
+const logic = (page, fn, arg) => page.evaluate(([src, a]) => {
+  const el = [...document.querySelectorAll('*')].find(e => Object.keys(e).some(k => k.startsWith('__reactFiber$')));
+  let f = el[Object.keys(el).find(k => k.startsWith('__reactFiber$'))];
+  while (f && !(f.stateNode && f.stateNode.logic)) f = f.return;
+  return (0, eval)('(' + src + ')')(f.stateNode.logic, a);
+}, [fn.toString(), arg]);
+const itemIds = page => logic(page, c => c.lf.items.map(i => i.id));
+const gate = () => { let release; const wait = new Promise(r => { release = r; }); return { wait, release }; };
+// Which control has keyboard focus: its data-act, or bar / foot for those regions, else the tag name (BODY means focus was lost)
+const active = page => page.evaluate(() => { const a = document.activeElement; return a.dataset.act || (a.hasAttribute('data-lf-bar') ? 'bar' : a.hasAttribute('data-lf-foot') ? 'foot' : a.tagName); });
+// A server whose pages hold sizes[n] posts each, counting down from 1000, each with a Link to the next older page
+const chain = sizes => c => {
+  const m = /max_id=(\d+)/.exec(c.search), top = m ? +m[1] - 1 : 1000, idx = m ? Math.round((1000 - top) / 80) : 0, n = sizes[Math.min(idx, sizes.length - 1)];
+  const posts = Array.from({ length: n }, (_, i) => status(top - i));
+  return pg(posts, LIVE + HOME + '?limit=20&max_id=' + (top - n + 1));
+};
+const more = page => page.evaluate(() => document.querySelector('[data-act="lf-more"]').click());
+
+test.describe('keyboard focus stays on the control that was used', () => {
+  test('Refresh keeps focus while it runs and after', async ({ page }) => {
+    const g = gate();
+    mockEmissary(page, { ['GET ' + HOME]: async (c, n) => { if (n > 1) await g.wait; return pg([status(1)]); } });
+    await page.goto(liveUrl());
+    await expect(item(page, '1')).toBeVisible();
+    await page.locator('[data-act="lf-refresh"]').focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('[data-lf-bar]')).toContainText('Refreshing');
+    expect(await active(page)).toBe('lf-refresh');
+    g.release();
+    await expect(page.locator('[data-lf-bar]')).not.toContainText('Refreshing');
+    expect(await active(page)).toBe('lf-refresh');
+  });
+
+  test('Retry leaves focus in the status bar, not on the page', async ({ page }) => {
+    const g = gate(); let up = false;
+    mockEmissary(page, { ['GET ' + HOME]: async () => { if (!up) return { status: 400, json: {} }; await g.wait; return pg([status(1)]); } });
+    await page.goto(liveUrl());
+    await expect(page.getByRole('button', { name: 'Retry' })).toBeVisible();
+    up = true;
+    await page.getByRole('button', { name: 'Retry' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('[data-lf-bar]')).not.toContainText('Demo data');
+    expect(await active(page)).toBe('bar');
+    g.release();
+    await expect(item(page, '1')).toBeVisible();
+    expect(await active(page)).not.toBe('BODY');
+  });
+
+  test('Connect leaves focus in the status bar, not on the page', async ({ page }) => {
+    const g = gate();
+    mockEmissary(page, { ['GET ' + HOME]: async () => { await g.wait; return pg([status(1)]); } });
+    await page.goto(PATH + '&live=' + encodeURIComponent(LIVE));
+    const bar = page.locator('[data-lf-bar]');
+    await bar.getByLabel('Access token').fill('new_token_12345678');
+    await bar.getByRole('button', { name: 'Connect' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(bar.getByLabel('Access token')).toHaveCount(0);
+    expect(await active(page)).toBe('bar');
+    g.release();
+    await expect(item(page, '1')).toBeVisible();
+    expect(await active(page)).not.toBe('BODY');
+  });
+
+  test('a token typed and sent with Enter does not lose focus either', async ({ page }) => {
+    mockEmissary(page, { ['GET ' + HOME]: () => ({ status: 400, json: {} }) });
+    await page.goto(PATH + '&live=' + encodeURIComponent(LIVE));
+    const input = page.locator('[data-lf-bar]').getByLabel('Access token');
+    await input.fill('short');
+    await input.press('Enter');
+    await expect(page.locator('[data-lf-bar]')).toContainText('does not look like an access token');
+    expect(await active(page)).not.toBe('BODY');
+    expect(await page.evaluate(() => document.activeElement.getAttribute('aria-label'))).toBe('Access token');
+  });
+
+  test('"Yes, use this server" leaves focus in the status bar', async ({ page }) => {
+    await unconfirmed(page);
+    mockEmissary(page, { ['GET ' + HOME]: () => pg([status(8)]) });
+    await page.goto(liveUrl());
+    await page.getByRole('button', { name: 'Yes, use this server' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(item(page, '8')).toBeVisible();
+    expect(await active(page)).not.toBe('BODY');
+  });
+
+  test('"Load older posts" keeps focus while loading, and the foot when the button goes away', async ({ page }) => {
+    const g = gate();
+    mockEmissary(page, { ['GET ' + HOME]: async c => { if (!c.search.includes('max_id=40')) return pg([status(50)], LIVE + HOME + '?limit=20&max_id=40'); await g.wait; return pg([status(39)]); } });
+    await page.goto(liveUrl());
+    await page.getByRole('button', { name: 'Load older posts' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(page.locator('[data-act="lf-more"]')).toHaveText('Loading…');
+    expect(await active(page)).toBe('lf-more');
+    // Pressing it again while it loads does nothing
+    await page.keyboard.press('Enter');
+    g.release();
+    await expect(item(page, '39')).toBeVisible();
+    await expect(page.locator('[data-act="lf-more"]')).toHaveCount(0);
+    expect(await active(page)).toBe('foot');
+  });
+
+  test('the button stays when more pages follow', async ({ page }) => {
+    mockEmissary(page, { ['GET ' + HOME]: chain([3]) });
+    await page.goto(liveUrl());
+    await page.getByRole('button', { name: 'Load older posts' }).focus();
+    await page.keyboard.press('Enter');
+    await expect(item(page, '997')).toBeVisible();
+    await expect(page.getByRole('button', { name: 'Load older posts' })).toBeVisible();
+    expect(await active(page)).toBe('lf-more');
+  });
+});
+
+test.describe('touch targets in the status bar', () => {
+  const tall = async (loc, min = 44) => expect((await loc.boundingBox()).height).toBeGreaterThanOrEqual(min);
+
+  test('Yes, use this server', async ({ page }) => {
+    await unconfirmed(page);
+    mockEmissary(page, {});
+    await page.goto(liveUrl());
+    await tall(page.getByRole('button', { name: 'Yes, use this server' }));
+  });
+
+  test('the token field, Connect, Retry and Refresh', async ({ page }) => {
+    let up = false;
+    mockEmissary(page, { ['GET ' + HOME]: () => up ? pg([status(1)]) : { status: 400, json: {} } });
+    await page.goto(PATH + '&live=' + encodeURIComponent(LIVE));
+    const bar = page.locator('[data-lf-bar]');
+    await tall(bar.getByLabel('Access token'));
+    await tall(bar.getByRole('button', { name: 'Connect' }));
+    await bar.getByLabel('Access token').fill('new_token_12345678');
+    await bar.getByRole('button', { name: 'Connect' }).click();
+    await tall(bar.getByRole('button', { name: 'Retry' }));
+    up = true;
+    await bar.getByRole('button', { name: 'Retry' }).click();
+    await tall(bar.getByRole('button', { name: 'Refresh' }));
+  });
+});
+
+test.describe('the 400 post limit and paging', () => {
+  test('paging stops at 400 posts', async ({ page }) => {
+    mockEmissary(page, { ['GET ' + HOME]: chain([80]) });
+    await page.goto(liveUrl());
+    for (let i = 1; i < 5; i++) { await expect(page.locator('[data-lf-id]')).toHaveCount(80 * i); await more(page); }
+    await expect(page.locator('[data-lf-id]')).toHaveCount(400);
+    await expect(page.getByRole('button', { name: 'Load older posts' })).toHaveCount(0);
+    expect(await itemIds(page)).toHaveLength(400);
+  });
+
+  test('a refresh at the limit does not keep a next link that would skip the posts it cut', async ({ page }) => {
+    let refreshed = false;
+    mockEmissary(page, { ['GET ' + HOME]: c => refreshed ? pg([...Array.from({ length: 79 }, (_, i) => status(1079 - i)), status(1000)], LIVE + HOME + '?limit=20&max_id=1000') : chain([80, 80, 80, 80, 60])(c) });
+    await page.goto(liveUrl());
+    for (let i = 1; i < 5; i++) { await expect(page.locator('[data-lf-id]')).toHaveCount(80 * i); await more(page); }
+    await expect(page.locator('[data-lf-id]')).toHaveCount(380);
+    await expect(page.getByRole('button', { name: 'Load older posts' })).toBeVisible();
+    refreshed = true;
+    await page.getByRole('button', { name: 'Refresh' }).click();
+    await expect.poll(async () => (await itemIds(page)).length).toBe(400);
+    // 59 posts below the cut are not reachable from the old link, so there is no link
+    await expect(page.getByRole('button', { name: 'Load older posts' })).toHaveCount(0);
+    expect(await logic(page, c => c.lf.next)).toBe('');
+    const ids = await itemIds(page);
+    expect(new Set(ids).size).toBe(400);
+    expect(ids[0]).toBe('1079');
+  });
+
+  test('a refresh below the limit keeps the next link', async ({ page }) => {
+    let refreshed = false;
+    mockEmissary(page, { ['GET ' + HOME]: c => refreshed ? pg([status(1001), status(1000)], LIVE + HOME + '?limit=20&max_id=1000') : pg([status(1000), status(999)], LIVE + HOME + '?limit=20&max_id=999') });
+    await page.goto(liveUrl());
+    await expect(item(page, '999')).toBeVisible();
+    refreshed = true;
+    await page.getByRole('button', { name: 'Refresh' }).click();
+    await expect(item(page, '1001')).toBeVisible();
+    expect(await logic(page, c => c.lf.next)).toBe(HOME + '?limit=20&max_id=999');
+  });
+
+  test('a page the server sends twice adds nothing and ends paging', async ({ page }) => {
+    mockEmissary(page, { ['GET ' + HOME]: () => pg([status(3), status(2)], LIVE + HOME + '?limit=20&max_id=2') });
+    await page.goto(liveUrl());
+    await expect(item(page, '3')).toBeVisible();
+    await more(page);
+    await expect(page.getByRole('button', { name: 'Load older posts' })).toHaveCount(0);
+    expect(await itemIds(page)).toEqual(['3', '2']);
+  });
+
+  test('a post repeated inside one page, or in a later page, is kept once in the list', async ({ page }) => {
+    mockEmissary(page, { ['GET ' + HOME]: c => c.search.includes('max_id') ? pg([status(2), status(1)]) : pg([status(3), status(3), status(2)], LIVE + HOME + '?limit=20&max_id=2') });
+    await page.goto(liveUrl());
+    await expect(item(page, '3')).toBeVisible();
+    expect(await itemIds(page)).toEqual(['3', '2']);
+    await more(page);
+    await expect(item(page, '1')).toBeVisible();
+    expect(await itemIds(page)).toEqual(['3', '2', '1']);
+  });
+
+  test('a refresh that reorders posts it already had does not list them twice', async ({ page }) => {
+    let n = 0;
+    mockEmissary(page, { ['GET ' + HOME]: () => ++n === 1 ? pg([status(10), status(9), status(8)]) : pg([status(9), status(10)]) });
+    await page.goto(liveUrl());
+    await expect(item(page, '8')).toBeVisible();
+    await page.getByRole('button', { name: 'Refresh' }).click();
+    await expect.poll(() => n).toBe(2);
+    await expect.poll(async () => (await itemIds(page)).join()).toBe('9,10,8');
+  });
+
+  test('two loads at once send one request', async ({ page }) => {
+    const g = gate();
+    const calls = mockEmissary(page, { ['GET ' + HOME]: async () => { await g.wait; return pg([status(1)]); } });
+    await page.goto(liveUrl());
+    await expect.poll(() => calls.length).toBe(1);
+    await logic(page, c => { c.lfLoad(); c.lfLoad(); });
+    await page.waitForTimeout(300);
+    g.release();
+    await expect(item(page, '1')).toBeVisible();
+    expect(calls.filter(c => c.path === HOME)).toHaveLength(1);
+  });
+
+  test('an older-posts answer that arrives after the token was dropped is thrown away', async ({ page }) => {
+    const g = gate();
+    const calls = mockEmissary(page, {
+      ['GET ' + HOME]: async c => { if (!c.search.includes('max_id')) return pg([status(2, { raw: { collection: COL } }), status(1)], LIVE + HOME + '?limit=20&max_id=1'); await g.wait; return pg([status(0)]); },
+      'POST /api/v1/emissary/collections/:id/unsave': () => ({ status: 401, json: {} })
+    });
+    await page.goto(liveUrl());
+    await expect(item(page, '2')).toBeVisible();
+    await more(page);
+    await expect.poll(() => calls.filter(c => c.search.includes('max_id')).length).toBe(1);
+    await unsaveBtn(page).first().click();
+    await expect(page.locator('[data-lf-bar]').getByLabel('Access token')).toBeVisible();
+    g.release();
+    await page.waitForTimeout(400);
+    expect(await itemIds(page)).toEqual([]);
+    await expect(page.locator('[data-lf-id]')).toHaveCount(0);
+  });
+
+  test('the 60 second return-to-tab refresh waits for a minute', async ({ page }) => {
+    const calls = mockEmissary(page, { ['GET ' + HOME]: () => pg([status(1)]) });
+    await page.goto(liveUrl());
+    await expect(item(page, '1')).toBeVisible();
+    const back = () => page.evaluate(() => document.dispatchEvent(new Event('visibilitychange')));
+    await back();
+    await page.waitForTimeout(300);
+    expect(calls).toHaveLength(1);
+    await logic(page, c => { c.lf.lastAt = Date.now() - 61000; });
+    await back();
+    await expect.poll(() => calls.length).toBe(2);
+    await back();
+    await page.waitForTimeout(300);
+    expect(calls).toHaveLength(2);
+  });
+});
+
+test.describe('saving: one request per tap', () => {
+  test('a second tap on a collection that is already being saved is ignored', async ({ page }) => {
+    const g = gate();
+    const calls = mockEmissary(page, { ['GET ' + HOME]: () => pg([status(2, { raw: { collection: COL } })]), 'POST /api/v1/emissary/collections/:id/unsave': async () => { await g.wait; return { json: {} }; } });
+    await page.goto(liveUrl());
+    await expect(unsaveBtn(page)).toHaveCount(1);
+    await logic(page, c => { c.lfSave('a1b2c3d4e5f6a1b2c3d4e5f6'); c.lfSave('a1b2c3d4e5f6a1b2c3d4e5f6'); });
+    await page.waitForTimeout(300);
+    g.release();
+    await expect(item(page, '2')).toHaveCount(0);
+    expect(calls.filter(c => c.method === 'POST').map(c => c.path.split('/').pop())).toEqual(['unsave']);
+  });
+});
+
+test.describe('what the page draws from server content', () => {
+  const full = (extra = {}) => status(7, { raw: { content: '<p>one<br>two</p><p>three</p>', ...extra } });
+
+  test('line breaks are kept, and script, style, noscript and template text is not shown', async ({ page }) => {
+    mockEmissary(page, { ['GET ' + HOME]: () => pg([full({ content: '<p>one<br>two</p><script>SCRIPTWORD</script><style>STYLEWORD</style><noscript>NOSCRIPTWORD</noscript><template>TEMPLATEWORD</template><p>three</p>' })]) });
+    await page.goto(liveUrl());
+    const post = item(page, '7');
+    await expect(post).toContainText('three');
+    expect(await post.locator('p br').count()).toBe(1);
+    const t = await post.innerText();
+    for (const w of ['SCRIPTWORD', 'STYLEWORD', 'NOSCRIPTWORD', 'TEMPLATEWORD']) expect(t).not.toContain(w);
+    expect(t).toMatch(/one\s*\n\s*two/);
+  });
+
+  test('only image attachments are drawn, from the preview, and images do not send a referrer', async ({ page }) => {
+    mockEmissary(page, { ['GET ' + HOME]: () => pg([full({ media_attachments: [
+      { type: 'video', url: 'https://remote.example/v.mp4', preview_url: 'https://remote.example/vp.png' },
+      { type: 'image', url: 'https://remote.example/full.png', preview_url: 'https://remote.example/prev.png', description: 'a cat' },
+      { type: 'image', url: 'javascript:alert(1)' }
+    ] })]) });
+    await page.goto(liveUrl());
+    const post = item(page, '7');
+    await expect(post).toContainText('three');
+    const imgs = await post.locator('img').evaluateAll(l => l.map(i => ({ src: i.getAttribute('src'), alt: i.alt, rp: i.getAttribute('referrerpolicy') })));
+    // The avatar comes first, then the one image attachment
+    expect(imgs).toEqual([{ src: 'https://remote.example/a.png', alt: '', rp: 'no-referrer' }, { src: 'https://remote.example/prev.png', alt: 'a cat', rp: 'no-referrer' }]);
+  });
+
+  test('a post that boosts a boost is dropped, a single boost shows the original', async ({ page }) => {
+    const inner = status(6, { raw: { content: '<p>deep</p>' } });
+    mockEmissary(page, { ['GET ' + HOME]: () => pg([
+      status(5, { raw: { reblog: status(8, { raw: { reblog: inner } }) } }),
+      status(4, { raw: { reblog: status(3, { raw: { content: '<p>original</p>' } }) } }),
+      status(2)
+    ]) });
+    await page.goto(liveUrl());
+    await expect(item(page, '2')).toBeVisible();
+    await expect(item(page, '5')).toHaveCount(0);
+    await expect(item(page, '4')).toContainText('reposted');
+    await expect(item(page, '4')).toContainText('original');
+    expect(await itemIds(page)).toEqual(['4', '2']);
+  });
+
+  test('links with a user name or password are plain text, here and in the shared address check', async ({ page }) => {
+    mockEmissary(page, { ['GET ' + HOME]: () => pg([full({ content: '<p><a href="https://user:pw@ok.example/x">cred link</a> <a href="https://ok.example/y">fine link</a></p>', account: { id: 'u', acct: 'mara', display_name: 'Mara', url: 'https://u:p@remote.example/@mara', avatar: 'https://u:p@remote.example/a.png' } })]) });
+    await page.goto(liveUrl());
+    const post = item(page, '7');
+    await expect(post).toContainText('cred link');
+    expect(await post.locator('a').evaluateAll(l => l.map(a => a.href))).toEqual(['https://ok.example/y']);
+    expect(await post.locator('img').count()).toBe(0);
+    expect(await page.evaluate(() => [QwertyLive.url('https://u:p@a.example/'), QwertyLive.url('https://u@a.example/'), QwertyLive.url('https://a.example/p')])).toEqual(['', '', 'https://a.example/p']);
+  });
+
+  test('the token field hides what is typed', async ({ page }) => {
+    mockEmissary(page, {});
+    await page.goto(PATH + '&live=' + encodeURIComponent(LIVE));
+    const input = page.locator('[data-lf-bar]').getByLabel('Access token');
+    await expect(input).toHaveAttribute('type', 'password');
+    await expect(input).toHaveAttribute('autocomplete', 'off');
+  });
+});
+
+test.describe('requests', () => {
+  test('every request refuses redirects, sends no cookies or referrer, and is not cached', async ({ page }) => {
+    // The browser and Playwright both end a mocked redirect as a network error, so the options themselves are what can be checked
+    await page.addInitScript(() => { const f = window.fetch; window.__inits = []; window.fetch = (u, o) => { window.__inits.push({ u: String(u), ...o, headers: undefined, signal: undefined }); return f(u, o); }; });
+    mockEmissary(page, { ['GET ' + HOME]: () => pg([status(2, { raw: { collection: COL } })]), 'POST /api/v1/emissary/collections/:id/unsave': () => ({ json: {} }) });
+    await page.goto(liveUrl());
+    await unsaveBtn(page).first().click();
+    await expect(page.getByText('Removed from your saved collections.')).toBeVisible();
+    const inits = await page.evaluate(() => window.__inits.filter(i => i.u.startsWith('https://emissary.test')));
+    expect(inits.map(i => i.method)).toEqual(['GET', 'POST']);
+    for (const i of inits) expect([i.redirect, i.credentials, i.referrerPolicy, i.cache]).toEqual(['error', 'omit', 'no-referrer', 'no-store']);
+  });
+
+  test('only a GET, or a call marked repeat-safe, is tried again', async ({ page }) => {
+    test.setTimeout(60000);
+    const calls = mockEmissary(page, { 'GET /api/v1/probe': () => ({ status: 503, json: {} }), 'POST /api/v1/probe': () => ({ status: 503, json: {} }) });
+    await page.goto(liveUrl());
+    await expect(page.locator('[data-lf-bar]')).toBeVisible();
+    const before = calls.length;
+    const run = o => page.evaluate(async o => { try { await QwertyLive.request({ origin: 'https://emissary.test', token: 'tok_9f3a1c7e2b5d48a6' }, '/api/v1/probe', o); } catch (e) { return e.status; } }, o);
+    expect(await run({ method: 'POST' })).toBe(503);
+    expect(calls.slice(before).filter(c => c.method === 'POST')).toHaveLength(1);
+    expect(await run({ method: 'POST', idempotent: true })).toBe(503);
+    expect(calls.slice(before).filter(c => c.method === 'POST')).toHaveLength(4);
+    expect(await run({})).toBe(503);
+    expect(calls.slice(before).filter(c => c.method === 'GET' && c.path === '/api/v1/probe')).toHaveLength(3);
   });
 });

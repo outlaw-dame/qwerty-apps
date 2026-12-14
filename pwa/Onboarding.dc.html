@@ -960,9 +960,11 @@ class Component extends DCLogic {
     this.lvEnter(this.state.page); this.forceUpdate();
   };
   // The server refused the token (401 or 403): forget it, drop the lists that depended on it, and ask for a new one.
-  lvForget(status) {
+  // `used` is the token the failing request was sent with. When the person has pasted a newer token since, the refusal is about
+  // the old one and the new token stays.
+  lvForget(status, used) {
     const lv = this.lv;
-    if (!lv || !lv.token) return;
+    if (!lv || !lv.token || (used !== undefined && used !== lv.token)) return;
     QwertyLive.forget(lv); lv.n.packs++; lv.n.people++; lv.packs = null; lv.people = null; lv.halt = true;
     lv.msg = QwertyLive.words(status) + ' The saved token was removed. Paste a new one to go on.';
     this.forceUpdate();
@@ -977,8 +979,10 @@ class Component extends DCLogic {
     this.lvEnter(this.state.page); this.forceUpdate();
   };
   // One request with the Bearer token (live-core.js has the retries and backoff). Resolves the parsed JSON; a 401 or 403 also drops the token.
+  // Every call this page makes (follow, unfollow, follow a tag, dismiss a suggestion) sets a state, so sending it twice leaves the
+  // same result as sending it once. That is why they may be tried again; live-core.js does not retry a write unless told so.
   async lvFetch(path, o = {}) {
-    return (await QwertyLive.request(this.lv, path, { ...o, gone: () => this.gone, onAuthFail: st => this.lvForget(st) })).json;
+    return (await QwertyLive.request(this.lv, path, { idempotent: true, ...o, gone: () => this.gone, onAuthFail: (st, tok) => this.lvForget(st, tok) })).json;
   }
   // An account from the server, as the few fields the page shows, or null when it has no usable id.
   lvAcct(a) {

@@ -432,6 +432,24 @@ test.describe('with live=', () => {
     expect(calls[calls.length - 1].auth).toBe('Bearer tok_new_0123456789');
   });
 
+  test('a late 401 for a request sent with the old token does not remove the token pasted since', async ({ page }) => {
+    let release; const gate = new Promise(r => { release = r; });
+    const calls = mockEmissary(page, { ...happy(), 'POST /api/v1/accounts/:id/follow': async c => { if (c.path.includes('/s1/')) await gate; return { status: 401, json: { error: 'The access token is invalid' } }; } });
+    await page.goto(liveUrl('creators'));
+    await expect(page.getByText('Ruth Adeyemi')).toBeVisible();
+    await peopleRow(page, 'Ruth Adeyemi').getByRole('button', { name: 'Follow', exact: true }).click();
+    await expect.poll(() => calls.filter(c => c.path.includes('/s1/')).length).toBe(1);
+    await peopleRow(page, 'Ida').getByRole('button', { name: 'Follow', exact: true }).click();
+    await expect(page.getByLabel('Access token')).toBeVisible();
+    await page.getByLabel('Access token').fill('tok_new_0123456789');
+    await page.getByRole('button', { name: 'Connect' }).click();
+    await expect(page.getByText('Ruth Adeyemi')).toBeVisible();
+    release();
+    await page.waitForTimeout(500);
+    expect(await page.evaluate(() => sessionStorage.getItem('qwerty-live-token'))).toContain('tok_new_0123456789');
+    await expect(page.getByLabel('Access token')).toHaveCount(0);
+  });
+
   test('a 403 stops "Follow all" and asks for a new token', async ({ page }) => {
     const calls = mockEmissary(page, { ...happy(), 'POST /api/v1/accounts/:id/follow': () => ({ status: 403, json: { error: 'outside the authorized scopes' } }) });
     await page.goto(liveUrl('packs'));
