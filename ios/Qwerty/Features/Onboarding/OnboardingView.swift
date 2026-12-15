@@ -79,7 +79,9 @@ struct OnboardingView: View {
     }
 
     private func followPicked() {
-        for w in picked.values.sorted(by: { $0.handle < $1.handle }) { if !model.following.contains(w.id) { model.toggleFollow(w) } }
+        // Only people still on screen: picks made under interests the person has since changed are dropped.
+        let shown = Set(suggestedPacks.flatMap { $0.members.prefix(FlipboardPackSection.preview) }.map { Flipboard.writer(handle: $0).id })
+        for w in picked.values.sorted(by: { $0.handle < $1.handle }) where shown.contains(w.id) && !model.following.contains(w.id) { model.toggleFollow(w) }
     }
 
     private func signIn() async {
@@ -117,14 +119,14 @@ struct FlipboardPackSection: View {
     let pack: Flipboard.Pack
     @Binding var picked: [String: Writer]
     @Environment(\.palette) private var p
-    private let shown = 5
+    static let preview = 5
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
             Text(pack.name).font(.headline).foregroundStyle(p.fg1)
             Text(pack.bio).font(.subheadline).foregroundStyle(p.fg2)
             Text("\(pack.by) · \(pack.total) \(pack.total == 1 ? "account" : "accounts")").font(.caption).foregroundStyle(p.fg3)
-            ForEach(pack.members.prefix(shown), id: \.self) { handle in
+            ForEach(pack.members.prefix(Self.preview), id: \.self) { handle in
                 let w = Flipboard.writer(handle: handle), on = picked[w.id] != nil
                 HStack(spacing: 12) {
                     Avatar(writer: w, size: 40)

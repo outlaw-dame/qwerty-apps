@@ -91,8 +91,8 @@
   // (three tries by default) after a jittered, doubling wait; anything else fails at once. Only a GET, or a call that passes
   // `idempotent: true` (the caller vouches that repeating it is harmless), is tried again; any other call gets one try, since a
   // repeated write could be applied twice. `auth: false` is for public endpoints (GET only): no token is needed and none is sent, but the
-// request still goes only to the session's own server. A 401 or 403 calls `onAuthFail(status, token)` with the token this request used, so the
-  // page can tell a refusal of the current token from a late answer to an older one. Resolves { json, headers }. Nothing from the
+  // request still goes only to the session's own server. A 401 or 403 calls `onAuthFail(status, token)` with the token this request
+  // used, so the page can tell a refusal of the current token from a late answer to an older one. Resolves { json, headers }. Nothing from the
   // request, token included, is ever logged. `path` must be a path on that server; it can never name another host.
   async function request(s, path, { method = 'GET', timeout = 10000, tries = 3, idempotent = method === 'GET', okStatus = [], gone = () => false, auth = true, onAuthFail } = {}) {
     if (typeof path !== 'string' || path[0] !== '/' || path[1] === '/' || path.indexOf('\\') >= 0) throw Object.assign(new Error(words(0)), { status: 0 });
