@@ -1,0 +1,4992 @@
+{
+ "generatedFrom": [
+  "pwa/Onboarding.dc.html",
+  "pwa/AniF7v4.dc.html"
+ ],
+ "magazineHandles": [
+  "@following-the-fediverse-mike@flipboard.com",
+  "@the-ai-economy-thekenyeung@flipboard.com",
+  "@travel-tips-AfarMedia@flipboard.com",
+  "@the-places-cntraveler@flipboard.com",
+  "@travel-guides-travelleisure@flipboard.com",
+  "@travel-euronews@flipboard.com"
+ ],
+ "accounts": [
+  {
+   "id": "fbmike",
+   "name": "Mike McCue",
+   "handle": "@mike@flipboard.com",
+   "bio": "CEO, Co-founder Flipboard. I love design, startups, exploration, photo journalism and classic wooden boats.",
+   "avatar": {
+    "initials": "M",
+    "bg": "#7a3b2e",
+    "fg": "#ffffff"
+   },
+   "magazine": false,
+   "curator": null,
+   "curatorHandle": null,
+   "noFeaturePolicy": true,
+   "since": "December 2023"
+  },
+  {
+   "id": "fbfedi",
+   "name": "Following The Fediverse",
+   "handle": "@following-the-fediverse-mike@flipboard.com",
+   "bio": "Covering the rise of the Fediverse and the decline of the walled gardens as social media transitions from closed to open.",
+   "avatar": {
+    "media": "media/photos/ani-tide-600x600.avif"
+   },
+   "magazine": true,
+   "curator": "fbmike",
+   "curatorHandle": null,
+   "noFeaturePolicy": true,
+   "since": "February 2024"
+  },
+  {
+   "id": "fbaieco",
+   "name": "The AI Economy",
+   "handle": "@the-ai-economy-thekenyeung@flipboard.com",
+   "bio": "How AI impacts business, work, society, and technology.",
+   "avatar": {
+    "media": "media/photos/ani-studio-600x600.avif"
+   },
+   "magazine": true,
+   "curator": null,
+   "curatorHandle": "@thekenyeung@flipboard.com",
+   "noFeaturePolicy": true,
+   "since": "April 2024"
+  },
+  {
+   "id": "fbtvtips",
+   "name": "Travel Tips",
+   "handle": "@travel-tips-AfarMedia@flipboard.com",
+   "bio": "Tips and ideas for travel enthusiasts. Travel Tips is a Flipboard magazine created by Afar.",
+   "avatar": {
+    "media": "media/photos/ani-window-900x600.avif"
+   },
+   "magazine": true,
+   "curator": null,
+   "curatorHandle": "@AfarMedia@flipboard.com",
+   "noFeaturePolicy": true,
+   "since": "December 2023"
+  },
+  {
+   "id": "fbtvplaces",
+   "name": "The Places",
+   "handle": "@the-places-cntraveler@flipboard.com",
+   "bio": "Your guide to destinations around the world, from must-have itineraries to the latest news, from the experts at Condé Nast Traveler.",
+   "avatar": {
+    "media": "media/photos/ani-lantern-1280x720.avif"
+   },
+   "magazine": true,
+   "curator": null,
+   "curatorHandle": "@cntraveler@flipboard.com",
+   "noFeaturePolicy": true,
+   "since": "November 2023"
+  },
+  {
+   "id": "fbtvguides",
+   "name": "Travel Guides",
+   "handle": "@travel-guides-travelleisure@flipboard.com",
+   "bio": "Plan your next trip with our travel guides: the best places to stay and things to do in popular destinations around the world.",
+   "avatar": {
+    "media": "media/photos/ani-nightbus-600x450.avif"
+   },
+   "magazine": true,
+   "curator": null,
+   "curatorHandle": "@travelleisure@flipboard.com",
+   "noFeaturePolicy": true,
+   "since": "November 2023"
+  },
+  {
+   "id": "fbtvnews",
+   "name": "Travel",
+   "handle": "@travel-euronews@flipboard.com",
+   "bio": "Euronews Travel's selection of the latest trends about travel and eco-friendly ideas.",
+   "avatar": {
+    "media": "media/photos/ani-door3-900x600.avif"
+   },
+   "magazine": true,
+   "curator": null,
+   "curatorHandle": "@euronews@flipboard.com",
+   "noFeaturePolicy": true,
+   "since": "December 2023"
+  }
+ ],
+ "creators": [
+  {
+   "id": "fbmag_fedi",
+   "kind": "person",
+   "name": "Following The Fediverse",
+   "handle": "@following-the-fediverse-mike@flipboard.com",
+   "bio": "Magazine by @mike@flipboard.com. Covering the rise of the Fediverse and the decline of the walled gardens.",
+   "avatar": {
+    "media": "media/photos/ani-tide-600x600.avif"
+   },
+   "tags": [
+    "Tech",
+    "Politics"
+   ],
+   "magazine": true,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbmag_aieco",
+   "kind": "person",
+   "name": "The AI Economy",
+   "handle": "@the-ai-economy-thekenyeung@flipboard.com",
+   "bio": "Magazine by @thekenyeung@flipboard.com. How AI impacts business, work, society, and technology.",
+   "avatar": {
+    "media": "media/photos/ani-studio-600x600.avif"
+   },
+   "tags": [
+    "AI",
+    "Business & Finance"
+   ],
+   "magazine": true,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbmag_tvtips",
+   "kind": "person",
+   "name": "Travel Tips",
+   "handle": "@travel-tips-AfarMedia@flipboard.com",
+   "bio": "Magazine by @AfarMedia@flipboard.com. Tips and ideas for travel enthusiasts.",
+   "avatar": {
+    "media": "media/photos/ani-window-900x600.avif"
+   },
+   "tags": [
+    "Leisure & Travel"
+   ],
+   "magazine": true,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbmag_tvplaces",
+   "kind": "person",
+   "name": "The Places",
+   "handle": "@the-places-cntraveler@flipboard.com",
+   "bio": "Magazine by @cntraveler@flipboard.com. Destinations around the world, from must-have itineraries to the latest news.",
+   "avatar": {
+    "media": "media/photos/ani-lantern-1280x720.avif"
+   },
+   "tags": [
+    "Leisure & Travel"
+   ],
+   "magazine": true,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbmag_tvguides",
+   "kind": "person",
+   "name": "Travel Guides",
+   "handle": "@travel-guides-travelleisure@flipboard.com",
+   "bio": "Magazine by @travelleisure@flipboard.com. The best places to stay and things to do in popular destinations around the world.",
+   "avatar": {
+    "media": "media/photos/ani-nightbus-600x450.avif"
+   },
+   "tags": [
+    "Leisure & Travel"
+   ],
+   "magazine": true,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbmag_tvnews",
+   "kind": "person",
+   "name": "Travel",
+   "handle": "@travel-euronews@flipboard.com",
+   "bio": "Magazine by @euronews@flipboard.com. The latest trends in travel and eco-friendly ideas.",
+   "avatar": {
+    "media": "media/photos/ani-door3-900x600.avif"
+   },
+   "tags": [
+    "Leisure & Travel"
+   ],
+   "magazine": true,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbnews",
+   "kind": "org",
+   "name": "News Desk",
+   "handle": "@NewsDesk@flipboard.social",
+   "bio": "The day’s top stories, explainers and investigations you might have missed",
+   "avatar": {
+    "initials": "ND",
+    "bg": "#b3261e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Politics",
+    "Global Politics",
+    "Local news"
+   ],
+   "magazine": false,
+   "verified": true,
+   "desk": true
+  },
+  {
+   "id": "fbtechdesk",
+   "kind": "org",
+   "name": "Tech Desk",
+   "handle": "@TechDesk@flipboard.social",
+   "bio": "Tech news and deep dives on AI, social media and innovation",
+   "avatar": {
+    "initials": "TD",
+    "bg": "#b3261e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Tech",
+    "AI"
+   ],
+   "magazine": false,
+   "verified": true,
+   "desk": true
+  },
+  {
+   "id": "fbscidesk",
+   "kind": "org",
+   "name": "Science Desk",
+   "handle": "@ScienceDesk@flipboard.social",
+   "bio": "Science news, from climate change to space exploration",
+   "avatar": {
+    "initials": "SD",
+    "bg": "#b3261e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Science",
+    "Climate",
+    "Animals & Wildlife"
+   ],
+   "magazine": false,
+   "verified": true,
+   "desk": true
+  },
+  {
+   "id": "fbculturedesk",
+   "kind": "org",
+   "name": "Culture Desk",
+   "handle": "@CultureDesk@flipboard.social",
+   "bio": "Interviews, reviews and features on the arts and entertainment",
+   "avatar": {
+    "initials": "CD",
+    "bg": "#b3261e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Art",
+    "Entertainment",
+    "Film",
+    "Books",
+    "Music",
+    "Pop Culture"
+   ],
+   "magazine": false,
+   "verified": true,
+   "desk": true
+  },
+  {
+   "id": "the19th",
+   "kind": "org",
+   "name": "The 19th",
+   "handle": "@19thnews@flipboard.com",
+   "bio": "Independent nonprofit newsroom on gender, politics and policy",
+   "avatar": {
+    "initials": "19",
+    "bg": "#33456e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Politics",
+    "Local news"
+   ],
+   "magazine": false,
+   "verified": true,
+   "desk": false
+  },
+  {
+   "id": "aeon",
+   "kind": "org",
+   "name": "Aeon",
+   "handle": "@AeonMedia@flipboard.com",
+   "bio": "Aeon and Psyche magazines on ideas, psychology and philosophy",
+   "avatar": {
+    "initials": "AE",
+    "bg": "#4a3f35",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Essays",
+    "Academia",
+    "Mental Health",
+    "Science"
+   ],
+   "magazine": false,
+   "verified": true,
+   "desk": false
+  },
+  {
+   "id": "ars",
+   "kind": "org",
+   "name": "Ars Technica",
+   "handle": "@ArsTechnica@flipboard.com",
+   "bio": "News, reviews and analysis of tech trends",
+   "avatar": {
+    "initials": "AT",
+    "bg": "#8a3a1f",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Tech",
+    "AI",
+    "Science"
+   ],
+   "magazine": false,
+   "verified": true,
+   "desk": false
+  },
+  {
+   "id": "afar",
+   "kind": "org",
+   "name": "Afar",
+   "handle": "@AfarMedia@flipboard.com",
+   "bio": "Travel beyond the guidebooks",
+   "avatar": {
+    "initials": "AF",
+    "bg": "#2f5d62",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Leisure & Travel",
+    "Photography"
+   ],
+   "magazine": false,
+   "verified": true,
+   "desk": false
+  },
+  {
+   "id": "allure",
+   "kind": "org",
+   "name": "Allure",
+   "handle": "@Allure@flipboard.com",
+   "bio": "Beauty tips, trends and product reviews",
+   "avatar": {
+    "initials": "AL",
+    "bg": "#7a2e4d",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Beauty & Fashion"
+   ],
+   "magazine": false,
+   "verified": true,
+   "desk": false
+  },
+  {
+   "id": "anthropocene",
+   "kind": "org",
+   "name": "Anthropocene",
+   "handle": "@AnthropoceneMag@flipboard.com",
+   "bio": "How we can build a sustainable human age",
+   "avatar": {
+    "initials": "AN",
+    "bg": "#3f5a3c",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Eco-friendly",
+    "Climate",
+    "Science"
+   ],
+   "magazine": false,
+   "verified": true,
+   "desk": false
+  },
+  {
+   "id": "allrise",
+   "kind": "org",
+   "name": "All Rise News",
+   "handle": "@allrisenews@flipboard.com",
+   "bio": "Journalism about the law and your rights",
+   "avatar": {
+    "initials": "AR",
+    "bg": "#3a3a5a",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Criminology",
+    "Politics"
+   ],
+   "magazine": false,
+   "verified": true,
+   "desk": false
+  },
+  {
+   "id": "n90min",
+   "kind": "org",
+   "name": "90min",
+   "handle": "@90min@flipboard.com",
+   "bio": "Global football coverage",
+   "avatar": {
+    "initials": "90",
+    "bg": "#1f4d3a",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Sports"
+   ],
+   "magazine": false,
+   "verified": true,
+   "desk": false
+  },
+  {
+   "id": "fbx_newyorker",
+   "kind": "org",
+   "name": "New Yorker",
+   "handle": "@NewYorker@flipboard.com",
+   "bio": "The New Yorker is an award-winning magazine and Web site that offers a signature mix of reporting…",
+   "avatar": {
+    "initials": "NY",
+    "bg": "#33456e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Essays",
+    "Fiction",
+    "Writing"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_phillytribune",
+   "kind": "org",
+   "name": "Phillytribune",
+   "handle": "@PhillyTribune@flipboard.com",
+   "bio": "Compelling news, commentary, lifestyles, politics, entertainment & sports reflecting the…",
+   "avatar": {
+    "initials": "P",
+    "bg": "#7a3b2e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Essays",
+    "Local news",
+    "Politics"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_pheonixconcept",
+   "kind": "writer",
+   "name": "Pheonixconcept",
+   "handle": "@pheonixconcept@flipboard.com",
+   "bio": "Warrior Monk, Poet, Essayist, Journalist, Thinker, Philosopher, Fighter, & Socially Compassionate…",
+   "avatar": {
+    "initials": "P",
+    "bg": "#3f5a3c",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Essays",
+    "Writing"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_rglawsa",
+   "kind": "writer",
+   "name": "Rglawsa",
+   "handle": "@rglawsa@flipboard.com",
+   "bio": "Federal & state criminal defense lawyer, former state legislative policy analyst, short story…",
+   "avatar": {
+    "initials": "R",
+    "bg": "#5b4a3a",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Criminology",
+    "Essays",
+    "Politics"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_edwardshanahan",
+   "kind": "writer",
+   "name": "Edwardshanahan",
+   "handle": "@edwardshanahan@flipboard.com",
+   "bio": "Content Creator, past cable show producer and magazine, published glamour / pinup photographer…",
+   "avatar": {
+    "initials": "E",
+    "bg": "#4a3f35",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Fiction",
+    "Podcasts",
+    "Books"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_jreneguerrero",
+   "kind": "writer",
+   "name": "JRene Guerrero",
+   "handle": "@JReneGuerrero@flipboard.com",
+   "bio": "I'm an author of all things disturbing and paranormal based in Dallas, Texas.",
+   "avatar": {
+    "initials": "JG",
+    "bg": "#2f5d62",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Fiction",
+    "Local news",
+    "Books"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_abc7chicago",
+   "kind": "org",
+   "name": "Abc7Chicago",
+   "handle": "@ABC7Chicago@flipboard.com",
+   "bio": "Follow ABC 7 Chicago news for Chicago news, weather, sports and the most experienced Chicago news…",
+   "avatar": {
+    "initials": "A",
+    "bg": "#7a2e4d",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Local news",
+    "Climate",
+    "Sports"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_alan_g24",
+   "kind": "creator",
+   "name": "Alan G",
+   "handle": "@Alan_G24@flipboard.com",
+   "bio": "Portland, Oregon based father, marketer, photographer, cyclist, cook, traveler, book worm…",
+   "avatar": {
+    "initials": "AG",
+    "bg": "#3a3a5a",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Local news",
+    "Tech",
+    "Books"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_miamiherald",
+   "kind": "org",
+   "name": "Miami Herald",
+   "handle": "@MiamiHerald@flipboard.com",
+   "bio": "South Florida's leading news site for local and breaking news, sports, entertainment, business and…",
+   "avatar": {
+    "initials": "MH",
+    "bg": "#8a3a1f",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Local news",
+    "Politics",
+    "Sports"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_tomsmith585",
+   "kind": "creator",
+   "name": "Tomsmith",
+   "handle": "@tomsmith585@flipboard.com",
+   "bio": "Professional news and travel photographer in the S.F.",
+   "avatar": {
+    "initials": "T",
+    "bg": "#4d6b58",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Local news",
+    "Photography",
+    "Leisure & Travel"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_adenine2k",
+   "kind": "person",
+   "name": "Adenine2k",
+   "handle": "@adenine2k@flipboard.com",
+   "bio": "I'm a chemist and educator.",
+   "avatar": {
+    "initials": "A",
+    "bg": "#33456e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Local news",
+    "Science",
+    "Climate"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_cariecoleman",
+   "kind": "person",
+   "name": "Cariecoleman",
+   "handle": "@cariecoleman@flipboard.com",
+   "bio": "High school Biology and Anatomy Teacher in the Portland, OR Metro area seeking to connect…",
+   "avatar": {
+    "initials": "C",
+    "bg": "#7a3b2e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Local news",
+    "Science"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_jodigrundig",
+   "kind": "writer",
+   "name": "Jodi Grundig",
+   "handle": "@JodiGrundig@flipboard.com",
+   "bio": "Travel Blogger Jodi Grundig Boston suburbs: Mom of 2 family travel and lifestyle blogger",
+   "avatar": {
+    "initials": "JG",
+    "bg": "#3f5a3c",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Leisure & Travel",
+    "Local news",
+    "Parenting"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_paige_travels",
+   "kind": "writer",
+   "name": "Paige Travels",
+   "handle": "@Paige_Travels@flipboard.com",
+   "bio": "Hi y'all! I’m Paige Watts, an Atlanta-based travel blogger, a published author of “What's With…",
+   "avatar": {
+    "initials": "PT",
+    "bg": "#5b4a3a",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Leisure & Travel",
+    "Local news",
+    "Books"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_bloomberggreen",
+   "kind": "org",
+   "name": "Bloomberg Green",
+   "handle": "@BloombergGreen@flipboard.com",
+   "bio": "We're reinventing climate news and clean-energy journalism.",
+   "avatar": {
+    "initials": "BG",
+    "bg": "#4a3f35",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Politics",
+    "Tech",
+    "Climate"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_thestate",
+   "kind": "org",
+   "name": "The State",
+   "handle": "@TheState@flipboard.com",
+   "bio": "The State is South Carolina's most honored newspaper, with special recognition for photography and…",
+   "avatar": {
+    "initials": "TS",
+    "bg": "#2f5d62",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Politics",
+    "Photography",
+    "Sports"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_rivertravel",
+   "kind": "person",
+   "name": "Rivertravel",
+   "handle": "@rivertravel@flipboard.com",
+   "bio": "Head of the Global Climate Law, Policy and Governance Programme at IIED.",
+   "avatar": {
+    "initials": "R",
+    "bg": "#7a2e4d",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Politics",
+    "Climate"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_bgr",
+   "kind": "org",
+   "name": "BGR",
+   "handle": "@BGR@flipboard.com",
+   "bio": "Your guide to the most interesting stories in tech, entertainment, lifestyle, science, and more.",
+   "avatar": {
+    "initials": "B",
+    "bg": "#3a3a5a",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Tech",
+    "Science",
+    "Entertainment"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_cgmagazine",
+   "kind": "org",
+   "name": "CGMagazine",
+   "handle": "@CGMagazine@flipboard.com",
+   "bio": "Articles from CGMagazine, including reviews, previews, news and editorials from the world of…",
+   "avatar": {
+    "initials": "C",
+    "bg": "#8a3a1f",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Tech",
+    "Pop Culture",
+    "Entertainment"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_derekmarkham",
+   "kind": "writer",
+   "name": "Derekmarkham",
+   "handle": "@derekmarkham@flipboard.com",
+   "bio": "Writer and editor interested in green and clean tech, water and food issues, social…",
+   "avatar": {
+    "initials": "D",
+    "bg": "#4d6b58",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Tech",
+    "Food",
+    "Business & Finance"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_dparente",
+   "kind": "writer",
+   "name": "Dparente",
+   "handle": "@dparente@flipboard.com",
+   "bio": "Creative Entrepreneur and Game Developer, Director of Academic Programs, Phd Student, Writer…",
+   "avatar": {
+    "initials": "D",
+    "bg": "#33456e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Tech",
+    "Academia",
+    "Business & Finance",
+    "Gaming"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_juan_cornejo",
+   "kind": "person",
+   "name": "Juan cornejo",
+   "handle": "@juan_cornejo@flipboard.com",
+   "bio": "Juan is a self motivated adventure lover who enjoys his time coding, running, and surfing!",
+   "avatar": {
+    "initials": "JC",
+    "bg": "#7a3b2e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Tech",
+    "Sports",
+    "Fitness"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_rkumar1",
+   "kind": "person",
+   "name": "Rkumar1",
+   "handle": "@rkumar1@flipboard.com",
+   "bio": "I'm passionate about creating, connecting, and learning.",
+   "avatar": {
+    "initials": "R",
+    "bg": "#3f5a3c",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Tech",
+    "Food",
+    "Science"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_joshallen",
+   "kind": "creator",
+   "name": "Joshallen",
+   "handle": "@joshallen@flipboard.com",
+   "bio": "Technology Integration & officially unofficial School PR for Lewis Central CSD; Google for…",
+   "avatar": {
+    "initials": "J",
+    "bg": "#5b4a3a",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Tech",
+    "Podcasts"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_alittleandalot",
+   "kind": "creator",
+   "name": "ALittle And ALot",
+   "handle": "@ALittleAndALot@flipboard.com",
+   "bio": "Hi! I’m Rebecca, the recipe developer, food photographer, and full-time RV nomad behind A Little…",
+   "avatar": {
+    "initials": "AA",
+    "bg": "#4a3f35",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Food",
+    "Leisure & Travel",
+    "Tech"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_bookedscreened",
+   "kind": "org",
+   "name": "Booked Screened",
+   "handle": "@BookedScreened@flipboard.com",
+   "bio": "Booked & Screened follows books as they become movies and television—from early announcements to…",
+   "avatar": {
+    "initials": "BS",
+    "bg": "#2f5d62",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Film",
+    "Books",
+    "Entertainment"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_cbrcom",
+   "kind": "org",
+   "name": "CBRcom",
+   "handle": "@CBRcom@flipboard.com",
+   "bio": "The World's Top Destination For Comic, Movie & TV news.",
+   "avatar": {
+    "initials": "C",
+    "bg": "#7a2e4d",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Film",
+    "Anime & Manga",
+    "Entertainment",
+    "Comics"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_davidtmccarty",
+   "kind": "writer",
+   "name": "David Todd Mccarty",
+   "handle": "@davidtmccarty@flipboard.com",
+   "bio": "Writer, filmmaker, and designer.",
+   "avatar": {
+    "initials": "DT",
+    "bg": "#3a3a5a",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Film",
+    "Art",
+    "Comedy",
+    "Design"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_theankler",
+   "kind": "writer",
+   "name": "The Ankler",
+   "handle": "@TheAnkler@flipboard.com",
+   "bio": "Hollywood's insider newsletter.",
+   "avatar": {
+    "initials": "TA",
+    "bg": "#8a3a1f",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Film"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_retrowarehouse",
+   "kind": "person",
+   "name": "Retrowarehouse",
+   "handle": "@Retrowarehouse@flipboard.com",
+   "bio": "Digital Strategist and Lover of travel, adventure, art, classic movies, music, going green, log…",
+   "avatar": {
+    "initials": "R",
+    "bg": "#4d6b58",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Leisure & Travel",
+    "Tech",
+    "Film"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_lushlifemanual",
+   "kind": "creator",
+   "name": "Lush Life Manual",
+   "handle": "@LushLifeManual@flipboard.com",
+   "bio": "Cocktail culture is quickly overcoming the food craze and with it emerges creative connoisseurs…",
+   "avatar": {
+    "initials": "LL",
+    "bg": "#33456e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Podcasts",
+    "Food",
+    "Leisure & Travel"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_mia",
+   "kind": "creator",
+   "name": "Mia",
+   "handle": "@mia@flipboard.com",
+   "bio": "Creators, curation and community · Host/creator of and producer of Dot Social podcasts · Loves · My…",
+   "avatar": {
+    "initials": "M",
+    "bg": "#7a3b2e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Podcasts",
+    "Books",
+    "Art"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_cbcnews",
+   "kind": "org",
+   "name": "Cbcnews",
+   "handle": "@cbcnews@flipboard.com",
+   "bio": "Canadian breaking news and analysis from CBCNews.ca, TV and radio.",
+   "avatar": {
+    "initials": "C",
+    "bg": "#3f5a3c",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Podcasts",
+    "Entertainment"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_historyclub",
+   "kind": "writer",
+   "name": "Historyclub",
+   "handle": "@historyclub@flipboard.com",
+   "bio": "Author, podcaster, public historian, and Global Fellow at The Wilson Center.",
+   "avatar": {
+    "initials": "H",
+    "bg": "#5b4a3a",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Podcasts",
+    "Books",
+    "History"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_ilsole24ore",
+   "kind": "org",
+   "name": "Il Sole24Ore",
+   "handle": "@IlSole24Ore@flipboard.com",
+   "bio": "Il Gruppo 24 ORE è il principale gruppo editoriale multimediale attivo in Italia nel settore…",
+   "avatar": {
+    "initials": "IS",
+    "bg": "#4a3f35",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Podcasts",
+    "AI"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_philmckinney",
+   "kind": "writer",
+   "name": "Philmckinney",
+   "handle": "@philmckinney@flipboard.com",
+   "bio": "// Author of Beyond The Obvious // Host of the Killer Innovations Podcast // Award winning…",
+   "avatar": {
+    "initials": "P",
+    "bg": "#2f5d62",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Podcasts",
+    "Books"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_abrowntable",
+   "kind": "writer",
+   "name": "Abrowntable",
+   "handle": "@abrowntable@flipboard.com",
+   "bio": "2XJames Beard Finalist Cookbook Author, Photographer and columnist at Serious Eats and Food52.",
+   "avatar": {
+    "initials": "A",
+    "bg": "#7a2e4d",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Books",
+    "Food",
+    "Photography"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_grunge",
+   "kind": "org",
+   "name": "Grunge",
+   "handle": "@Grunge@flipboard.com",
+   "bio": "The world is pretty weird...in fact, it's a whole lot weirder than you think.",
+   "avatar": {
+    "initials": "G",
+    "bg": "#3a3a5a",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Books",
+    "Science",
+    "Entertainment"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_jejord",
+   "kind": "org",
+   "name": "Je Jord",
+   "handle": "@JeJord@flipboard.com",
+   "bio": "Community & Marketing . Love travel, cooking and good books.",
+   "avatar": {
+    "initials": "JJ",
+    "bg": "#8a3a1f",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Books",
+    "Food",
+    "Business & Finance"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_lilaclounge",
+   "kind": "person",
+   "name": "Lilac Lounge",
+   "handle": "@LilacLounge@flipboard.com",
+   "bio": "Forensic expert, science geek, music nerd, literature lover, art enthusiast, tattooed Mancunian",
+   "avatar": {
+    "initials": "LL",
+    "bg": "#4d6b58",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Books",
+    "Art",
+    "Science"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_lozmac",
+   "kind": "writer",
+   "name": "Loz Mac",
+   "handle": "@LozMac@flipboard.com",
+   "bio": "Artist, Collector of Comics & Books, Watcher of Horror & Subversive Cartoons.",
+   "avatar": {
+    "initials": "LM",
+    "bg": "#33456e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Books",
+    "Art",
+    "Anime & Manga",
+    "Comics"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_invisibltourist",
+   "kind": "person",
+   "name": "Invisibltourist",
+   "handle": "@invisibltourist@flipboard.com",
+   "bio": "Avoid looking like a tourist by “blending in” with my free itineraries, tips & inspiration.",
+   "avatar": {
+    "initials": "I",
+    "bg": "#7a3b2e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Books",
+    "Eco-friendly"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_4eyedgirl",
+   "kind": "creator",
+   "name": "4eyedgirl",
+   "handle": "@4eyedgirl@flipboard.com",
+   "bio": "Hi, my name is Jessica Bethel and I am a Los Angeles-based photographer.",
+   "avatar": {
+    "initials": "4",
+    "bg": "#3f5a3c",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Photography",
+    "Local news",
+    "Books"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_simonwiffen",
+   "kind": "creator",
+   "name": "Simonwiffen",
+   "handle": "@simonwiffen@flipboard.com",
+   "bio": "Award-winning photographer based in Leeds, UK.",
+   "avatar": {
+    "initials": "S",
+    "bg": "#5b4a3a",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Photography",
+    "Books"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_anns_life",
+   "kind": "org",
+   "name": "Anns life",
+   "handle": "@anns_life@flipboard.com",
+   "bio": "Recipes · Cocktails · Wine · DIY Beauty · Crafts · Travel · Gardening · Renovations · Home…",
+   "avatar": {
+    "initials": "AL",
+    "bg": "#4a3f35",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Food",
+    "Art",
+    "Beauty & Fashion"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_batteranddough",
+   "kind": "creator",
+   "name": "Batter And Dough",
+   "handle": "@BatterAndDough@flipboard.com",
+   "bio": "Hi! I'm Rebecca, the baker, recipe developer, and food photographer behind Of Batter and Dough.",
+   "avatar": {
+    "initials": "BA",
+    "bg": "#2f5d62",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Food",
+    "Tech",
+    "Photography"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_bellabucchiotti",
+   "kind": "org",
+   "name": "Bella Bucchiotti",
+   "handle": "@BellaBucchiotti@flipboard.com",
+   "bio": "Bella Bucchiotti at xoxoBella creates food, travel, pet, and lifestyle content.",
+   "avatar": {
+    "initials": "BB",
+    "bg": "#7a2e4d",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Food",
+    "Leisure & Travel",
+    "Animals & Wildlife"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_cafeosharak",
+   "kind": "writer",
+   "name": "Cafe Osharak",
+   "handle": "@cafeosharak@flipboard.com",
+   "bio": "Greetings! I'm Noune, a photographer, recipe developer, food writer, and creator of the food blog…",
+   "avatar": {
+    "initials": "CO",
+    "bg": "#3a3a5a",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Food",
+    "Tech",
+    "Photography"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_chefcarolb",
+   "kind": "writer",
+   "name": "Chefcarolb",
+   "handle": "@chefcarolb@flipboard.com",
+   "bio": "I'm Carol, personal chef, newspaper columnist, recipe developer, food photographer and obsessed…",
+   "avatar": {
+    "initials": "C",
+    "bg": "#8a3a1f",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Food",
+    "Tech",
+    "Photography"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_immigrantstable",
+   "kind": "person",
+   "name": "Immigrantstable",
+   "handle": "@immigrantstable@flipboard.com",
+   "bio": "Privet, I'm Ksenia from the Immigrants Table and Spirited Sip!",
+   "avatar": {
+    "initials": "I",
+    "bg": "#4d6b58",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Food",
+    "Global Politics",
+    "Leisure & Travel"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_janettespeyer",
+   "kind": "person",
+   "name": "Janette Speyer",
+   "handle": "@JanetteSpeyer@flipboard.com",
+   "bio": "Welcome to my profile. I hope you enjoy as much as I do.",
+   "avatar": {
+    "initials": "JS",
+    "bg": "#33456e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Food",
+    "Art",
+    "Leisure & Travel"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_johan_brandlove",
+   "kind": "creator",
+   "name": "Johan Brandlove",
+   "handle": "@Johan_Brandlove@flipboard.com",
+   "bio": "A versatile and constantly evolving · Photographer · Consumer Anthropologist · Service Designer…",
+   "avatar": {
+    "initials": "JB",
+    "bg": "#7a3b2e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Food",
+    "Art",
+    "Photography",
+    "Design"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_bicycling",
+   "kind": "org",
+   "name": "Bicycling",
+   "handle": "@Bicycling@flipboard.com",
+   "bio": "Bicycling is the world's leading cycling magazine and connects with millions of active, people for…",
+   "avatar": {
+    "initials": "B",
+    "bg": "#3f5a3c",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Art",
+    "Photography",
+    "Sports"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_bobby_berk",
+   "kind": "org",
+   "name": "Bobby Berk",
+   "handle": "@Bobby_Berk@flipboard.com",
+   "bio": "An editorial destination for all things design, wellness, fashion and more.",
+   "avatar": {
+    "initials": "BB",
+    "bg": "#5b4a3a",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Art",
+    "Mental Health",
+    "Beauty & Fashion",
+    "Design"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_kingsleyb",
+   "kind": "person",
+   "name": "Kingsley B",
+   "handle": "@KingsleyB@flipboard.com",
+   "bio": "I love both the art and the technique of photography.",
+   "avatar": {
+    "initials": "KB",
+    "bg": "#4a3f35",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Art",
+    "Tech",
+    "Photography"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_laurelmathe",
+   "kind": "creator",
+   "name": "Laurelmathe",
+   "handle": "@laurelmathe@flipboard.com",
+   "bio": "Designer/illustrator: Loves science (potential world-changers), humor (clever/ironic/silly)…",
+   "avatar": {
+    "initials": "L",
+    "bg": "#2f5d62",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Art",
+    "Science",
+    "Comedy",
+    "Design"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_essentialpixels",
+   "kind": "creator",
+   "name": "Essentialpixels",
+   "handle": "@essentialpixels@flipboard.com",
+   "bio": "Visual artist based in Athens-Greece.",
+   "avatar": {
+    "initials": "E",
+    "bg": "#7a2e4d",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Art",
+    "Photography",
+    "Leisure & Travel"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_bcalvert",
+   "kind": "person",
+   "name": "Bcalvert",
+   "handle": "@bcalvert@flipboard.com",
+   "bio": "Join me at the intersection of design, development & business strategy.",
+   "avatar": {
+    "initials": "B",
+    "bg": "#3a3a5a",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Art",
+    "Business & Finance",
+    "Design"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_tracysvendsen",
+   "kind": "writer",
+   "name": "Tracysvendsen",
+   "handle": "@tracysvendsen@flipboard.com",
+   "bio": "Hi! I’m Tracy Svendsen, an interior designer with 30 years of experience and the editor for Buyer…",
+   "avatar": {
+    "initials": "T",
+    "bg": "#8a3a1f",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Art",
+    "Design"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_risalatbari",
+   "kind": "writer",
+   "name": "Risalat Bari",
+   "handle": "@RisalatBari@flipboard.com",
+   "bio": "Say hello to Risalat Bari, who ditched his dull engineering job after encountering two tiny turtles.",
+   "avatar": {
+    "initials": "RB",
+    "bg": "#4d6b58",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Tech",
+    "Art",
+    "Leisure & Travel"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_science_culture",
+   "kind": "org",
+   "name": "Center For Science and Culture",
+   "handle": "@science_culture@flipboard.com",
+   "bio": "Published by the Center for Science and Culture, Science and Culture Today provides original…",
+   "avatar": {
+    "initials": "CF",
+    "bg": "#33456e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Science",
+    "Art",
+    "Academia"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_franchristy",
+   "kind": "org",
+   "name": "Fran Christy",
+   "handle": "@FranChristy@flipboard.com",
+   "bio": "News on science, psychology, medicine, neuroscience, health, writing, business, biotech, economics…",
+   "avatar": {
+    "initials": "FC",
+    "bg": "#7a3b2e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Science",
+    "Mental Health",
+    "Business & Finance"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_sbplama",
+   "kind": "person",
+   "name": "Sbplama",
+   "handle": "@sbplama@flipboard.com",
+   "bio": "baseball; dog lover; geological oceanography; international relations/political science; naval…",
+   "avatar": {
+    "initials": "S",
+    "bg": "#3f5a3c",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Science",
+    "Sports",
+    "Pop Culture"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_raepublic",
+   "kind": "person",
+   "name": "Raepublic",
+   "handle": "@raepublic@flipboard.com",
+   "bio": "Hi, I'm Rae. The voice behind Raepublic.",
+   "avatar": {
+    "initials": "R",
+    "bg": "#5b4a3a",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Science",
+    "Mental Health",
+    "Eco-friendly"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_moonmehta",
+   "kind": "writer",
+   "name": "Moonmehta",
+   "handle": "@moonmehta@flipboard.com",
+   "bio": "Independent Space Writer ~ Author of Moon Monday ~ Web Wonk ~ Speaker ~ Human · Read my blog",
+   "avatar": {
+    "initials": "M",
+    "bg": "#4a3f35",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Science",
+    "Books"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_sidewalksafari",
+   "kind": "writer",
+   "name": "Sidewalksafari",
+   "handle": "@sidewalksafari@flipboard.com",
+   "bio": "Full-time Googler, part-time at Sidewalk Safari.",
+   "avatar": {
+    "initials": "S",
+    "bg": "#2f5d62",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Science",
+    "Leisure & Travel"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_sammyroth",
+   "kind": "writer",
+   "name": "Climate-Colored Goggles",
+   "handle": "@SammyRoth@flipboard.com",
+   "bio": "My name is Sammy Roth, and I write Climate-Colored Goggles, a newsletter about climate and culture.",
+   "avatar": {
+    "initials": "CG",
+    "bg": "#7a2e4d",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Climate",
+    "Sports",
+    "Pop Culture"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_trellisgroup",
+   "kind": "org",
+   "name": "Trellis Group",
+   "handle": "@TrellisGroup@flipboard.com",
+   "bio": "Learn what business leaders are doing today to mitigate the climate crisis Get real case studies…",
+   "avatar": {
+    "initials": "TG",
+    "bg": "#3a3a5a",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Climate",
+    "Business & Finance",
+    "Eco-friendly"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_floodlightnews",
+   "kind": "org",
+   "name": "Floodlight News",
+   "handle": "@FloodlightNews@flipboard.com",
+   "bio": "Floodlight is an independent, nonpartisan newsroom that investigates the corporations and political…",
+   "avatar": {
+    "initials": "FN",
+    "bg": "#8a3a1f",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Climate",
+    "Business & Finance"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_frugalnook",
+   "kind": "writer",
+   "name": "Frugal Nook",
+   "handle": "@Frugalnook@flipboard.com",
+   "bio": "With over 30 years of experience as a stay-at-home mom to 9 children, I've honed my skills in…",
+   "avatar": {
+    "initials": "FN",
+    "bg": "#4d6b58",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Parenting",
+    "Business & Finance",
+    "Climate"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_greengardengirl",
+   "kind": "creator",
+   "name": "Green Garden Girl",
+   "handle": "@GreenGardenGirl@flipboard.com",
+   "bio": "Hello! I'm a life long plant enthusiast with a degree in environmental technology.",
+   "avatar": {
+    "initials": "GG",
+    "bg": "#33456e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Photography",
+    "Tech",
+    "Climate"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_afp_news_us",
+   "kind": "org",
+   "name": "AFP News US",
+   "handle": "@AFP_NEWS_US@flipboard.com",
+   "bio": "AFP is a leading global news agency providing fast, comprehensive and verified coverage of the…",
+   "avatar": {
+    "initials": "AN",
+    "bg": "#7a3b2e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Academia",
+    "Global Politics"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_rdemeij",
+   "kind": "org",
+   "name": "Rdemeij",
+   "handle": "@rdemeij@flipboard.com",
+   "bio": "Multilingual, Dutch National, Speech-Pathologist, Applied Linguist, World Languages Educator…",
+   "avatar": {
+    "initials": "R",
+    "bg": "#3f5a3c",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Academia"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx__wanderloots",
+   "kind": "creator",
+   "name": "Wanderloots",
+   "handle": "@_wanderloots@flipboard.com",
+   "bio": "Photographer, IP lawyer, Patent Agent, Web3 and Mindfulness educator",
+   "avatar": {
+    "initials": "W",
+    "bg": "#5b4a3a",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Photography",
+    "Academia",
+    "Mental Health"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_antpruitt",
+   "kind": "creator",
+   "name": "Antpruitt",
+   "handle": "@antpruitt@flipboard.com",
+   "bio": "Digital Content Creator focusing on photography and videography.",
+   "avatar": {
+    "initials": "A",
+    "bg": "#4a3f35",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Photography",
+    "Podcasts",
+    "Entertainment"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_smallhomeideas",
+   "kind": "writer",
+   "name": "Smallhomeideas",
+   "handle": "@smallhomeideas@flipboard.com",
+   "bio": "photographer / blogger / rubbertramp @ on instagram & tiktok",
+   "avatar": {
+    "initials": "S",
+    "bg": "#2f5d62",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Photography",
+    "Art",
+    "Mental Health"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_worldinmypocket",
+   "kind": "person",
+   "name": "Worldinmypocket",
+   "handle": "@Worldinmypocket@flipboard.com",
+   "bio": "Traveler, cat lover, photography enthusiast",
+   "avatar": {
+    "initials": "W",
+    "bg": "#7a2e4d",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Photography",
+    "Leisure & Travel",
+    "Animals & Wildlife"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_dpreview",
+   "kind": "org",
+   "name": "DPReview",
+   "handle": "@DPReview@flipboard.com",
+   "bio": "The number one destination for everything digital photography related.",
+   "avatar": {
+    "initials": "D",
+    "bg": "#3a3a5a",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Photography",
+    "Leisure & Travel"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_lapresseusa",
+   "kind": "org",
+   "name": "La Presse USA",
+   "handle": "@LaPresseUSA@flipboard.com",
+   "bio": "Multimedia news agency, produces news, photographic images and videos, 7 days a week, in real time…",
+   "avatar": {
+    "initials": "LP",
+    "bg": "#8a3a1f",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Photography",
+    "Global Politics"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_leobrogioni",
+   "kind": "writer",
+   "name": "Leobrogioni",
+   "handle": "@leobrogioni@flipboard.com",
+   "bio": "Photographer, journalist, photo consultant and visiting professor, based in Florence/Italy…",
+   "avatar": {
+    "initials": "L",
+    "bg": "#4d6b58",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Photography",
+    "Academia"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_nndflip",
+   "kind": "person",
+   "name": "Nndflip",
+   "handle": "@nndflip@flipboard.com",
+   "bio": "Photography is my passion, love traveling & exploring new places",
+   "avatar": {
+    "initials": "N",
+    "bg": "#33456e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Photography",
+    "Leisure & Travel"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_americansong",
+   "kind": "org",
+   "name": "American Song",
+   "handle": "@AmericanSong@flipboard.com",
+   "bio": "Songwriters, musicians, and music enthusiasts trust American Songwriter to be their authentic home…",
+   "avatar": {
+    "initials": "AS",
+    "bg": "#7a3b2e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Music",
+    "Podcasts",
+    "Art"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_nmemagazine",
+   "kind": "org",
+   "name": "NMEMagazine",
+   "handle": "@NMEMagazine@flipboard.com",
+   "bio": "The world’s defining voice in music and pop culture: breaking what’s new and what’s next since 1952.",
+   "avatar": {
+    "initials": "N",
+    "bg": "#3f5a3c",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Music",
+    "Pop Culture"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_jaygreensound",
+   "kind": "person",
+   "name": "Jaygreensound",
+   "handle": "@jaygreensound@flipboard.com",
+   "bio": "I'm a guitar player and teacher from Los Angeles, California.",
+   "avatar": {
+    "initials": "J",
+    "bg": "#5b4a3a",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Local news",
+    "Music"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_jchrismcneil",
+   "kind": "creator",
+   "name": "JChris Mc Neil",
+   "handle": "@JChrisMcNeil@flipboard.com",
+   "bio": "founder of Thaut, multiple innovation award winner, NLP Master, thought leadership consultant…",
+   "avatar": {
+    "initials": "JM",
+    "bg": "#4a3f35",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Podcasts",
+    "Music"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_lwdavidson",
+   "kind": "org",
+   "name": "Lwdavidson",
+   "handle": "@lwdavidson@flipboard.com",
+   "bio": "NVIDIA, AI Nations and Quantum Computing Business Development Manger, Ex AI Consultant at EY",
+   "avatar": {
+    "initials": "L",
+    "bg": "#2f5d62",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "AI",
+    "Business & Finance"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_lmwatts1",
+   "kind": "org",
+   "name": "Lmwatts1",
+   "handle": "@lmwatts1@flipboard.com",
+   "bio": "Passionate technologies working at the intersection of emerging technologies (Web3, AI, AR, VR and…",
+   "avatar": {
+    "initials": "L",
+    "bg": "#7a2e4d",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "AI"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_johnmulindi",
+   "kind": "person",
+   "name": "John Mulindi",
+   "handle": "@JohnMulindi@flipboard.com",
+   "bio": "I am a digital marketing strategist with a background in a technical field.",
+   "avatar": {
+    "initials": "JM",
+    "bg": "#3a3a5a",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Business & Finance",
+    "Tech",
+    "AI"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_carlos_lema",
+   "kind": "person",
+   "name": "Carlos lema",
+   "handle": "@carlos_lema@flipboard.com",
+   "bio": "Thinker, dreamer and doer.",
+   "avatar": {
+    "initials": "CL",
+    "bg": "#8a3a1f",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Tech",
+    "AI",
+    "Business & Finance"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_cruisingworld",
+   "kind": "org",
+   "name": "Cruising World",
+   "handle": "@CruisingWorld@flipboard.com",
+   "bio": "Cruising World is your passport for exploring the worldu2019s coastlines and oceans while voyaging…",
+   "avatar": {
+    "initials": "CW",
+    "bg": "#4d6b58",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Sports",
+    "Beauty & Fashion",
+    "Leisure & Travel"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_bijoynair",
+   "kind": "person",
+   "name": "Bijoynair",
+   "handle": "@bijoynair@flipboard.com",
+   "bio": "I am a techie who loves sport and exercise and I obviously like flippin boards ��",
+   "avatar": {
+    "initials": "B",
+    "bg": "#33456e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Sports",
+    "Fitness"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_heraldleader",
+   "kind": "org",
+   "name": "Lexington Herald",
+   "handle": "@HeraldLeader@flipboard.com",
+   "bio": "Central & Eastern Kentucky's leading site for local, breaking and political news plus University of…",
+   "avatar": {
+    "initials": "LH",
+    "bg": "#7a3b2e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Sports",
+    "Academia"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_hoopshq",
+   "kind": "creator",
+   "name": "Hoops HQ",
+   "handle": "@HoopsHQ@flipboard.com",
+   "bio": "Your home for men's and women's college basketball.",
+   "avatar": {
+    "initials": "HH",
+    "bg": "#3f5a3c",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Sports"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_annettebaesel",
+   "kind": "person",
+   "name": "Annettebaesel",
+   "handle": "@annettebaesel@flipboard.com",
+   "bio": "Traveler & avid reader. Like my cats, I'm curious about everything.",
+   "avatar": {
+    "initials": "A",
+    "bg": "#5b4a3a",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Animals & Wildlife",
+    "Sports",
+    "Leisure & Travel"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_mikkelwoodruff",
+   "kind": "writer",
+   "name": "Mikkel Woodruff",
+   "handle": "@MikkelWoodruff@flipboard.com",
+   "bio": "Travel writer and professional photographer.",
+   "avatar": {
+    "initials": "MW",
+    "bg": "#4a3f35",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Leisure & Travel",
+    "Photography",
+    "Sports"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_bharatendrarai",
+   "kind": "org",
+   "name": "Bharatendrarai",
+   "handle": "@bharatendrarai@flipboard.com",
+   "bio": "Professor, Charlton College of Business, UMass-Dartmouth",
+   "avatar": {
+    "initials": "B",
+    "bg": "#2f5d62",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Academia",
+    "Business & Finance"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_edans",
+   "kind": "org",
+   "name": "Edans",
+   "handle": "@edans@flipboard.com",
+   "bio": "Professor of Innovation at IE Business School since 1990",
+   "avatar": {
+    "initials": "E",
+    "bg": "#7a2e4d",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Academia",
+    "Business & Finance"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_pgleason",
+   "kind": "creator",
+   "name": "Pgleason",
+   "handle": "@pgleason@flipboard.com",
+   "bio": "Psychologist, professor, innovator, creator",
+   "avatar": {
+    "initials": "P",
+    "bg": "#3a3a5a",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Academia",
+    "Mental Health"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_travisskyin4f92",
+   "kind": "person",
+   "name": "Travis Sky In4f",
+   "handle": "@TravisSkyIn4f92@flipboard.com",
+   "bio": "I'm a Social Work professor at West Chester University (PA).",
+   "avatar": {
+    "initials": "TS",
+    "bg": "#8a3a1f",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Academia"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_jazziiaka",
+   "kind": "person",
+   "name": "Jazzii AKA",
+   "handle": "@JazziiAKA@flipboard.com",
+   "bio": "God’s Child. Curious OD Academic.",
+   "avatar": {
+    "initials": "JA",
+    "bg": "#4d6b58",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Academia"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_oluoyekanmi",
+   "kind": "writer",
+   "name": "Olu Oyekanmi",
+   "handle": "@OluOyekanmi@flipboard.com",
+   "bio": "Author, researcher, chemist loving all things digital, economics, and computing",
+   "avatar": {
+    "initials": "OO",
+    "bg": "#33456e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Books",
+    "Science",
+    "Academia"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_kafkaturtle",
+   "kind": "writer",
+   "name": "Kafkaturtle",
+   "handle": "@Kafkaturtle@flipboard.com",
+   "bio": "Author, Educator, Sustainable Food Consultant",
+   "avatar": {
+    "initials": "K",
+    "bg": "#7a3b2e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Books",
+    "Food",
+    "Academia"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_marvel",
+   "kind": "org",
+   "name": "Marvel",
+   "handle": "@Marvel@flipboard.com",
+   "bio": "Marvel comics, movies, games, and more.",
+   "avatar": {
+    "initials": "M",
+    "bg": "#3f5a3c",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Anime & Manga",
+    "Film",
+    "Gaming",
+    "Comics"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_ign",
+   "kind": "org",
+   "name": "Ign",
+   "handle": "@ign@flipboard.com",
+   "bio": "IGN is your destination for all video games news, movie reviews, TV, and comics!",
+   "avatar": {
+    "initials": "I",
+    "bg": "#5b4a3a",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Film",
+    "Anime & Manga",
+    "Pop Culture",
+    "Gaming",
+    "Comics"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_noahmittman",
+   "kind": "person",
+   "name": "Noah Mittman",
+   "handle": "@noahmittman@flipboard.com",
+   "bio": "Survivor of the era of Internet Optimism.",
+   "avatar": {
+    "initials": "NM",
+    "bg": "#4a3f35",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Tech",
+    "Anime & Manga",
+    "Pop Culture"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_momswhothink",
+   "kind": "org",
+   "name": "Moms Who Think",
+   "handle": "@MomsWhoThink@flipboard.com",
+   "bio": "is a parenting and lifestyle website that empowers readers on cooking, raising a family, travel…",
+   "avatar": {
+    "initials": "MW",
+    "bg": "#2f5d62",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Parenting",
+    "Food",
+    "Leisure & Travel"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_thrivinginp",
+   "kind": "writer",
+   "name": "Thriving In P",
+   "handle": "@ThrivingInP@flipboard.com",
+   "bio": "Empowering parents to thrive and find joy in the beautiful chaos of raising kids.",
+   "avatar": {
+    "initials": "TI",
+    "bg": "#7a2e4d",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Parenting",
+    "Food",
+    "Beauty & Fashion"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_arnienicola",
+   "kind": "org",
+   "name": "Arnie Nicola",
+   "handle": "@ArnieNicola@flipboard.com",
+   "bio": "Freelance entertainment and lifestyle writer for MSN and NewsBreak.",
+   "avatar": {
+    "initials": "AN",
+    "bg": "#3a3a5a",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Parenting",
+    "Entertainment"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_eyeoftheflyer",
+   "kind": "writer",
+   "name": "Eye Of The Flyer",
+   "handle": "@EyeOfTheFlyer@flipboard.com",
+   "bio": "Writer, editor, publisher, dad, husband, dog master.",
+   "avatar": {
+    "initials": "EO",
+    "bg": "#8a3a1f",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Parenting",
+    "Animals & Wildlife"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_mominitaly",
+   "kind": "person",
+   "name": "Mom In Italy",
+   "handle": "@MomInItaly@flipboard.com",
+   "bio": "Ciao! I'm based in Tuscany, Italy with my husband and three kids.",
+   "avatar": {
+    "initials": "MI",
+    "bg": "#4d6b58",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Parenting",
+    "Leisure & Travel"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_bakerstable",
+   "kind": "person",
+   "name": "Bakers Table",
+   "handle": "@BakersTable@flipboard.com",
+   "bio": "easy + approachable bakes a mom and daughter team",
+   "avatar": {
+    "initials": "BT",
+    "bg": "#33456e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Parenting"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_peaktoplate",
+   "kind": "creator",
+   "name": "Peaktoplate",
+   "handle": "@peaktoplate@flipboard.com",
+   "bio": "I'm an outdoorswoman, Wyoming native, Registered Dietitian (RD), wife, mom of 2 boys, lover of all…",
+   "avatar": {
+    "initials": "P",
+    "bg": "#7a3b2e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Food",
+    "Parenting"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_segurog",
+   "kind": "writer",
+   "name": "Segurog",
+   "handle": "@segurog@flipboard.com",
+   "bio": "Physician scientist for gene cell immuno therapies and neuroscience.",
+   "avatar": {
+    "initials": "S",
+    "bg": "#3f5a3c",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Mental Health",
+    "Books",
+    "Science"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_brigitte_de",
+   "kind": "org",
+   "name": "Brigitte DE",
+   "handle": "@Brigitte_DE@flipboard.com",
+   "bio": "Dein Leben. Dein Weg. BRIGITTE inspiriert deinen Alltag: Von Karriere bis Horoskop, von Rezepten…",
+   "avatar": {
+    "initials": "BD",
+    "bg": "#5b4a3a",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Mental Health",
+    "Beauty & Fashion"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_culturedecanted",
+   "kind": "org",
+   "name": "Culturedecanted",
+   "handle": "@Culturedecanted@flipboard.com",
+   "bio": "An exploration of social and cultural trends from the trivial to the significant.",
+   "avatar": {
+    "initials": "C",
+    "bg": "#4a3f35",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Mental Health",
+    "Business & Finance"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_ivaursano",
+   "kind": "person",
+   "name": "Iva Ursano",
+   "handle": "@IvaUrsano@flipboard.com",
+   "bio": "I write for women over 50 who are interested in travel, personal growth, starting over, anti-aging…",
+   "avatar": {
+    "initials": "IU",
+    "bg": "#2f5d62",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Mental Health",
+    "Leisure & Travel"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_zerowastechef",
+   "kind": "writer",
+   "name": "Zero Waste Chef",
+   "handle": "@ZeroWasteChef@flipboard.com",
+   "bio": "I am an award-winning cookbook author obsessed with reducing waste, fermentation and sourdough and…",
+   "avatar": {
+    "initials": "ZW",
+    "bg": "#7a2e4d",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Books",
+    "Mental Health",
+    "Eco-friendly"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_dandelion_19",
+   "kind": "creator",
+   "name": "Dandelion",
+   "handle": "@Dandelion_19@flipboard.com",
+   "bio": "Reiki Master Teacher, Meditation Teacher, Podcast Producer and Host: Dandelion Doorways Podcast…",
+   "avatar": {
+    "initials": "D",
+    "bg": "#3a3a5a",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Podcasts",
+    "Mental Health"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_midlifehealthy",
+   "kind": "person",
+   "name": "Midlife Healthy",
+   "handle": "@MidlifeHealthy@flipboard.com",
+   "bio": "Hi, I am Michele! At Midlife Healthy Living it's our mission is to empower you to make mindful and…",
+   "avatar": {
+    "initials": "MH",
+    "bg": "#8a3a1f",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Food",
+    "Mental Health"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_nifty50plus",
+   "kind": "org",
+   "name": "Nifty50Plus",
+   "handle": "@nifty50plus@flipboard.com",
+   "bio": "Nifty 50+ is a digital publication that provides content for readers that are over 50 years of age.",
+   "avatar": {
+    "initials": "N",
+    "bg": "#4d6b58",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Pop Culture",
+    "Business & Finance",
+    "Leisure & Travel"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_womenshealthuk",
+   "kind": "org",
+   "name": "Womens Health UK",
+   "handle": "@WomensHealthUK@flipboard.com",
+   "bio": "Women's Health is the first UK lifestyle magazine to bring you the best in, expert led health…",
+   "avatar": {
+    "initials": "WH",
+    "bg": "#33456e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Pop Culture",
+    "Fitness",
+    "Entertainment"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_readonlymemo",
+   "kind": "person",
+   "name": "Readonlymemo",
+   "handle": "@readonlymemo@flipboard.com",
+   "bio": "I write articles about video games, particularly the technology of emulation and how hobbyist…",
+   "avatar": {
+    "initials": "R",
+    "bg": "#7a3b2e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Pop Culture",
+    "Tech",
+    "Gaming"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_alivanstraten",
+   "kind": "person",
+   "name": "Ali Van Straten",
+   "handle": "@AliVanStraten@flipboard.com",
+   "bio": "I'm a Peloton mom that writes about Peloton, Power Zone Training, Running and Recipes",
+   "avatar": {
+    "initials": "AV",
+    "bg": "#3f5a3c",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Fitness",
+    "Food",
+    "Parenting"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_jrgpt",
+   "kind": "org",
+   "name": "Jrgpt",
+   "handle": "@jrgpt@flipboard.com",
+   "bio": "Digital Money, Blockchain, Cryptocurrency Passion 4: Nutrition, Health Marathon Running Strength…",
+   "avatar": {
+    "initials": "J",
+    "bg": "#5b4a3a",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Fitness",
+    "Science",
+    "Business & Finance"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_leah_ingram",
+   "kind": "org",
+   "name": "Leah ingram",
+   "handle": "@Leah_ingram@flipboard.com",
+   "bio": "Leah Ingram has been writing for 30 years about shopping, saving money and more.",
+   "avatar": {
+    "initials": "LI",
+    "bg": "#4a3f35",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Fitness",
+    "Food",
+    "Business & Finance"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_arochest",
+   "kind": "person",
+   "name": "Arochest",
+   "handle": "@arochest@flipboard.com",
+   "bio": "I’m a retired IT Excellence Manager from a Fortune 300 Technology Company.",
+   "avatar": {
+    "initials": "A",
+    "bg": "#2f5d62",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Fitness",
+    "Tech"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_ginamatsoukas",
+   "kind": "writer",
+   "name": "Ginamatsoukas",
+   "handle": "@ginamatsoukas@flipboard.com",
+   "bio": "Gina Matsoukas is the writer, photographer & founder at Running to the Kitchen and What Can My Dog…",
+   "avatar": {
+    "initials": "G",
+    "bg": "#7a2e4d",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Food",
+    "Photography",
+    "Fitness"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_boutiqueadv",
+   "kind": "writer",
+   "name": "Boutique Adv",
+   "handle": "@BoutiqueAdv@flipboard.com",
+   "bio": "London based boutique luxury travel blogger.",
+   "avatar": {
+    "initials": "BA",
+    "bg": "#3a3a5a",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Leisure & Travel",
+    "Food",
+    "Fitness"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_elledecor",
+   "kind": "org",
+   "name": "Elledecor",
+   "handle": "@elledecor@flipboard.com",
+   "bio": "Since 1989, ELLE DECOR has been delivering what you can’t live without—chic houses, fascinating…",
+   "avatar": {
+    "initials": "E",
+    "bg": "#8a3a1f",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Global Politics",
+    "Leisure & Travel"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_globalnews",
+   "kind": "org",
+   "name": "Global News",
+   "handle": "@GlobalNews@flipboard.com",
+   "bio": "Breaking news , investigations and features with a fresh perspective on local & international…",
+   "avatar": {
+    "initials": "GN",
+    "bg": "#4d6b58",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Global Politics",
+    "Business & Finance"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_awesomismmom",
+   "kind": "person",
+   "name": "Awesomismmom",
+   "handle": "@awesomismmom@flipboard.com",
+   "bio": "Working w/ My Adult Autistic Son to Turn Autism into Awesomism thru Team Awesomism Virtual Academy…",
+   "avatar": {
+    "initials": "A",
+    "bg": "#33456e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Accessibility"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_nowyouknow",
+   "kind": "org",
+   "name": "Now You Know",
+   "handle": "@NowYouKnow@flipboard.com",
+   "bio": "Health Care Practitioner & Consultant: Focus is Complex Medical Case Management, Rehabilitation…",
+   "avatar": {
+    "initials": "NY",
+    "bg": "#7a3b2e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Accessibility"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_vinepair",
+   "kind": "org",
+   "name": "Vine Pair",
+   "handle": "@VinePair@flipboard.com",
+   "bio": "VinePair is the largest digital media company delivering accessible, entertaining, and inspiring…",
+   "avatar": {
+    "initials": "VP",
+    "bg": "#3f5a3c",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Accessibility"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_euronewsnext",
+   "kind": "org",
+   "name": "Euronews Next",
+   "handle": "@EuronewsNext@flipboard.com",
+   "bio": "Think ahead! Euronews Next covers innovation, business, science, technology and the new economy…",
+   "avatar": {
+    "initials": "EN",
+    "bg": "#5b4a3a",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Business & Finance",
+    "Tech",
+    "Science"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_ibtimes",
+   "kind": "org",
+   "name": "International Business Times",
+   "handle": "@IBTimes@flipboard.com",
+   "bio": "Global news and analysis on business, markets, technology, and world affairs.",
+   "avatar": {
+    "initials": "IB",
+    "bg": "#4a3f35",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Business & Finance",
+    "Tech",
+    "Global Politics"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_graemethickins",
+   "kind": "writer",
+   "name": "Graemethickins",
+   "handle": "@graemethickins@flipboard.com",
+   "bio": "Tech marketing consultant, startup advisor, investor, mentor, coach, and writer.",
+   "avatar": {
+    "initials": "G",
+    "bg": "#2f5d62",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Business & Finance",
+    "Tech"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_jasonbmmc",
+   "kind": "person",
+   "name": "Jason BMMC",
+   "handle": "@JasonBMMC@flipboard.com",
+   "bio": "I'm JB. I run where I post about side hustles, personal finance, and travel.",
+   "avatar": {
+    "initials": "JB",
+    "bg": "#7a2e4d",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Business & Finance",
+    "Leisure & Travel"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_krishth",
+   "kind": "person",
+   "name": "Krish Th",
+   "handle": "@KrishTh@flipboard.com",
+   "bio": "I'm a Norwegian business developer, and founder of a digital marketing agency in Norway.",
+   "avatar": {
+    "initials": "KT",
+    "bg": "#3a3a5a",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Business & Finance",
+    "Tech"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_mgsiegler",
+   "kind": "writer",
+   "name": "Mgsiegler",
+   "handle": "@mgsiegler@flipboard.com",
+   "bio": "Investor. Writer. Traveler.",
+   "avatar": {
+    "initials": "M",
+    "bg": "#8a3a1f",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Business & Finance",
+    "Leisure & Travel"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_startupitalia",
+   "kind": "creator",
+   "name": "Startup Italia",
+   "handle": "@StartupItalia@flipboard.com",
+   "bio": "StartupItalia è il più autorevole magazine digitale dedicato all’ecosistema startup italiano.",
+   "avatar": {
+    "initials": "SI",
+    "bg": "#4d6b58",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Business & Finance"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_whatanikasays",
+   "kind": "creator",
+   "name": "What Anika Says",
+   "handle": "@WhatAnikaSays@flipboard.com",
+   "bio": "Syndicated MSN and AP Publisher II Content Creator at What Anika Says II Flip content about saving…",
+   "avatar": {
+    "initials": "WA",
+    "bg": "#33456e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Business & Finance"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_mcsweeneysflip",
+   "kind": "org",
+   "name": "Mc Sweeney's Internet Tendency",
+   "handle": "@McSweeneysFlip@flipboard.com",
+   "bio": "The humor website of McSweeney's Publishing.",
+   "avatar": {
+    "initials": "MS",
+    "bg": "#7a3b2e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Comedy"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_billn6",
+   "kind": "org",
+   "name": "Billn6",
+   "handle": "@billn6@flipboard.com",
+   "bio": "Developer, parent, meme wrangler",
+   "avatar": {
+    "initials": "B",
+    "bg": "#3f5a3c",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Tech",
+    "Parenting",
+    "Comedy"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_mandyapplegate",
+   "kind": "writer",
+   "name": "Mandy Applegate",
+   "handle": "@MandyApplegate@flipboard.com",
+   "bio": "Hi, I'm Mandy from Splash of Taste, Two City Vegans, Pocket Friendly Recipes, and Easy Indian…",
+   "avatar": {
+    "initials": "MA",
+    "bg": "#5b4a3a",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Food",
+    "Comedy"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_247tempo",
+   "kind": "org",
+   "name": "24/7Tempo",
+   "handle": "@247Tempo@flipboard.com",
+   "bio": "24/7 Tempo is the leading place for news about celebrities, movies, television, fashion, food…",
+   "avatar": {
+    "initials": "2",
+    "bg": "#4a3f35",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Entertainment",
+    "Film",
+    "Food"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_cinemablend",
+   "kind": "org",
+   "name": "Cinema Blend",
+   "handle": "@CinemaBlend@flipboard.com",
+   "bio": "One of the most popular entertainment sites, covering movies/TV and bringing you exclusive…",
+   "avatar": {
+    "initials": "CB",
+    "bg": "#2f5d62",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Entertainment",
+    "Film",
+    "Pop Culture"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_nadiaonpoint",
+   "kind": "person",
+   "name": "Nadia On Point",
+   "handle": "@NadiaOnPoint@flipboard.com",
+   "bio": "Hi, I'm Nadia! I'm here to provide you with unique Gift Ideas, Entertainment News, Relationship…",
+   "avatar": {
+    "initials": "NO",
+    "bg": "#7a2e4d",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Entertainment"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_elle",
+   "kind": "org",
+   "name": "ELLE",
+   "handle": "@ELLE@flipboard.com",
+   "bio": "Fashion, beauty, celebrity, and politics with a smart, women-first spin.",
+   "avatar": {
+    "initials": "E",
+    "bg": "#3a3a5a",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Beauty & Fashion",
+    "Politics",
+    "Pop Culture"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_elleuk",
+   "kind": "org",
+   "name": "Elle UK",
+   "handle": "@ElleUK@flipboard.com",
+   "bio": "First with fashion, catwalk, beauty, shopping and celebrity news and trends.",
+   "avatar": {
+    "initials": "EU",
+    "bg": "#8a3a1f",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Beauty & Fashion",
+    "Pop Culture",
+    "Entertainment"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_anindigoday",
+   "kind": "person",
+   "name": "Anindigoday",
+   "handle": "@anindigoday@flipboard.com",
+   "bio": "I’m here to help you effortlessly elevate your life from style, to beauty and home.",
+   "avatar": {
+    "initials": "A",
+    "bg": "#4d6b58",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Beauty & Fashion"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_danhakimi",
+   "kind": "person",
+   "name": "Dan Hakimi",
+   "handle": "@DanHakimi@flipboard.com",
+   "bio": "Style. It's something everybody wants to talk about, not only enthusiasts.",
+   "avatar": {
+    "initials": "DH",
+    "bg": "#33456e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Beauty & Fashion"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_ireneslevine",
+   "kind": "writer",
+   "name": "Irene SLevine",
+   "handle": "@IreneSLevine@flipboard.com",
+   "bio": "Award-winning journalist, contributor, member of SATW, focused on luxury food, travel and wine",
+   "avatar": {
+    "initials": "IS",
+    "bg": "#7a3b2e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Food",
+    "Beauty & Fashion",
+    "Leisure & Travel"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_theworkingline",
+   "kind": "writer",
+   "name": "The Working Line",
+   "handle": "@TheWorkingLine@flipboard.com",
+   "bio": "Ex-makeup artist turned full-time blogger, digital nomad, lover of study cafes, travel & candles.",
+   "avatar": {
+    "initials": "TW",
+    "bg": "#3f5a3c",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Leisure & Travel",
+    "Art",
+    "Beauty & Fashion"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_vbbeyer",
+   "kind": "creator",
+   "name": "Vbbeyer",
+   "handle": "@Vbbeyer@flipboard.com",
+   "bio": "I'm a photographer who strives to find the beauty in every day.",
+   "avatar": {
+    "initials": "V",
+    "bg": "#5b4a3a",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Photography",
+    "Beauty & Fashion"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_justinlaurenxo",
+   "kind": "org",
+   "name": "Lauren Yakiwchuk",
+   "handle": "@justinlaurenxo@flipboard.com",
+   "bio": "Lauren Yakiwchuk is a full-time travel blogger and content creator at Justin Plus Lauren and…",
+   "avatar": {
+    "initials": "LY",
+    "bg": "#4a3f35",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Leisure & Travel",
+    "Food",
+    "Fitness"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_lowcarbnocarb",
+   "kind": "writer",
+   "name": "Lowcarbnocarb",
+   "handle": "@Lowcarbnocarb@flipboard.com",
+   "bio": "Meet Zuzana, the mastermind behind dynamic blogs where the worlds of low-carb indulgence, clean…",
+   "avatar": {
+    "initials": "L",
+    "bg": "#2f5d62",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Leisure & Travel",
+    "Eco-friendly",
+    "Food"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_mileswmcconkey",
+   "kind": "person",
+   "name": "Miles WMc Conkey",
+   "handle": "@MilesWMcConkey@flipboard.com",
+   "bio": "Trip Ideas, Vacation Guides, and Travel News · MSN Publisher · AP Wire · I primarily curate content…",
+   "avatar": {
+    "initials": "MW",
+    "bg": "#7a2e4d",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Leisure & Travel",
+    "Food",
+    "Art"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_southernliving",
+   "kind": "org",
+   "name": "Southern Living",
+   "handle": "@SouthernLiving@flipboard.com",
+   "bio": "Instant recipes, decorating ideas, gardening tips, and travel destinations for Southern life.",
+   "avatar": {
+    "initials": "SL",
+    "bg": "#3a3a5a",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Leisure & Travel",
+    "Food",
+    "Eco-friendly"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_baldhiker",
+   "kind": "writer",
+   "name": "Bald Hiker",
+   "handle": "@BaldHiker@flipboard.com",
+   "bio": "Traveller, adventurer and author.",
+   "avatar": {
+    "initials": "BH",
+    "bg": "#8a3a1f",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Leisure & Travel",
+    "Books",
+    "Food"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_anomadspassport",
+   "kind": "person",
+   "name": "A Nomads Passport",
+   "handle": "@aNomadsPassport@flipboard.com",
+   "bio": "ADVENTURE TRAVEL · I share travel tips & itineraries to help you plan sustainable adventures that…",
+   "avatar": {
+    "initials": "AN",
+    "bg": "#4d6b58",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Leisure & Travel",
+    "Eco-friendly"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_sumitsharma7b12",
+   "kind": "creator",
+   "name": "Sumit Sharma",
+   "handle": "@sumitsharma7b12@flipboard.com",
+   "bio": "Travel · Food · Lifestyle · Traveler · Content Creator - Based in India",
+   "avatar": {
+    "initials": "SS",
+    "bg": "#33456e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Leisure & Travel",
+    "Food"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_theplanetd",
+   "kind": "creator",
+   "name": "Theplanetd",
+   "handle": "@theplanetd@flipboard.com",
+   "bio": "Forbes top 10 travel influencers.",
+   "avatar": {
+    "initials": "T",
+    "bg": "#7a3b2e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Leisure & Travel",
+    "Photography"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_azanimals",
+   "kind": "org",
+   "name": "AZAnimals",
+   "handle": "@azanimals@flipboard.com",
+   "bio": "believes that if people are educated about the natural world they will better care for the earth…",
+   "avatar": {
+    "initials": "A",
+    "bg": "#3f5a3c",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Animals & Wildlife",
+    "Local news",
+    "Climate"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_jensoltys",
+   "kind": "person",
+   "name": "Jen Soltys",
+   "handle": "@JenSoltys@flipboard.com",
+   "bio": "Hello! My name is Jen and I own the blog, I live in the Chicago suburbs with my hubby and three…",
+   "avatar": {
+    "initials": "JS",
+    "bg": "#5b4a3a",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Animals & Wildlife",
+    "Local news",
+    "Food"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_bbcwildlife",
+   "kind": "org",
+   "name": "BBCWildlife",
+   "handle": "@BBCWildlife@flipboard.com",
+   "bio": "Discover Wildlife and learn about animals, plants and conservation with the BBC Wildlife Magazine…",
+   "avatar": {
+    "initials": "B",
+    "bg": "#4a3f35",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Animals & Wildlife",
+    "Climate"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_nataliededuck",
+   "kind": "writer",
+   "name": "Natalie Deduck",
+   "handle": "@NatalieDeduck@flipboard.com",
+   "bio": "Traveler - Journalist - Content Creator @ · Coffee addicted and cat lover!",
+   "avatar": {
+    "initials": "ND",
+    "bg": "#2f5d62",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Leisure & Travel",
+    "Animals & Wildlife"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_wandersmiles",
+   "kind": "writer",
+   "name": "Wanders Miles",
+   "handle": "@WandersMiles@flipboard.com",
+   "bio": "Content Creator · Adventure Travel Blogger · World curious · Hiker · Nature lover · Responsible…",
+   "avatar": {
+    "initials": "WM",
+    "bg": "#7a2e4d",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Leisure & Travel",
+    "Animals & Wildlife"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_autonomynews",
+   "kind": "org",
+   "name": "Autonomy News",
+   "handle": "@AutonomyNews@flipboard.com",
+   "bio": "Autonomy News is a worker-owned reproductive rights and justice publication featuring original…",
+   "avatar": {
+    "initials": "AN",
+    "bg": "#3a3a5a",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Criminology"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_bloomberglaw",
+   "kind": "org",
+   "name": "Bloomberg Law",
+   "handle": "@bloomberglaw@flipboard.com",
+   "bio": "Where legal nerds can find news + analysis they can trust.\"",
+   "avatar": {
+    "initials": "BL",
+    "bg": "#8a3a1f",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Criminology"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_petticoatjunk",
+   "kind": "org",
+   "name": "Petticoatjunk",
+   "handle": "@petticoatjunk@flipboard.com",
+   "bio": "Petticoat Junktion is a home décor blog focused on upcycling furniture, old hardware, rusty stuff…",
+   "avatar": {
+    "initials": "P",
+    "bg": "#4d6b58",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Eco-friendly",
+    "Tech"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_3bl_",
+   "kind": "org",
+   "name": "3BL",
+   "handle": "@3BL_@flipboard.com",
+   "bio": "The latest corporate responsibility and sustainability news from leading brands.",
+   "avatar": {
+    "initials": "3",
+    "bg": "#33456e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Eco-friendly"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_jasonburn",
+   "kind": "writer",
+   "name": "Jasonburn",
+   "handle": "@jasonburn@flipboard.com",
+   "bio": "Jason Burnett is obsessed with exploring bold flavors, and cooking with family and friends.",
+   "avatar": {
+    "initials": "J",
+    "bg": "#7a3b2e",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Food",
+    "Eco-friendly",
+    "Leisure & Travel"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_broganabroad",
+   "kind": "writer",
+   "name": "Broganabroad",
+   "handle": "@broganabroad@flipboard.com",
+   "bio": "Teresa. Award-winning travel blogger exploring the world through responsible cultural and adventure…",
+   "avatar": {
+    "initials": "B",
+    "bg": "#3f5a3c",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Leisure & Travel",
+    "Eco-friendly"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  },
+  {
+   "id": "fbx_ourgabledhome",
+   "kind": "person",
+   "name": "Our Gabled Home",
+   "handle": "@ourgabledhome@flipboard.com",
+   "bio": "I am passionate about everything sourdough, German recipes and culture, from scratch food, DIY, and…",
+   "avatar": {
+    "initials": "OG",
+    "bg": "#5b4a3a",
+    "fg": "#ffffff"
+   },
+   "tags": [
+    "Food",
+    "Eco-friendly"
+   ],
+   "magazine": false,
+   "verified": false,
+   "desk": false
+  }
+ ],
+ "packs": [
+  {
+   "id": "fbdesks",
+   "name": "Flipboard editorial desks",
+   "by": "Flipboard editors",
+   "bio": "Four desks run by Flipboard’s editors. Mostly explainers and analysis, plus boosts of good reporting.",
+   "tags": [
+    "Politics",
+    "Global Politics",
+    "Tech",
+    "AI",
+    "Science",
+    "Climate",
+    "Art",
+    "Entertainment",
+    "Film",
+    "Books"
+   ],
+   "members": [
+    "@NewsDesk@flipboard.social",
+    "@TechDesk@flipboard.social",
+    "@ScienceDesk@flipboard.social",
+    "@CultureDesk@flipboard.social"
+   ],
+   "total": 4
+  },
+  {
+   "id": "fb_essays",
+   "name": "Essays & ideas",
+   "by": "Flipboard federated accounts",
+   "bio": "Writers and magazines on ideas, culture and opinion.",
+   "tags": [
+    "Essays",
+    "History"
+   ],
+   "members": [
+    "@Substack@flipboard.com",
+    "@ElleDecoUK@flipboard.com",
+    "@BeGiant2026@flipboard.com",
+    "@historyclub@flipboard.com",
+    "@LindseyGamble_@flipboard.com",
+    "@viatravelers_@flipboard.com",
+    "@CivilEats@flipboard.com",
+    "@elledecor@flipboard.com",
+    "@TheNationalMemo@flipboard.com",
+    "@tracysvendsen@flipboard.com",
+    "@mbymagazine@flipboard.com",
+    "@Shondaland@flipboard.com",
+    "@Savoteur@flipboard.com",
+    "@ZeroWasteChef@flipboard.com",
+    "@marci@flipboard.com",
+    "@InsideClimate@flipboard.com",
+    "@OnMyKidsPlate@flipboard.com",
+    "@HaveClothTravel@flipboard.com",
+    "@seasonalkitchen@flipboard.com",
+    "@SonyAlpha@flipboard.com",
+    "@MilesWMcConkey@flipboard.com",
+    "@BloombergGreen@flipboard.com",
+    "@cutefetti@flipboard.com",
+    "@31Daily@flipboard.com",
+    "@whobrokeit@flipboard.com"
+   ],
+   "total": 83
+  },
+  {
+   "id": "fb_fiction",
+   "name": "Fiction & storytellers",
+   "by": "Flipboard federated accounts",
+   "bio": "Novelists, story writers and genre fans.",
+   "tags": [
+    "Fiction"
+   ],
+   "members": [
+    "@JReneGuerrero@flipboard.com",
+    "@NewYorker@flipboard.com",
+    "@edwardshanahan@flipboard.com"
+   ],
+   "total": 3
+  },
+  {
+   "id": "fb_poetry",
+   "name": "Poets",
+   "by": "Flipboard federated accounts",
+   "bio": "Poets and people who share poems.",
+   "tags": [
+    "Writing"
+   ],
+   "members": [
+    "@NewYorker@flipboard.com",
+    "@pheonixconcept@flipboard.com"
+   ],
+   "total": 2
+  },
+  {
+   "id": "fb_localnews",
+   "name": "Local & regional news",
+   "by": "Flipboard federated accounts",
+   "bio": "City and regional newsrooms and local reporters.",
+   "tags": [
+    "Local news"
+   ],
+   "members": [
+    "@BradentonHerald@flipboard.com",
+    "@ABC7Chicago@flipboard.com",
+    "@WealthyNickel@flipboard.com",
+    "@Paige_Travels@flipboard.com",
+    "@SoloTrips@flipboard.com",
+    "@51stNews@flipboard.com",
+    "@Alan_G24@flipboard.com",
+    "@cariecoleman@flipboard.com",
+    "@blogTO@flipboard.com",
+    "@MahoningMatters@flipboard.com",
+    "@NBC6SouthFL@flipboard.com",
+    "@DailyHive@flipboard.com",
+    "@NBC10Boston@flipboard.com",
+    "@cybercops911@flipboard.com",
+    "@LushLifeManual@flipboard.com",
+    "@TorontoLife2019@flipboard.com",
+    "@SignalAkron@flipboard.com",
+    "@SignalCleveland@flipboard.com",
+    "@Photowalks@flipboard.com",
+    "@marci@flipboard.com",
+    "@MandyApplegate@flipboard.com",
+    "@azanimals@flipboard.com",
+    "@AfroLA@flipboard.com",
+    "@4eyedgirl@flipboard.com",
+    "@JenSoltys@flipboard.com"
+   ],
+   "total": 63
+  },
+  {
+   "id": "fb_politics",
+   "name": "Politics & policy",
+   "by": "Flipboard federated accounts",
+   "bio": "Political reporters, policy newsrooms and civic writers.",
+   "tags": [
+    "Politics"
+   ],
+   "members": [
+    "@Edeggans@flipboard.com",
+    "@NDmonitor@flipboard.com",
+    "@USAFacts@flipboard.com",
+    "@NOTUSReports@flipboard.com",
+    "@TheHill@flipboard.com",
+    "@CivilEats@flipboard.com",
+    "@SignalAkron@flipboard.com",
+    "@TheNationalMemo@flipboard.com",
+    "@RollCall@flipboard.com",
+    "@SignalCleveland@flipboard.com",
+    "@FODMAPeveryday@flipboard.com",
+    "@TheDispatch@flipboard.com",
+    "@TPM@flipboard.com",
+    "@RANGEMedia@flipboard.com",
+    "@SacramentoBee@flipboard.com",
+    "@TheState@flipboard.com",
+    "@WhichUK@flipboard.com",
+    "@McClatchyDC2020@flipboard.com",
+    "@rglawsa@flipboard.com",
+    "@MahoningMatters@flipboard.com",
+    "@rivertravel@flipboard.com",
+    "@19thnews@flipboard.com",
+    "@WashPost@flipboard.com",
+    "@TheHillTimes@flipboard.com",
+    "@rhudaur@flipboard.com"
+   ],
+   "total": 26
+  },
+  {
+   "id": "fb_tech",
+   "name": "Tech & gadgets",
+   "by": "Flipboard federated accounts",
+   "bio": "Tech news, reviews and people who build software.",
+   "tags": [
+    "Tech"
+   ],
+   "members": [
+    "@following-the-fediverse-mike@flipboard.com",
+    "@stogner@flipboard.com",
+    "@MilitaryNews@flipboard.com",
+    "@MacworldNews@flipboard.com",
+    "@jilaxzone@flipboard.com",
+    "@GeekWire@flipboard.com",
+    "@AndroidPolice@flipboard.com",
+    "@JohnMulindi@flipboard.com",
+    "@muo_official@flipboard.com",
+    "@ExtremeTech@flipboard.com",
+    "@madspedersen@flipboard.com",
+    "@urbanfarmie@flipboard.com",
+    "@ynetGlobal@flipboard.com",
+    "@DPReview@flipboard.com",
+    "@mittechreview@flipboard.com",
+    "@Poder360@flipboard.com",
+    "@tech@flipboard.com",
+    "@DigitalCameraW@flipboard.com",
+    "@sciencefocus@flipboard.com",
+    "@KrishTh@flipboard.com",
+    "@rkumar1@flipboard.com",
+    "@Retrowarehouse@flipboard.com",
+    "@coachjeffery@flipboard.com",
+    "@dannydv@flipboard.com",
+    "@dparente@flipboard.com"
+   ],
+   "total": 192
+  },
+  {
+   "id": "fb_film",
+   "name": "Film & movies",
+   "by": "Flipboard federated accounts",
+   "bio": "Film critics, filmmakers and movie news.",
+   "tags": [
+    "Film"
+   ],
+   "members": [
+    "@Looper@flipboard.com",
+    "@ETOnline@flipboard.com",
+    "@stogner@flipboard.com",
+    "@Lowcarbnocarb@flipboard.com",
+    "@msecchi@flipboard.com",
+    "@TVGuide@flipboard.com",
+    "@ElleItalia@flipboard.com",
+    "@Retrowarehouse@flipboard.com",
+    "@dparente@flipboard.com",
+    "@ARTJose@flipboard.com",
+    "@THR@flipboard.com",
+    "@Decider@flipboard.com",
+    "@247Tempo@flipboard.com",
+    "@BookedScreened@flipboard.com",
+    "@CinemaBlend@flipboard.com",
+    "@PasteMagazine@flipboard.com",
+    "@Slashfilm@flipboard.com",
+    "@ign@flipboard.com",
+    "@CBRcom@flipboard.com",
+    "@TheAnkler@flipboard.com",
+    "@davidtmccarty@flipboard.com",
+    "@josh@flipboard.com",
+    "@WMagazine@flipboard.com",
+    "@GamesRadar@flipboard.com",
+    "@Filmstarts@flipboard.com"
+   ],
+   "total": 33
+  },
+  {
+   "id": "fb_podcasts",
+   "name": "Podcasters",
+   "by": "Flipboard federated accounts",
+   "bio": "Podcast hosts and audio shows.",
+   "tags": [
+    "Podcasts"
+   ],
+   "members": [
+    "@LushLifeManual@flipboard.com",
+    "@IlSole24Ore@flipboard.com",
+    "@Photowalks@flipboard.com",
+    "@AmericanSong@flipboard.com",
+    "@mia@flipboard.com",
+    "@TheDispatch@flipboard.com",
+    "@podmust@flipboard.com",
+    "@DerSpiegel@flipboard.com",
+    "@Dandelion_19@flipboard.com",
+    "@edwardshanahan@flipboard.com",
+    "@philmckinney@flipboard.com",
+    "@JChrisMcNeil@flipboard.com",
+    "@iSocialFanz@flipboard.com",
+    "@antpruitt@flipboard.com",
+    "@joshallen@flipboard.com",
+    "@iheartradio@flipboard.com",
+    "@OndaCero@flipboard.com",
+    "@cbcnews@flipboard.com",
+    "@TPRNews@flipboard.com"
+   ],
+   "total": 19
+  },
+  {
+   "id": "fb_books",
+   "name": "Books & authors",
+   "by": "Flipboard federated accounts",
+   "bio": "Authors, readers and book reviewers.",
+   "tags": [
+    "Books"
+   ],
+   "members": [
+    "@OlioInIowa@flipboard.com",
+    "@Photowalks@flipboard.com",
+    "@ZeroWasteChef@flipboard.com",
+    "@Grunge@flipboard.com",
+    "@ScarletPaol3tou@flipboard.com",
+    "@robertroybritt@flipboard.com",
+    "@tonyandlibby@flipboard.com",
+    "@travelingwithmj@flipboard.com",
+    "@JReneGuerrero@flipboard.com",
+    "@Edeggans@flipboard.com",
+    "@moonspoonyum@flipboard.com",
+    "@Paige_Travels@flipboard.com",
+    "@StyleCaster@flipboard.com",
+    "@AmyAnderson2023@flipboard.com",
+    "@OnMyKidsPlate@flipboard.com",
+    "@RobinDelish@flipboard.com",
+    "@WimpyVegetarian@flipboard.com",
+    "@HildaSterner@flipboard.com",
+    "@SudachiRecipes@flipboard.com",
+    "@invisibltourist@flipboard.com",
+    "@4eyedgirl@flipboard.com",
+    "@abrowntable@flipboard.com",
+    "@mia@flipboard.com",
+    "@Aftermath@flipboard.com",
+    "@simonwiffen@flipboard.com"
+   ],
+   "total": 74
+  },
+  {
+   "id": "fb_food",
+   "name": "Cooks & recipe writers",
+   "by": "Flipboard federated accounts",
+   "bio": "Chefs, food writers and recipe developers.",
+   "tags": [
+    "Food"
+   ],
+   "members": [
+    "@chefcarolb@flipboard.com",
+    "@askchefdennis@flipboard.com",
+    "@giangiskitchen@flipboard.com",
+    "@thebellavita@flipboard.com",
+    "@SudachiRecipes@flipboard.com",
+    "@amandascarlati@flipboard.com",
+    "@jasonburn@flipboard.com",
+    "@PlantBasedFolk@flipboard.com",
+    "@brokebankvegan@flipboard.com",
+    "@JereCassidy@flipboard.com",
+    "@2cloveskitchen@flipboard.com",
+    "@cafeosharak@flipboard.com",
+    "@urbanfarmie@flipboard.com",
+    "@Spatuladesserts@flipboard.com",
+    "@ginamatsoukas@flipboard.com",
+    "@SlowLivingK4e51@flipboard.com",
+    "@GirlCarnivore@flipboard.com",
+    "@EasyandDelish@flipboard.com",
+    "@JoeHodson@flipboard.com",
+    "@Annemjolly@flipboard.com",
+    "@RealLifeofLulu@flipboard.com",
+    "@FitMenCook@flipboard.com",
+    "@moonspoonyum@flipboard.com",
+    "@Foodie@flipboard.com",
+    "@Mediterranean@flipboard.com"
+   ],
+   "total": 248
+  },
+  {
+   "id": "fb_art",
+   "name": "Art & design",
+   "by": "Flipboard federated accounts",
+   "bio": "Artists, designers, architects and makers.",
+   "tags": [
+    "Art",
+    "Design"
+   ],
+   "members": [
+    "@tracysvendsen@flipboard.com",
+    "@Gatheredhow@flipboard.com",
+    "@Curbed@flipboard.com",
+    "@ADmagazinefr@flipboard.com",
+    "@ElleDecoUK@flipboard.com",
+    "@britandco@flipboard.com",
+    "@laurelmathe@flipboard.com",
+    "@holyfredmango@flipboard.com",
+    "@leicaguy2@flipboard.com",
+    "@KingsleyB@flipboard.com",
+    "@essentialpixels@flipboard.com",
+    "@BusinessofHome@flipboard.com",
+    "@HouseOfHipsters@flipboard.com",
+    "@Dwell@flipboard.com",
+    "@stogner@flipboard.com",
+    "@jasonburn@flipboard.com",
+    "@Loshane2023@flipboard.com",
+    "@SignalAkron@flipboard.com",
+    "@CamilleStyles@flipboard.com",
+    "@science_culture@flipboard.com",
+    "@Bicycling@flipboard.com",
+    "@mbymagazine@flipboard.com",
+    "@SusanOlayinka@flipboard.com",
+    "@AeonMedia@flipboard.com",
+    "@AmericanSong@flipboard.com"
+   ],
+   "total": 92
+  },
+  {
+   "id": "fb_science",
+   "name": "Science",
+   "by": "Flipboard federated accounts",
+   "bio": "Scientists, researchers and science reporters.",
+   "tags": [
+    "Science"
+   ],
+   "members": [
+    "@science_culture@flipboard.com",
+    "@WealthyNickel@flipboard.com",
+    "@LiveScience@flipboard.com",
+    "@raepublic@flipboard.com",
+    "@Futurism@flipboard.com",
+    "@sciencefocus@flipboard.com",
+    "@NowYouKnow@flipboard.com",
+    "@adenine2k@flipboard.com",
+    "@Spacecom@flipboard.com",
+    "@science@flipboard.com",
+    "@Vitskapsdama@flipboard.com",
+    "@ScienceAlert@flipboard.com",
+    "@thisisflowspace@flipboard.com",
+    "@EviBasedLiving@flipboard.com",
+    "@moonmehta@flipboard.com",
+    "@cnrsnews@flipboard.com",
+    "@FranChristy@flipboard.com",
+    "@watchwhatueat@flipboard.com",
+    "@CamilleStyles@flipboard.com",
+    "@SouffleBombay@flipboard.com",
+    "@EatingWell@flipboard.com",
+    "@Grunge@flipboard.com",
+    "@Sciencing@flipboard.com",
+    "@Drivingca@flipboard.com",
+    "@EuronewsNext@flipboard.com"
+   ],
+   "total": 77
+  },
+  {
+   "id": "fb_climate",
+   "name": "Climate & environment",
+   "by": "Flipboard federated accounts",
+   "bio": "Climate reporting, energy and weather.",
+   "tags": [
+    "Climate"
+   ],
+   "members": [
+    "@InsideClimate@flipboard.com",
+    "@SammyRoth@flipboard.com",
+    "@BloombergGreen@flipboard.com",
+    "@Grist@flipboard.com",
+    "@AccuWx@flipboard.com",
+    "@TheCoolDown@flipboard.com",
+    "@YaleE360@flipboard.com",
+    "@FOXWeather@flipboard.com",
+    "@GreenGardenGirl@flipboard.com",
+    "@Frugalnook@flipboard.com",
+    "@ZeroWasteChef@flipboard.com",
+    "@azanimals@flipboard.com",
+    "@TrellisGroup@flipboard.com",
+    "@calgaryherald@flipboard.com",
+    "@Alan_G24@flipboard.com",
+    "@Next_City@flipboard.com",
+    "@5awtooth@flipboard.com",
+    "@JustBe74@flipboard.com",
+    "@segurog@flipboard.com",
+    "@CookWhatYouLove@flipboard.com",
+    "@adenine2k@flipboard.com",
+    "@science@flipboard.com",
+    "@FloodlightNews@flipboard.com",
+    "@ScienceAlert@flipboard.com",
+    "@RenaissanceGeek@flipboard.com"
+   ],
+   "total": 47
+  },
+  {
+   "id": "fb_translation",
+   "name": "Beyond English",
+   "by": "Flipboard federated accounts",
+   "bio": "Publishers and writers posting in Portuguese, Spanish, French, German and Italian.",
+   "tags": [
+    "Academia"
+   ],
+   "members": [
+    "@CNNBrasil@flipboard.com",
+    "@thebellavita@flipboard.com",
+    "@rdemeij@flipboard.com",
+    "@biespana@flipboard.com",
+    "@Le_Parisien@flipboard.com",
+    "@IlSole24Ore@flipboard.com",
+    "@MomInItaly@flipboard.com",
+    "@AFP_NEWS_US@flipboard.com",
+    "@msecchi@flipboard.com",
+    "@cafeosharak@flipboard.com",
+    "@giangiskitchen@flipboard.com",
+    "@Leah_ingram@flipboard.com",
+    "@StartupItalia@flipboard.com",
+    "@canaltech@flipboard.com",
+    "@herzelieb@flipboard.com",
+    "@dpa_intl@flipboard.com",
+    "@OttawaCititzen@flipboard.com",
+    "@Adrenalinebr@flipboard.com",
+    "@ConversationFR@flipboard.com",
+    "@dwenglish@flipboard.com",
+    "@ormypath@flipboard.com",
+    "@ELTBuzz@flipboard.com",
+    "@Conversation_E@flipboard.com",
+    "@NatGeoEsp@flipboard.com",
+    "@elle_es@flipboard.com"
+   ],
+   "total": 50
+  },
+  {
+   "id": "fb_photography",
+   "name": "Photographers",
+   "by": "Flipboard federated accounts",
+   "bio": "Photographers and photo-led storytellers.",
+   "tags": [
+    "Photography"
+   ],
+   "members": [
+    "@DPReview@flipboard.com",
+    "@DigitalCameraW@flipboard.com",
+    "@Photowalks@flipboard.com",
+    "@simonwiffen@flipboard.com",
+    "@thelenslounge1@flipboard.com",
+    "@StellaK2020@flipboard.com",
+    "@SusanOlayinka@flipboard.com",
+    "@4eyedgirl@flipboard.com",
+    "@leobrogioni@flipboard.com",
+    "@leicaguy2@flipboard.com",
+    "@smallhomeideas@flipboard.com",
+    "@photographers@flipboard.com",
+    "@antpruitt@flipboard.com",
+    "@PetaPixel@flipboard.com",
+    "@Lowcarbnocarb@flipboard.com",
+    "@moonspoonyum@flipboard.com",
+    "@Foodie@flipboard.com",
+    "@AFP_NEWS_US@flipboard.com",
+    "@Saveur@flipboard.com",
+    "@msecchi@flipboard.com",
+    "@GreenGardenGirl@flipboard.com",
+    "@Foodventures@flipboard.com",
+    "@cafeosharak@flipboard.com",
+    "@Bicycling@flipboard.com",
+    "@ginamatsoukas@flipboard.com"
+   ],
+   "total": 77
+  },
+  {
+   "id": "fb_music",
+   "name": "Music",
+   "by": "Flipboard federated accounts",
+   "bio": "Musicians, songwriters and music magazines.",
+   "tags": [
+    "Music"
+   ],
+   "members": [
+    "@AmericanSong@flipboard.com",
+    "@Band@flipboard.com",
+    "@iheartradio@flipboard.com",
+    "@Billboard@flipboard.com",
+    "@AltPress@flipboard.com",
+    "@Edeggans@flipboard.com",
+    "@Photowalks@flipboard.com",
+    "@playboy@flipboard.com",
+    "@GlobalGrind@flipboard.com",
+    "@Retrowarehouse@flipboard.com",
+    "@JChrisMcNeil@flipboard.com",
+    "@newyorktimes@flipboard.com",
+    "@SOLARISplanet@flipboard.com",
+    "@Guitar_Player@flipboard.com",
+    "@HipHopWired@flipboard.com",
+    "@PasteMagazine@flipboard.com",
+    "@NMEMagazine@flipboard.com",
+    "@LilacLounge@flipboard.com",
+    "@jaygreensound@flipboard.com",
+    "@GuitarWorld@flipboard.com",
+    "@npr@flipboard.com",
+    "@MetalInjection@flipboard.com",
+    "@SPINMag@flipboard.com",
+    "@Dthepublicist@flipboard.com",
+    "@AnalogPlanet@flipboard.com"
+   ],
+   "total": 31
+  },
+  {
+   "id": "fb_ai",
+   "name": "AI",
+   "by": "Flipboard federated accounts",
+   "bio": "Writers, publishers and technologists covering AI.",
+   "tags": [
+    "AI"
+   ],
+   "members": [
+    "@the-ai-economy-thekenyeung@flipboard.com",
+    "@lwdavidson@flipboard.com",
+    "@stogner@flipboard.com",
+    "@IlSole24Ore@flipboard.com",
+    "@JohnMulindi@flipboard.com",
+    "@247WallSt@flipboard.com",
+    "@tech@flipboard.com",
+    "@carlos_lema@flipboard.com",
+    "@thekenyeung@flipboard.com",
+    "@dannydv@flipboard.com",
+    "@lmwatts1@flipboard.com"
+   ],
+   "total": 11
+  },
+  {
+   "id": "fb_sports",
+   "name": "Sports",
+   "by": "Flipboard federated accounts",
+   "bio": "Clubs, sportswriters and fans across every sport.",
+   "tags": [
+    "Sports"
+   ],
+   "members": [
+    "@LindysSports@flipboard.com",
+    "@NHLTradeTalk@flipboard.com",
+    "@Autosportcom@flipboard.com",
+    "@BleacherNation@flipboard.com",
+    "@SPORTbible@flipboard.com",
+    "@Sky_Sport@flipboard.com",
+    "@YachtingWorld@flipboard.com",
+    "@Sportico@flipboard.com",
+    "@HoopsHQ@flipboard.com",
+    "@247Sports@flipboard.com",
+    "@VamoFutebol@flipboard.com",
+    "@GolfMonthly@flipboard.com",
+    "@SPORTes2019@flipboard.com",
+    "@Athlon_Sports@flipboard.com",
+    "@CruisingWorld@flipboard.com",
+    "@Bicycling@flipboard.com",
+    "@marci@flipboard.com",
+    "@OttawaCititzen@flipboard.com",
+    "@MikkelWoodruff@flipboard.com",
+    "@ASN@flipboard.com",
+    "@thenewsdesk@flipboard.com",
+    "@AmericanSailing@flipboard.com",
+    "@SammyRoth@flipboard.com",
+    "@Golfweek@flipboard.com",
+    "@TheState@flipboard.com"
+   ],
+   "total": 80
+  },
+  {
+   "id": "fb_academia",
+   "name": "Educators & researchers",
+   "by": "Flipboard federated accounts",
+   "bio": "Educators, academics and researchers.",
+   "tags": [
+    "Academia",
+    "History"
+   ],
+   "members": [
+    "@dparente@flipboard.com",
+    "@YourYogaYourWay@flipboard.com",
+    "@WealthyNickel@flipboard.com",
+    "@Edeggans@flipboard.com",
+    "@LindysSports@flipboard.com",
+    "@Dandelion_19@flipboard.com",
+    "@HistorySkills@flipboard.com",
+    "@treglia@flipboard.com",
+    "@newyorktimes@flipboard.com",
+    "@TravisSkyIn4f92@flipboard.com",
+    "@joshallen@flipboard.com",
+    "@cariecoleman@flipboard.com",
+    "@Jordan9@flipboard.com",
+    "@bharatendrarai@flipboard.com",
+    "@edans@flipboard.com",
+    "@skellington3371@flipboard.com",
+    "@KrystalDeVille@flipboard.com",
+    "@Paige_Travels@flipboard.com",
+    "@SignalAkron@flipboard.com",
+    "@science_culture@flipboard.com",
+    "@SignalCleveland@flipboard.com",
+    "@BecauseMomSay@flipboard.com",
+    "@HoopsHQ@flipboard.com",
+    "@NewsLitProject@flipboard.com",
+    "@rdemeij@flipboard.com"
+   ],
+   "total": 58
+  },
+  {
+   "id": "fb_animemanga",
+   "name": "Anime, manga & comics",
+   "by": "Flipboard federated accounts",
+   "bio": "Comics, manga and Japan-focused accounts.",
+   "tags": [
+    "Anime & Manga",
+    "Comics"
+   ],
+   "members": [
+    "@Marvel@flipboard.com",
+    "@LozMac@flipboard.com",
+    "@noahmittman@flipboard.com",
+    "@ign@flipboard.com",
+    "@CBRcom@flipboard.com"
+   ],
+   "total": 5
+  },
+  {
+   "id": "fb_parenting",
+   "name": "Parents & families",
+   "by": "Flipboard federated accounts",
+   "bio": "Parents writing about family life, kids and home.",
+   "tags": [
+    "Parenting"
+   ],
+   "members": [
+    "@MomInItaly@flipboard.com",
+    "@KrystalDeVille@flipboard.com",
+    "@Frugalnook@flipboard.com",
+    "@ThrivingInP@flipboard.com",
+    "@ScarletPaol3tou@flipboard.com",
+    "@MomsWhoThink@flipboard.com",
+    "@patrickbstewart@flipboard.com",
+    "@BecauseMomSay@flipboard.com",
+    "@marci@flipboard.com",
+    "@OnMyKidsPlate@flipboard.com",
+    "@DailyPaws@flipboard.com",
+    "@mamagourmand@flipboard.com",
+    "@cutefetti@flipboard.com",
+    "@FullSuitcase@flipboard.com",
+    "@ArnieNicola@flipboard.com",
+    "@SuccessfulFarm@flipboard.com",
+    "@CubbyatHome@flipboard.com",
+    "@StuffedSuitcase@flipboard.com",
+    "@JodiGrundig@flipboard.com",
+    "@TPRTeaching@flipboard.com",
+    "@WealthyNickel@flipboard.com",
+    "@jasonburn@flipboard.com",
+    "@parentsflewnest@flipboard.com",
+    "@moonspoonyum@flipboard.com",
+    "@SouffleBombay@flipboard.com"
+   ],
+   "total": 79
+  },
+  {
+   "id": "fb_mentalhealth",
+   "name": "Wellness & the mind",
+   "by": "Flipboard federated accounts",
+   "bio": "Mindfulness, wellbeing and psychology.",
+   "tags": [
+    "Mental Health"
+   ],
+   "members": [
+    "@FitMenCook@flipboard.com",
+    "@AmyAnderson2023@flipboard.com",
+    "@VerywellMind@flipboard.com",
+    "@segurog@flipboard.com",
+    "@TheDodo@flipboard.com",
+    "@PremiumQuarter@flipboard.com",
+    "@CamilleStyles@flipboard.com",
+    "@MidlifeHealthy@flipboard.com",
+    "@ZeroWasteChef@flipboard.com",
+    "@wearefitandwell@flipboard.com",
+    "@raepublic@flipboard.com",
+    "@theSkimm@flipboard.com",
+    "@4eyedgirl@flipboard.com",
+    "@mia@flipboard.com",
+    "@JenSoltys@flipboard.com",
+    "@PreventionMag@flipboard.com",
+    "@Popsugar@flipboard.com",
+    "@OprahDaily@flipboard.com",
+    "@glaminc@flipboard.com",
+    "@robertroybritt@flipboard.com",
+    "@exergamelab@flipboard.com",
+    "@CharlesMcCool@flipboard.com",
+    "@IvaUrsano@flipboard.com",
+    "@smallhomeideas@flipboard.com",
+    "@LeahBorski@flipboard.com"
+   ],
+   "total": 35
+  },
+  {
+   "id": "fb_popculture",
+   "name": "Pop culture & games",
+   "by": "Flipboard federated accounts",
+   "bio": "Celebrity news, games and internet culture.",
+   "tags": [
+    "Pop Culture",
+    "Gaming"
+   ],
+   "members": [
+    "@Edeggans@flipboard.com",
+    "@Foodie@flipboard.com",
+    "@RadarOnline@flipboard.com",
+    "@TVShowsAce@flipboard.com",
+    "@StyleCaster@flipboard.com",
+    "@Aftermath@flipboard.com",
+    "@TVGuide@flipboard.com",
+    "@ETOnline@flipboard.com",
+    "@readonlymemo@flipboard.com",
+    "@Looper@flipboard.com",
+    "@CinemaBlend@flipboard.com",
+    "@svg@flipboard.com",
+    "@Slashfilm@flipboard.com",
+    "@Futurezone_de@flipboard.com",
+    "@TylaOfficial@flipboard.com",
+    "@ign@flipboard.com",
+    "@ElleUK@flipboard.com",
+    "@GamesRadar@flipboard.com",
+    "@enews@flipboard.com",
+    "@TheDodo@flipboard.com",
+    "@Loshane2023@flipboard.com",
+    "@HarmanAwal@flipboard.com",
+    "@giangiskitchen@flipboard.com",
+    "@tracysvendsen@flipboard.com",
+    "@ynetGlobal@flipboard.com"
+   ],
+   "total": 105
+  },
+  {
+   "id": "fb_fitness",
+   "name": "Fitness & outdoors",
+   "by": "Flipboard federated accounts",
+   "bio": "Runners, cyclists, trainers and outdoor people.",
+   "tags": [
+    "Fitness"
+   ],
+   "members": [
+    "@AliVanStraten@flipboard.com",
+    "@OutdoorGuide@flipboard.com",
+    "@Bicycling@flipboard.com",
+    "@cybercops911@flipboard.com",
+    "@Leah_ingram@flipboard.com",
+    "@justinlaurenxo@flipboard.com",
+    "@CyclingWeekly@flipboard.com",
+    "@arochest@flipboard.com",
+    "@fitasamamabear@flipboard.com",
+    "@MensFitnessUS@flipboard.com",
+    "@TrailRunner2022@flipboard.com",
+    "@moonspoonyum@flipboard.com",
+    "@Foodventures@flipboard.com",
+    "@mbymagazine@flipboard.com",
+    "@ginamatsoukas@flipboard.com",
+    "@AmyAnderson2023@flipboard.com",
+    "@wearefitandwell@flipboard.com",
+    "@MilesWMcConkey@flipboard.com",
+    "@nawahope@flipboard.com",
+    "@ASN@flipboard.com",
+    "@Alan_G24@flipboard.com",
+    "@WomensRunning@flipboard.com",
+    "@WomensHealthUK@flipboard.com",
+    "@PracticalBoat@flipboard.com",
+    "@jrgpt@flipboard.com"
+   ],
+   "total": 51
+  },
+  {
+   "id": "fb_globalpolitics",
+   "name": "World news",
+   "by": "Flipboard federated accounts",
+   "bio": "News agencies and international reporting.",
+   "tags": [
+    "Global Politics"
+   ],
+   "members": [
+    "@AFP_NEWS_US@flipboard.com",
+    "@globotreks@flipboard.com",
+    "@stogner@flipboard.com",
+    "@Mediterranean@flipboard.com",
+    "@Saveur@flipboard.com",
+    "@CruisingWorld@flipboard.com",
+    "@ynetGlobal@flipboard.com",
+    "@dpa_intl@flipboard.com",
+    "@elledecor@flipboard.com",
+    "@urbanfarmie@flipboard.com",
+    "@MFootsteps@flipboard.com",
+    "@MilitaryNews@flipboard.com",
+    "@GoWorldMagazine@flipboard.com",
+    "@RTWin30days@flipboard.com",
+    "@thelifeofjord@flipboard.com",
+    "@SPORTbible@flipboard.com",
+    "@csmonitor@flipboard.com",
+    "@onherholidays@flipboard.com",
+    "@euronewsgreen@flipboard.com",
+    "@euronews@flipboard.com",
+    "@JerusalemPost@flipboard.com",
+    "@TechinAsia@flipboard.com",
+    "@IBTimes@flipboard.com",
+    "@ElPeriodico_Esp@flipboard.com",
+    "@Haaretz@flipboard.com"
+   ],
+   "total": 202
+  },
+  {
+   "id": "fb_businessfinance",
+   "name": "Business & money",
+   "by": "Flipboard federated accounts",
+   "bio": "Investing, personal finance, marketing and business news.",
+   "tags": [
+    "Business & Finance"
+   ],
+   "members": [
+    "@WealthyNickel@flipboard.com",
+    "@FirstforMoney@flipboard.com",
+    "@247WallSt@flipboard.com",
+    "@InvestorsBD@flipboard.com",
+    "@MoneyWeek@flipboard.com",
+    "@RadicalFIRE@flipboard.com",
+    "@investingdotcom@flipboard.com",
+    "@stogner@flipboard.com",
+    "@mylifeiguess@flipboard.com",
+    "@JohnMulindi@flipboard.com",
+    "@FrugalRules2023@flipboard.com",
+    "@Frugalnook@flipboard.com",
+    "@TheStreet@flipboard.com",
+    "@HerMoneyMedia@flipboard.com",
+    "@cagirltravels@flipboard.com",
+    "@EuronewsNext@flipboard.com",
+    "@money@flipboard.com",
+    "@Barrons@flipboard.com",
+    "@WhatAnikaSays@flipboard.com",
+    "@KrishTh@flipboard.com",
+    "@bloomberg@flipboard.com",
+    "@graemethickins@flipboard.com",
+    "@urbanfarmie@flipboard.com",
+    "@womenshealth@flipboard.com",
+    "@DanielBurru2019@flipboard.com"
+   ],
+   "total": 159
+  },
+  {
+   "id": "fb_comedy",
+   "name": "Humour",
+   "by": "Flipboard federated accounts",
+   "bio": "Funny people, satire and light reading.",
+   "tags": [
+    "Comedy"
+   ],
+   "members": [
+    "@MandyApplegate@flipboard.com",
+    "@NewYorker@flipboard.com",
+    "@laurelmathe@flipboard.com",
+    "@PasteMagazine@flipboard.com",
+    "@davidtmccarty@flipboard.com",
+    "@McSweeneysFlip@flipboard.com",
+    "@raghavmodi@flipboard.com",
+    "@billn6@flipboard.com"
+   ],
+   "total": 8
+  },
+  {
+   "id": "fb_entertainment",
+   "name": "Entertainment",
+   "by": "Flipboard federated accounts",
+   "bio": "TV, streaming, games and celebrity coverage.",
+   "tags": [
+    "Entertainment",
+    "Gaming"
+   ],
+   "members": [
+    "@ETOnline@flipboard.com",
+    "@CinemaBlend@flipboard.com",
+    "@Edeggans@flipboard.com",
+    "@TVGuide@flipboard.com",
+    "@Looper@flipboard.com",
+    "@247Tempo@flipboard.com",
+    "@TylaOfficial@flipboard.com",
+    "@GamesRadar@flipboard.com",
+    "@TVShowsAce@flipboard.com",
+    "@playboy@flipboard.com",
+    "@GlobalGrind@flipboard.com",
+    "@readonlymemo@flipboard.com",
+    "@CGMagazine@flipboard.com",
+    "@realityblurred@flipboard.com",
+    "@THR@flipboard.com",
+    "@BookedScreened@flipboard.com",
+    "@RadarOnline@flipboard.com",
+    "@PasteMagazine@flipboard.com",
+    "@newschain@flipboard.com",
+    "@svg@flipboard.com",
+    "@Futurezone_de@flipboard.com",
+    "@Androidauth@flipboard.com",
+    "@ign@flipboard.com",
+    "@people@flipboard.com",
+    "@enews@flipboard.com"
+   ],
+   "total": 107
+  },
+  {
+   "id": "fb_beautyfashion",
+   "name": "Beauty & style",
+   "by": "Flipboard federated accounts",
+   "bio": "Beauty editors, stylists and fashion magazines.",
+   "tags": [
+    "Beauty & Fashion"
+   ],
+   "members": [
+    "@Loshane2023@flipboard.com",
+    "@Vogue@flipboard.com",
+    "@lapassionvoutee@flipboard.com",
+    "@HarmanAwal@flipboard.com",
+    "@EvaDarling@flipboard.com",
+    "@GlamourUK@flipboard.com",
+    "@StyleCaster@flipboard.com",
+    "@CamilleStyles@flipboard.com",
+    "@anindigoday@flipboard.com",
+    "@thelist@flipboard.com",
+    "@OprahDaily@flipboard.com",
+    "@glaminc@flipboard.com",
+    "@Womencom@flipboard.com",
+    "@MelissaJaneLee@flipboard.com",
+    "@lifeandstyle@flipboard.com",
+    "@PrimaMag@flipboard.com",
+    "@RedMagazine@flipboard.com",
+    "@DukesAvenue@flipboard.com",
+    "@BritishVogue@flipboard.com",
+    "@VitaDaily@flipboard.com",
+    "@CosmopolitanUK@flipboard.com",
+    "@ElleUK@flipboard.com",
+    "@Bustle_BDGMedia@flipboard.com",
+    "@Shape@flipboard.com",
+    "@MarieClaireUK@flipboard.com"
+   ],
+   "total": 92
+  },
+  {
+   "id": "fb_leisuretravel",
+   "name": "Travel writers",
+   "by": "Flipboard federated accounts",
+   "bio": "Travel writers, photographers and adventurers.",
+   "tags": [
+    "Leisure & Travel"
+   ],
+   "members": [
+    "@travel-tips-AfarMedia@flipboard.com",
+    "@the-places-cntraveler@flipboard.com",
+    "@travel-guides-travelleisure@flipboard.com",
+    "@travel-euronews@flipboard.com",
+    "@Paige_Travels@flipboard.com",
+    "@Exploredotcom@flipboard.com",
+    "@culturecouple@flipboard.com",
+    "@MilesWMcConkey@flipboard.com",
+    "@FullSuitcase@flipboard.com",
+    "@MikkelWoodruff@flipboard.com",
+    "@LatoyiaDowns@flipboard.com",
+    "@SparkNomad@flipboard.com",
+    "@broganabroad@flipboard.com",
+    "@CharlesMcCool@flipboard.com",
+    "@MomInItaly@flipboard.com",
+    "@Savoteur@flipboard.com",
+    "@WanderWithAlex@flipboard.com",
+    "@travelwith2ofus@flipboard.com",
+    "@Lowcarbnocarb@flipboard.com",
+    "@parentsflewnest@flipboard.com",
+    "@HaveClothTravel@flipboard.com",
+    "@FoFFTravel@flipboard.com",
+    "@EvaKeller@flipboard.com",
+    "@BordersofAdv@flipboard.com",
+    "@RTWin30days@flipboard.com"
+   ],
+   "total": 233
+  },
+  {
+   "id": "fb_animalswildlife",
+   "name": "Animals & nature",
+   "by": "Flipboard federated accounts",
+   "bio": "Pets, wildlife and nature lovers.",
+   "tags": [
+    "Animals & Wildlife"
+   ],
+   "members": [
+    "@TheDodo@flipboard.com",
+    "@Cuteness@flipboard.com",
+    "@DailyPaws@flipboard.com",
+    "@BBCWildlife@flipboard.com",
+    "@azanimals@flipboard.com",
+    "@JenSoltys@flipboard.com",
+    "@annettebaesel@flipboard.com",
+    "@HorseHound@flipboard.com",
+    "@KinshipUK@flipboard.com",
+    "@peaktoplate@flipboard.com",
+    "@ginamatsoukas@flipboard.com",
+    "@BellaBucchiotti@flipboard.com",
+    "@LiveScience@flipboard.com",
+    "@RisalatBari@flipboard.com",
+    "@MilesWMcConkey@flipboard.com",
+    "@crumbykitchen@flipboard.com",
+    "@Fishkeeping4334@flipboard.com",
+    "@NRDC_ORG@flipboard.com",
+    "@sbplama@flipboard.com",
+    "@ScienceAlert@flipboard.com",
+    "@BaldHiker@flipboard.com",
+    "@WandersMiles@flipboard.com",
+    "@PetHealthLove@flipboard.com",
+    "@TheSpruceMakes@flipboard.com",
+    "@FurBallFun@flipboard.com"
+   ],
+   "total": 30
+  },
+  {
+   "id": "fb_criminology",
+   "name": "Law, crime & justice",
+   "by": "Flipboard federated accounts",
+   "bio": "Legal reporting, crime and justice.",
+   "tags": [
+    "Criminology"
+   ],
+   "members": [
+    "@AutonomyNews@flipboard.com",
+    "@rglawsa@flipboard.com",
+    "@allrisenews@flipboard.com",
+    "@Smithsonianmag@flipboard.com",
+    "@Womencom@flipboard.com",
+    "@pcesari@flipboard.com",
+    "@jenndeland@flipboard.com",
+    "@TheMargin_US@flipboard.com",
+    "@NOTUSReports@flipboard.com",
+    "@rivertravel@flipboard.com",
+    "@AndroidPolice@flipboard.com",
+    "@_wanderloots@flipboard.com",
+    "@OCCRP@flipboard.com",
+    "@bloomberglaw@flipboard.com",
+    "@OxygenCrimeTime@flipboard.com"
+   ],
+   "total": 15
+  },
+  {
+   "id": "fb_ecofriendly",
+   "name": "Living sustainably",
+   "by": "Flipboard federated accounts",
+   "bio": "Zero-waste cooks, gardeners, homesteaders and sustainability news.",
+   "tags": [
+    "Eco-friendly"
+   ],
+   "members": [
+    "@jasonburn@flipboard.com",
+    "@GreenGardenGirl@flipboard.com",
+    "@BloombergGreen@flipboard.com",
+    "@EcoLodgesAn1htf@flipboard.com",
+    "@GardenKnowHow@flipboard.com",
+    "@GardenGuides@flipboard.com",
+    "@Lowcarbnocarb@flipboard.com",
+    "@ZeroWasteChef@flipboard.com",
+    "@succsandsun@flipboard.com",
+    "@Choclette@flipboard.com",
+    "@SunsetMagazine@flipboard.com",
+    "@derekmarkham@flipboard.com",
+    "@AnOffGridLife@flipboard.com",
+    "@NDmonitor@flipboard.com",
+    "@Retrowarehouse@flipboard.com",
+    "@petticoatjunk@flipboard.com",
+    "@anns_life@flipboard.com",
+    "@Saltinmycoffee@flipboard.com",
+    "@euronewsgreen@flipboard.com",
+    "@CountryLiving@flipboard.com",
+    "@HouseDigest@flipboard.com",
+    "@EverydayOldHous@flipboard.com",
+    "@SouthernLiving@flipboard.com",
+    "@JoonieM@flipboard.com",
+    "@mjalhassan@flipboard.com"
+   ],
+   "total": 26
+  }
+ ]
+}

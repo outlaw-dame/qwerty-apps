@@ -3632,7 +3632,7 @@ class Component extends DCLogic {
     }).join('') + '</ul>';
   }
   obPage(name, body) { return '<div class="page" data-name="' + name + '">' + this.navbar('', '') + '<div class="page-content"><div data-ob="' + name + '" style="max-width:520px;margin:0 auto;padding:8px 20px 56px;display:flex;flex-direction:column;gap:32px">' + body + '</div></div></div>'; }
-  obRender(name) { const b = { settings: () => this.settingsBody(), appear: () => this.appearanceBody(), ndemo: () => this.notifDemoBody(), mod: () => this.modBody(), intel: () => this.intelBody() }[name]; return b ? b() : ''; }
+  obRender(name) { const b = { settings: () => this.settingsBody(), appear: () => this.appearanceBody(), ndemo: () => this.notifDemoBody(), mod: () => this.modBody(), intel: () => this.intelBody(), about: () => this.aboutBody() }[name]; return b ? b() : ''; }
   obRefresh(only) { const root = this.appRef.current; if (!root) return; root.querySelectorAll('[data-ob]').forEach(el => { if (only && el.dataset.ob !== only) return; el.innerHTML = this.obRender(el.dataset.ob); this.convertAll(el); }); }
   modRefresh() { this.obRefresh(); }
 
@@ -3646,8 +3646,46 @@ class Component extends DCLogic {
       this.obSec('Your feeds', this.obRows([{ icon: 'ph ph-shield-check', label: 'Curation & moderation', sub: 'Sensitive media, content warnings, filters, who can reach you, muted and blocked', href: '/settings/moderation/', value: n ? n + (n === 1 ? ' filter' : ' filters') : '' }])) +
       this.obSec('Intelligence', this.obRows([{ icon: 'ph ph-sparkle', label: 'Intelligence', sub: 'Translation, and an AI assistant with your own key', href: '/settings/intelligence/', value: this.ai.on ? 'On' : 'Off' }])) +
       this.obSec('Display', this.obRows([{ icon: 'ph ph-palette', label: 'Appearance', sub: 'Mode, accent and feed layout', href: '/settings/appearance/', value: modeL }])) +
+      this.obSec('About', this.obRows([{ icon: 'ph ph-info', label: 'About', sub: 'Data sources and credits', href: '/settings/about/' }])) +
       this.obSec('Demo', this.obRows([{ icon: 'ph ph-bell', label: 'Notifications as…', sub: 'See Activity as a reader, writer, creator, professional or organisation', href: '/settings/notifications-demo/', value: this.acct().label },
         { icon: 'ph ph-arrow-counter-clockwise', label: 'Replay onboarding', mo: 'onboard', v: 'b' }, { icon: 'ph ph-sparkle', label: 'Try Setup Assistant', mo: 'onboard', v: 'a' }]));
+  }
+  // ── Data sources and credits ──
+  // Where outside data is credited: Settings > About, and nowhere else (not in onboarding, feeds or suggestion cards). The built-in
+  // list is what the demo and an offline page show. With ?live=<server> the confirmed server's list replaces it, see creditsLoad().
+  CREDITS_STATIC = [{ id: 'fedidb', name: 'FediDB', url: 'https://fedidb.org', license: 'CC BY 4.0', license_url: 'https://creativecommons.org/licenses/by/4.0/', note: 'Its public data is used to suggest popular accounts.' }];
+  credits = null;
+  // The server's answer is untrusted: short plain text and http(s) addresses only, at most 20 entries, or null when it is not a list.
+  creditsClean(json) {
+    if (!Array.isArray(json)) return null;
+    const T = QwertyLive.text, U = QwertyLive.url, out = [];
+    for (const c of json.slice(0, 20)) {
+      const name = c && T(c.name, 80);
+      if (name) out.push({ id: T(c.id, 40), name, url: U(c.url), license: T(c.license, 60), license_url: U(c.license_url), note: T(c.note, 300) });
+    }
+    return out;
+  }
+  // Public: asks only the confirmed server, sends no token, and keeps the built-in list when the call fails.
+  async creditsLoad() {
+    if (typeof QwertyLive === 'undefined' || !this.lfOn()) return;
+    const lf = this.lf;
+    if (lf.bad || !lf.sess.ok || this._creditsBusy) return;
+    this._creditsBusy = true;
+    try {
+      const list = this.creditsClean((await QwertyLive.request(lf.sess, '/api/v1/emissary/credits', { auth: false, gone: () => this._gone })).json);
+      if (list) { this.credits = list; this.obRefresh('about'); }
+    } catch (e) { /* offline or refused: the built-in list stays */ }
+    this._creditsBusy = false;
+  }
+  aboutBody() {
+    const list = this.credits || this.CREDITS_STATIC, e = s => this.esc(s);
+    const link = (u, t) => '<a href="' + e(u) + '" target="_blank" rel="noopener noreferrer" class="external" style="color:var(--ani-link);text-decoration:underline;text-underline-offset:3px;overflow-wrap:anywhere">' + e(t) + '</a>';
+    const item = c => '<li data-credit="' + e(c.id || c.name) + '" style="padding:14px 16px;box-shadow:inset 0 -1px 0 var(--hairline);display:flex;flex-direction:column;gap:4px">' +
+      '<span style="font-size:16px;line-height:1.35;color:var(--fg1);font-weight:600">' + e(c.name) + '</span>' +
+      (c.note ? '<span style="font-size:14px;line-height:1.4;color:var(--fg2)">' + e(c.note) + '</span>' : '') +
+      '<span style="font-size:14px;line-height:1.4;color:var(--fg3)">' + [c.url && link(c.url, c.url.replace(/^https?:\/\//, '').replace(/\/$/, '')), c.license && 'License: ' + (c.license_url ? link(c.license_url, c.license) : e(c.license))].filter(Boolean).join(' · ') + '</span></li>';
+    return this.obHero('', 'About', 'Where some of what qwerty. shows you comes from.') +
+      this.obSec('Data sources & credits', list.length ? '<ul style="list-style:none;margin:0;padding:0;border-radius:20px;background:var(--bg-recess);overflow:hidden">' + list.map(item).join('') + '</ul>' : this.obNote('No outside data sources to credit.'));
   }
   appearanceBody() {
     const names = { purple: 'Purple', music: 'Red', ink: 'Ink', claret: 'Claret', ochre: 'Ochre', sage: 'Sage', slate: 'Slate', blue: 'Blue' }, dark = document.documentElement.getAttribute('data-theme') !== 'light';
@@ -3973,7 +4011,7 @@ class Component extends DCLogic {
       return '<a href="/writer/' + k + '/" style="display:flex;align-items:center;gap:14px;min-height:64px;padding:8px 20px;color:var(--fg1)"><img src="' + w.avatar + '" alt="" style="flex:none;width:48px;height:48px;border-radius:' + (w.orgAcct ? '14px' : '999px') + ';object-fit:cover;background:var(--ani-avatar-bg)"><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><span style="display:flex;align-items:center;gap:4px;min-width:0;font-size:17px;font-weight:600"><span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + w.name + '</span>' + (w.verified ? this.seal(16) : '') + this.botBadge(k, 16) + '</span><span style="font-size:14px;color:var(--fg3);overflow:hidden;text-overflow:ellipsis;white-space:nowrap">' + w.handle + '</span></span></a>'; }).join('');
   }
   // Why a suggestion is shown. recby, featured, friends and fedipop match what Emissary's Mastodon suggestions say (Dec 2026):
-  // featured is the site owner's own Recommends list, friends counts public follows only, fedipop comes from FediDB and credits it.
+  // featured is the site owner's own Recommends list, friends counts public follows only, fedipop comes from FediDB, which is credited under Settings > About only.
   SUGR = { recby: ['ph-thumbs-up', 'Recommended by '], featured: ['ph-star', 'Staff pick on qwerty.'], friends: ['ph-users-three', 'Followed by '], fedipop: ['ph-trend-up', 'Popular on the fediverse'], similar: ['ph-users', 'Because you subscribe to '], simint: ['ph-sparkle', 'Like '],  new: ['ph-clock', 'New this week'], listened: ['ph-headphones', 'Because you listened to '],  popular: ['ph-trend-up', 'Popular'], them: ['ph-arrow-bend-up-left', 'Interacted with you'], you: ['ph-arrow-bend-up-right', 'You interacted with them'], interest: ['ph-sparkle', 'Based on your interest in '] };
   SUG = {
     'home-subs': [['inez', 'recby', 'mara', 'Short fiction, mostly written on the bus.'], ['luca', 'simint', 'jonah', 'Writing'], ['commonground', 'popular', '18.2k followers · 4.1k subscribers'], ['inez', 'similar', 'mara', 'Also writes short personal essays'], ['dami', 'interest', 'Local news'], ['ruth', 'simint', 'jonah', 'Local news'], ['priya', 'similar', 'theo', 'Also writes about working habits'], ['marco', 'interest', 'Transit']],
@@ -4048,7 +4086,7 @@ class Component extends DCLogic {
       const w = this.W[k], R = this.SUGR[why], fn = x => (this.W[x] ? this.W[x].name.split(' ')[0] : x);
       const names = l => l.length < 3 ? l.map(fn).join(' and ') : fn(l[0]) + ', ' + fn(l[1]) + ' and ' + (l.length - 2) + (l.length === 3 ? ' other' : ' others');
       const line = why === 'interest' ? R[1] + extra : why === 'similar' ? R[1] + fn(extra) : why === 'simint' ? R[1] + fn(extra) + ', writes about ' + more : why === 'recby' ? R[1] + ((this.W[extra] && this.W[extra].pub) || fn(extra)) : why === 'friends' ? R[1] + names(extra) : R[1];
-      const sub = why === 'interest' ? '' : why === 'similar' ? more || '' : why === 'simint' ? more + ' is one of your interests' : why === 'recby' || why === 'friends' ? more || '' : why === 'fedipop' ? extra + ' · via FediDB' : extra;
+      const sub = why === 'interest' ? '' : why === 'similar' ? more || '' : why === 'simint' ? more + ' is one of your interests' : why === 'recby' || why === 'friends' ? more || '' : why === 'fedipop' ? extra : extra;
       return '<div data-sugcard="' + k + '" style="position:relative;flex:none;width:168px;scroll-snap-align:start;box-sizing:border-box;padding:24px 14px 14px;border-radius:28px;background:var(--bg-recess);box-shadow:inset 0 1px 2px rgba(20,20,26,0.06);display:flex;flex-direction:column;align-items:center;gap:6px;text-align:center;transition:opacity 220ms cubic-bezier(0.4,0,0.2,1),transform 220ms cubic-bezier(0.4,0,0.2,1)">' +
         '<button data-act="sug-x" data-w="' + k + '" data-ctx="' + ctx + '" aria-label="Not interested in ' + this.esc(w.name) + '" style="position:absolute;top:6px;right:6px;width:36px;height:36px;border-radius:999px;border:0;background:transparent;color:var(--fg3);display:grid;place-items:center;cursor:pointer;padding:0"><i class="ph ph-x" style="font-size:16px"></i></button>' +
         '<a href="/writer/' + k + '/" style="display:flex;flex-direction:column;align-items:center;gap:6px;min-width:0;width:100%;color:inherit">' +
@@ -5872,6 +5910,7 @@ class Component extends DCLogic {
             else if (k === 'name') me.botOpName = v; else me.botContact = v; });
         } } },
         { path: '/settings/', async({ resolve }) { resolve({ content: self.obPage('settings', self.settingsBody()) }); }, on: { pageInit(e, p) { self.obInit(p); }, pageAfterIn(e, p) { self.obRefresh('settings'); } } },
+        { path: '/settings/about/', async({ resolve }) { resolve({ content: self.obPage('about', self.aboutBody()) }); }, on: { pageInit(e, p) { self.obInit(p); self.creditsLoad(); } } },
         { path: '/settings/appearance/', async({ resolve }) { resolve({ content: self.obPage('appear', self.appearanceBody()) }); }, on: { pageInit(e, p) { self.obInit(p); } } },
         { path: '/settings/notifications-demo/', async({ resolve }) { resolve({ content: self.obPage('ndemo', self.notifDemoBody()) }); }, on: { pageInit(e, p) { self.obInit(p); } } },
         { path: '/settings/intelligence/', async({ resolve }) { resolve({ content: self.obPage('intel', self.intelBody()) }); }, on: { pageInit(e, p) { self.obInit(p); self.aiBoot(); }, pageAfterIn(e, p) { self.obRefresh('intel'); } } },

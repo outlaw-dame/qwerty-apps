@@ -411,8 +411,14 @@ private struct ProfileTabBody: View {
         } else if let pub = writer.publication, info != nil {
             rows = [("book", "Publication", pub, false, nil)]
         } else {
-            rows = [("calendar", "Joined", "March 2025", false, nil)]
+            rows = [("calendar", "Joined", writer.since ?? "March 2025", false, nil)]
         }
+        if writer.magazine {
+            let by = writer.curator.map { Sample.writer($0).name } ?? writer.curatorHandle
+            rows.append(("books.vertical", "Flipboard magazine", by.map { "Curated by \($0)" } ?? "Curated on Flipboard", false, writer.curator.map { Route.writer($0) }))
+        }
+        let shelf = Sample.writers.values.filter { $0.curator == writer.id }.sorted { $0.name < $1.name }
+        if !shelf.isEmpty { rows.append(("books.vertical", "Magazines", shelf.map(\.name).joined(separator: ", "), false, nil)) }
         rows.append(("at", "Fediverse", writer.handle, true, nil))
         if writer.bot { rows.append(("gearshape.2", "Automated", "Run by the data desk", false, nil)) }
         return rows

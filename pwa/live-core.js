@@ -90,21 +90,23 @@
   // One request with the Bearer token to the session's own server. A timeout, a network failure, 429 and 5xx are tried again
   // (three tries by default) after a jittered, doubling wait; anything else fails at once. Only a GET, or a call that passes
   // `idempotent: true` (the caller vouches that repeating it is harmless), is tried again; any other call gets one try, since a
-  // repeated write could be applied twice. A 401 or 403 calls `onAuthFail(status, token)` with the token this request used, so the
+  // repeated write could be applied twice. `auth: false` is for public endpoints (GET only): no token is needed and none is sent, but the
+// request still goes only to the session's own server. A 401 or 403 calls `onAuthFail(status, token)` with the token this request used, so the
   // page can tell a refusal of the current token from a late answer to an older one. Resolves { json, headers }. Nothing from the
   // request, token included, is ever logged. `path` must be a path on that server; it can never name another host.
-  async function request(s, path, { method = 'GET', timeout = 10000, tries = 3, idempotent = method === 'GET', okStatus = [], gone = () => false, onAuthFail } = {}) {
+  async function request(s, path, { method = 'GET', timeout = 10000, tries = 3, idempotent = method === 'GET', okStatus = [], gone = () => false, auth = true, onAuthFail } = {}) {
     if (typeof path !== 'string' || path[0] !== '/' || path[1] === '/' || path.indexOf('\\') >= 0) throw Object.assign(new Error(words(0)), { status: 0 });
     let status = 0, used = '';
+    if (!auth && method !== 'GET') throw Object.assign(new Error(words(0)), { status: 0 });
     if (!idempotent) tries = 1;
     for (let i = 0; i < tries; i++) {
       if (gone()) break;
       used = s.token;
-      if (!used) { status = 401; break; }
+      if (auth && !used) { status = 401; break; }
       const ac = new AbortController(), timer = setTimeout(() => ac.abort(), timeout);
       let wait = 0;
       try {
-        const r = await fetch(s.origin + path, { method, headers: { Authorization: 'Bearer ' + used, Accept: 'application/json' }, signal: ac.signal, credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' });
+        const r = await fetch(s.origin + path, { method, headers: auth ? { Authorization: 'Bearer ' + used, Accept: 'application/json' } : { Accept: 'application/json' }, signal: ac.signal, credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' });
         status = r.status;
         if (okStatus.includes(status)) return { json: {}, headers: r.headers };
         if (r.ok) { const txt = await r.text(); return { json: txt ? JSON.parse(txt) : {}, headers: r.headers }; }
@@ -117,7 +119,7 @@
       } finally { clearTimeout(timer); }
       if (i < tries - 1) await new Promise(res => setTimeout(res, Math.max(wait, Math.min(4000, 500 * 2 ** i) * (0.5 + Math.random() / 2))));
     }
-    if ((status === 401 || status === 403) && onAuthFail) onAuthFail(status, used);
+    if (auth && (status === 401 || status === 403) && onAuthFail) onAuthFail(status, used);
     throw Object.assign(new Error(words(status)), { status });
   }
 

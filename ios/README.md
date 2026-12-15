@@ -44,3 +44,6 @@ sample.json re-exported after the content fixes (see `../pwa/NOTES.md`, "Content
 ## Filters (23 Nov 2026)
 Keyword and topic filters like the PWA's: `Model/ContentFilter.swift` (Mastodon `/api/v2/filters` model, `FilterMatcher` with the PWA's matching rules, `TopicIndex` on Apple's on-device `NLEmbedding` sentence embedding), `AppModel.filterHit(_:in:)`, `NoteRow(note:context:)` with `FilterCover` (Warn) and the sensitive cover (Blur media), Hide in Home / For you / hashtag feeds / profiles, Settings → Filters (`Features/Other/FiltersView.swift`). Topic thresholds were tuned on the PWA's model; re-tune for Apple's embedding in Xcode. Not compiled in the sandbox; build in Xcode to confirm. See `../pwa/NOTES.md`, "Filters (keyword and topic)".
 
+## Flipboard data (Dec 2026)
+`Resources/flipboard.json` (Flipboard accounts, desks, magazines and starter packs) is generated from the PWA by `node tools/export-flipboard.mjs` (`--check` to test it is current). `Model/Flipboard.swift` loads it; magazines show a Magazine pill, and onboarding has an "Accounts to follow" step. Initials avatars are drawn locally, so there are no network calls for them. Parsed with `swiftc -parse` and the model files type-checked and run on Linux; the SwiftUI screens were not compiled here, so build in Xcode. Details: `../pwa/NOTES.md`, "Flipboard data on iOS".
+

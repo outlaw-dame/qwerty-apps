@@ -68,7 +68,7 @@ enum Sample {
     ]
 
     // PWA data (Resources/sample.json) wins; the older native-only demo content fills gaps.
-    static let writers: [String: Writer] = PWA.writers().merging(legacyWriters) { pwa, _ in pwa }
+    static let writers: [String: Writer] = PWA.writers().merging(legacyWriters) { pwa, _ in pwa }.merging(Flipboard.writers) { have, _ in have }
     static let notes: [Note] = merge(PWA.notes(), legacyNotes)
     static let articles: [Article] = merge(PWA.articles(), legacyArticles)
     static let shows: [Show] = merge(PWA.shows(), legacyShows.filter { $0.id != "nightshift" })
