@@ -18,3 +18,11 @@ export async function isolate(page) {
     return route.abort();
   });
 }
+
+// The page component is not exposed, so reach its logic object through React's fiber on a rendered node and run `fn(logic, arg)` there.
+export const logic = (page, fn, arg) => page.evaluate(([src, a]) => {
+  const el = [...document.querySelectorAll('*')].find(e => Object.keys(e).some(k => k.startsWith('__reactFiber$')));
+  let f = el[Object.keys(el).find(k => k.startsWith('__reactFiber$'))];
+  while (f && !(f.stateNode && f.stateNode.logic)) f = f.return;
+  return (0, eval)('(' + src + ')')(f.stateNode.logic, a);
+}, [fn.toString(), arg]);

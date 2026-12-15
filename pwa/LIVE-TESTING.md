@@ -71,7 +71,16 @@ The first time a tab uses a server, the bar at the top shows its full address an
 http://localhost:8787/AniF7v4%20Newsfeed.dc.html?theme=ios&live=http://localhost:8787
 ```
 
-The **Subscriptions** tab then shows `GET /api/v1/emissary/timelines/home?limit=20`. If that route answers 404 (an older Emissary) the page uses `GET /api/v1/timelines/home` instead and shows no labels. A failure after three tries, a 401 or 403, or an empty timeline is handled as in the onboarding: "Demo data" with Retry, token removed and asked for again, or an empty-feed message. A 403 on save or unsave only shows the missing-scope message: the token still reads, so it is kept. A save that fails with a 401 for an old token, after a new one was pasted, is ignored.
+The **Subscriptions** tab then shows `GET /api/v1/emissary/timelines/home?limit=20&segment=subscriptions`, which is the part of the home timeline that For You leaves out (publication posts and saved Collections). If that route answers 404 (an older Emissary) the page uses `GET /api/v1/timelines/home?limit=20` instead, with no segment and no labels. The next page keeps `segment=subscriptions`; any other segment value in a `Link` header is refused. A failure after three tries, a 401 or 403, or an empty timeline is handled as in the onboarding: "Demo data" with Retry, token removed and asked for again, or an empty-feed message. A 403 on save or unsave only shows the missing-scope message: the token still reads, so it is kept. A save that fails with a 401 for an old token, after a new one was pasted, is ignored.
+
+The **For You** tab loads when you first open it, never at page load and never before the server is confirmed and a token exists. The scopes are the same (**read** is enough for this call).
+
+| Tab | Call | When |
+| --- | --- | --- |
+| Subscriptions | `GET /api/v1/emissary/timelines/home?limit=20&segment=subscriptions`, then the `Link` rel=next path | page load, once confirmed and signed in |
+| For You | `GET /api/v1/emissary/timelines/for_you?limit=20`, then the `Link` rel=next path | first time the tab is shown |
+
+Each For You post has a reason line above the author ("From Mara Okafor, who you follow", "Boosted by Theo", "Liked by Theo", "From #writing, a hashtag you follow"). A 404 from For You says "This server does not have For You yet." and shows the demo For You with a Retry. It never falls back to the plain home route, since that is a different feed. A 401 or 403 from either tab removes the token and clears both tabs. Both tabs refresh when you come back after a minute, and pulling down refreshes the tab that is open.
 
 What to check:
 
@@ -80,6 +89,9 @@ What to check:
 3. Scroll down, then press Refresh (or pull down at the top). New posts appear and the post you were reading stays where it is.
 4. Press Saved on a label: it flips at once, then the posts of that collection leave the list and "Undo" appears. Undo saves it again and the posts return after the refresh.
 5. A token without the write scope: the toggle goes back and the page asks for a new token.
+6. Open For You. The first request happens then, not before. Each post shows why it is there. A post never appears in both tabs.
+7. Boosts and likes by people you follow show as "Boosted by" and "Liked by". A followed hashtag shows its name. Nothing from publications, Collections or muted accounts shows.
+8. A last page has no "Load older posts" button, and an empty For You says "This is your live For You on <server>. It has no posts yet."
 
 Save and unsave are POST requests, so against a server on another origin they need the same-origin proxy described in section 1, as the onboarding's follow does. The timeline is a GET. The page reads the `Link` header, so the server must list it in `Access-Control-Expose-Headers` for a cross-origin run (through the proxy it is same-origin and needs nothing).
 

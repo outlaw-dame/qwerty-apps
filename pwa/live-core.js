@@ -122,8 +122,8 @@
   }
 
   // The `rel="next"` address of a Link header as a path on the session's own server, or '' when there is none or it is not an
-  // address for `pathname`. Only the path and the paging parameters are kept, so a page of results can never send the token
-  // anywhere else, whatever host the server wrote into the header.
+  // address for `pathname`. Only the path, the paging parameters and the one allowed segment are kept, so a page of results can
+  // never send the token anywhere else, whatever host the server wrote into the header.
   function nextPath(link, pathname) {
     if (typeof link !== 'string' || link.length > 4096) return '';
     for (const m of link.matchAll(/<([^>]*)>\s*;\s*rel="?([a-z]+)"?/gi)) {
@@ -132,9 +132,11 @@
         const u = new URL(m[1]);
         if (u.pathname !== pathname) return '';
         const out = new URLSearchParams();
-        for (const k of ['limit', 'max_id', 'min_id', 'since_id']) {
+        for (const k of ['limit', 'max_id', 'min_id', 'since_id', 'segment']) {
           const v = u.searchParams.get(k);
           if (v === null) continue;
+          // The one feed filter a server may carry forward. Any other value means the header is not ours to follow.
+          if (k === 'segment' && v !== 'subscriptions') return '';
           if (!/^[A-Za-z0-9_.-]{1,64}$/.test(v)) return '';
           out.set(k, v);
         }
