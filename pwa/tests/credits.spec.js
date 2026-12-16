@@ -7,6 +7,7 @@ import { LIVE, TOKEN, mockEmissary } from './mock-emissary.js';
 const src = name => readFileSync(fileURLToPath(new URL('../' + name, import.meta.url)), 'utf8');
 const APPS = [['AniF7v4.dc.html', '/AniF7v4.dc.html?theme=ios'], ['AniF7v4 Newsfeed.dc.html', '/AniF7v4%20Newsfeed.dc.html?theme=ios']];
 const CREDITS = '/api/v1/emissary/credits';
+const FEDIDEVS = { id: 'fedidevs', name: 'fedidevs', url: 'https://fedidevs.com', note: 'Used to suggest starter packs.' };
 const FEDIDB = { id: 'fedidb', name: 'FediDB', url: 'https://fedidb.org', license: 'CC BY 4.0', license_url: 'https://creativecommons.org/licenses/by/4.0/', note: 'Its public data is used to suggest popular accounts.' };
 
 test.beforeEach(async ({ page }) => {
@@ -55,6 +56,13 @@ test.describe('the FediDB credit is not on cards or in feeds', () => {
   test('Onboarding never mentions FediDB', () => {
     expect(src('Onboarding.dc.html')).not.toMatch(/fedidb/i);
   });
+
+  for (const [file] of APPS) {
+    test(file + ': fedidevs is named only in the credits list and its comments', () => {
+      const lines = src(file).split('\n').filter(l => /fedidevs/i.test(l));
+      expect(lines.filter(l => !/CREDITS_STATIC|id: 'fedidevs'|Settings > About/.test(l))).toEqual([]);
+    });
+  }
 });
 
 test.describe('Settings > About > Data sources & credits', () => {
@@ -75,8 +83,26 @@ test.describe('Settings > About > Data sources & credits', () => {
       }
       await expect(site).toHaveText('fedidb.org');
       await expect(lic).toHaveText('CC BY 4.0');
-      expect(await about.locator('a').count()).toBe(2);
+      expect(await row.locator('a').count()).toBe(2);
       expect(await about.locator('img, script, iframe').count()).toBe(0);
+    });
+  }
+
+  for (const [file, url] of APPS) {
+    test(file + ': the built-in list credits fedidevs with a plain address and a safe link', async ({ page }) => {
+      await page.goto(url);
+      const about = await openAbout(page);
+      const row = about.locator('[data-credit="fedidevs"]');
+      await expect(row).toContainText('fedidevs');
+      await expect(row).toContainText('Used to suggest starter packs.');
+      await expect(row).toContainText('fedidevs.com');
+      const site = row.locator('a[href="https://fedidevs.com"]');
+      await expect(site).toHaveCount(1);
+      await expect(site).toHaveText('fedidevs.com');
+      await expect(site).toHaveAttribute('rel', 'noopener noreferrer');
+      await expect(site).toHaveAttribute('target', '_blank');
+      expect(await row.locator('a').count()).toBe(1);
+      await expect(row).not.toContainText('License');
     });
   }
 
@@ -98,7 +124,7 @@ test.describe('credits in live mode', () => {
     const calls = mockEmissary(page, {
       ['GET ' + CREDITS]: () => ({ json: [
         { id: 'osm', name: 'OpenStreetMap', url: 'https://www.openstreetmap.org/copyright', license: 'ODbL', license_url: 'https://opendatacommons.org/licenses/odbl/', note: 'Place names.' },
-        FEDIDB] }),
+        FEDIDB, FEDIDEVS] }),
       ['GET /api/v1/emissary/timelines/home']: () => ({ json: [] })
     });
     await page.goto(live('#token=' + TOKEN));
@@ -106,6 +132,7 @@ test.describe('credits in live mode', () => {
     await expect(about.locator('[data-credit="osm"]')).toContainText('OpenStreetMap');
     await expect(about.locator('[data-credit="osm"] a[href="https://opendatacommons.org/licenses/odbl/"]')).toHaveAttribute('rel', 'noopener noreferrer');
     await expect(about.locator('[data-credit="fedidb"]')).toContainText('CC BY 4.0');
+    await expect(about.locator('[data-credit="fedidevs"] a[href^="https://fedidevs.com"]')).toHaveAttribute('rel', 'noopener noreferrer');
     const mine = calls.filter(c => c.path === CREDITS);
     expect(mine.length).toBeGreaterThan(0);
     expect(mine.every(c => c.auth === '' && c.method === 'GET')).toBe(true);
@@ -138,6 +165,7 @@ test.describe('credits in live mode', () => {
     await page.goto(live());
     const about = await openAbout(page);
     await expect(about.locator('[data-credit="fedidb"]')).toContainText('FediDB');
+    await expect(about.locator('[data-credit="fedidevs"]')).toContainText('fedidevs');
     await page.waitForTimeout(500);
     await expect(about.locator('[data-credit="fedidb"]')).toBeVisible();
   });
@@ -164,6 +192,15 @@ test.describe('credits in live mode', () => {
     await expect(about.locator('[data-credit]')).toHaveCount(20);
     await expect(about.locator('[data-credit="c19"]')).toBeVisible();
     await expect(about.locator('[data-credit="c20"]')).toHaveCount(0);
+  });
+
+  test('the built-in fedidevs entry is a fallback only: a server list without it does not show it', async ({ page }) => {
+    await confirmed(page);
+    mockEmissary(page, { ['GET ' + CREDITS]: () => ({ json: [FEDIDB] }), ['GET /api/v1/emissary/timelines/home']: () => ({ json: [] }) });
+    await page.goto(live());
+    const about = await openAbout(page);
+    await expect(about.locator('[data-credit="fedidb"]')).toBeVisible();
+    await expect(about.locator('[data-credit="fedidevs"]')).toHaveCount(0);
   });
 
   test('request() with auth: false never reports a 401 or 403 as a refused token', async ({ page }) => {

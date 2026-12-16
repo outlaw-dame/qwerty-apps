@@ -125,7 +125,7 @@ struct FlipboardPackSection: View {
         VStack(alignment: .leading, spacing: 10) {
             Text(pack.name).font(.headline).foregroundStyle(p.fg1)
             Text(pack.bio).font(.subheadline).foregroundStyle(p.fg2)
-            Text("\(pack.by) · \(pack.total) \(pack.total == 1 ? "account" : "accounts")").font(.caption).foregroundStyle(p.fg3)
+            Text((pack.by.isEmpty ? "" : "By \(pack.by) · ") + "\(pack.total) \(pack.total == 1 ? "account" : "accounts")").font(.caption).foregroundStyle(p.fg3)
             ForEach(pack.members.prefix(Self.preview), id: \.self) { handle in
                 let w = Flipboard.writer(handle: handle), on = picked[w.id] != nil
                 HStack(spacing: 12) {

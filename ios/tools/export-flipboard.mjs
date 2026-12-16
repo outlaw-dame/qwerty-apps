@@ -57,6 +57,9 @@ function text(s) {
   return String(s ?? '').replace(/<[^>]*>/g, '').replace(/\s+/g, ' ').trim();
 }
 
+/** A pack shows its creator and nothing else. A source label like "Flipboard federated accounts" is not a creator, so it becomes "". */
+const creator = (by) => (/^@[A-Za-z0-9_.-]+@[A-Za-z0-9.-]+$/.test(text(by)) ? text(by) : '');
+
 const handleOf = (pub) => (/@[A-Za-z0-9_.-]+@[A-Za-z0-9.-]+/.exec(pub || '') || [''])[0];
 
 /** The app indexes these by id, so a repeated id is a mistake in the PWA data. Stop here instead of shipping it. */
@@ -82,7 +85,7 @@ export function build() {
   const packs = literal(onb, 'PACKS')
     .filter((p) => p.plat === 'Flipboard')
     .map((p) => ({
-      id: p.id, name: text(p.name), by: text(p.by), bio: text(p.desc), tags: p.tags || [],
+      id: p.id, name: text(p.name), by: creator(p.by), bio: text(p.desc), tags: p.tags || [],
       members: p.who, total: p.n ?? p.who.length,
     }));
 
