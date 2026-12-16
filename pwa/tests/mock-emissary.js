@@ -23,6 +23,8 @@ export const status = (id, o = {}) => ({
   content: '<p>Post number ' + id + '</p>', account: { id: 'u1', username: 'mara', acct: o.acct ?? 'mara@remote.example', display_name: o.name ?? 'Mara Okafor', url: 'https://remote.example/@mara', avatar: 'https://remote.example/a.png' },
   media_attachments: [], reblog: null, replies_count: 2, reblogs_count: 1, favourites_count: 4, collection: null, ...o.raw
 });
+// A For You entry: the same Status plus the reason the server gives (kind, label, source).
+export const fyStatus = (id, kind = 'following', label = 'From Mara Okafor, who you follow', o = {}) => status(id, { ...o, raw: { reason: kind === null ? undefined : { kind, label, source: 'Mara Okafor' }, ...o.raw } });
 // A page of the timeline answer: the body and the headers (an absolute rel=next Link, as Emissary writes it).
 export const page = (list, next) => ({ status: 200, json: list, headers: next ? { Link: '<' + next + '>; rel="next"' } : {} });
 

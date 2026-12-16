@@ -809,8 +809,8 @@ class Component extends DCLogic {
     const fy = mode === 'full' ? this.N.popular : [...this.N.popular, ...this.N.subs].filter(n => n.text && tags.some(t => new RegExp('#' + t + '(?![\\w])', 'i').test(n.text)));
     return this.botsFY() ? fy : fy.filter(n => !isBot(n));
   }
-  emptyHtml(id) {
-    const { mode, tags } = this.fm(), hits = mode === 'tags' && this.feedNotes('home-foryou').length > 0;
+  emptyHtml(id, as) {
+    const { mode: fmMode, tags } = this.fm(), mode = as || fmMode, hits = mode === 'tags' && this.feedNotes('home-foryou').length > 0;
     const NUM = ['no', 'one', 'two', 'three', 'four', 'five', 'six', 'seven', 'eight', 'nine'], nt = (NUM[tags.length] || tags.length) + (tags.length === 1 ? ' hashtag' : ' hashtags');
     const btn = (act, label, pri) => '<button data-act="' + act + '" style="flex:none;width:auto;height:44px;padding:0 20px;border:0;border-radius:999px;background:' + (pri ? 'var(--ani-accent)' : 'var(--bg-recess)') + ';color:' + (pri ? 'var(--ani-on-accent)' : 'var(--fg1)') + ';font-family:inherit;font-size:15px;font-weight:600;cursor:pointer">' + label + '</button>';
     const [icon, title, body, btns] = id === 'home-subs'
@@ -825,13 +825,17 @@ class Component extends DCLogic {
   // Newsfeed: Home and Read in one feed. Each segment opens with its newest long-form piece as the hero (as Read did),
   // then long-form pieces sit between the notes, one after every second post. Same pieces as Read's two tabs.
   NF_ARTS = { 'home-subs': ['a1', 'a2', 'a7', 'a5', 'a8', 'a3'], 'home-foryou': ['a6', 'a11', 'a4', 'a3'] };
-  // ---- Live home timeline ----
-  // With ?live=<server> the Subscriptions tab shows the person's real home timeline from an Emissary server instead of the demo
-  // posts. Address, token, confirmation and retries come from live-core.js (window.QwertyLive). Everything the server sends is
+  // ---- Live home timeline and For You ----
+  // With ?live=<server> the Subscriptions tab shows the person's real subscriptions from an Emissary server instead of the demo
+  // posts, and the For You tab shows their For You (loaded when that tab is first opened). One engine serves both: this.lf holds
+  // the session (server, token, generation, saved collections) and this.lf.feeds.subs / .foryou each hold one tab's list and state. Address, token, confirmation and retries come from live-core.js (window.QwertyLive). Everything the server sends is
   // untrusted: lfStatus() keeps a few checked fields, and the DOM is built with createElement and textContent only, so nothing
   // from the server is ever parsed as markup by this page. Without ?live= none of this runs and no request is made.
   LF_HOME = '/api/v1/emissary/timelines/home';
   LF_PLAIN = '/api/v1/timelines/home';
+  LF_FY = '/api/v1/emissary/timelines/for_you';
+  LF_KINDS = { following: 'ph-user-check', boost: 'ph-repeat', reaction: 'ph-heart', tag: 'ph-hash' };
+  LF_FEEDS = { 'home-subs': 'subs', 'home-foryou': 'foryou' };
   LF_ID = /^[0-9a-f]{24}$/;
   LF_MAX_ITEMS = 400;
 
@@ -839,31 +843,41 @@ class Component extends DCLogic {
   lfOn() {
     if (this.lf === undefined) {
       const s = QwertyLive.open(this.qp().get('live'));
-      this.lf = s && { sess: s, bad: !!s.bad, st: 'idle', err: '', items: [], next: '', cols: {}, gen: 0, job: null, kind: '', route: this.LF_HOME, nodes: new Map(), more: '', moreErr: '', draft: '', lastAt: 0, noSug: false, refreshing: false, watching: false };
+      const mk = (id, route) => ({ id, st: 'idle', err: '', items: [], next: '', job: null, kind: '', route, nodes: new Map(), more: '', moreErr: '', lastAt: 0, noSug: false, refreshing: false });
+      this.lf = s && { sess: s, bad: !!s.bad, cols: {}, gen: 0, draft: '', watching: false, feeds: { subs: mk('subs', this.LF_HOME), foryou: mk('foryou', this.LF_FY) } };
     }
     return !!this.lf;
   }
   lfSoon() { clearTimeout(this._lfT); this._lfT = setTimeout(() => this.lfPaint(), 0); }
-  lfWhy(e) { return e && typeof e.status === 'number' ? e.message : QwertyLive.words(0); }
-
-  // Loads the first page once the server is confirmed and a token is there. Until then nothing is requested.
-  lfStart() {
-    const lf = this.lf;
-    if (lf.bad) { if (lf.st === 'idle') { lf.st = 'demo'; lf.err = 'That server address is not allowed. Use https, or http for a server on this machine.'; } return; }
-    if (!lf.watching) { lf.watching = true; document.addEventListener('visibilitychange', this.lfVisible); }
-    if (lf.st === 'idle' && lf.sess.ok && lf.sess.token) this.lfLoad();
+  lfWhy(e, f) {
+    if (e && e.status === 404 && f && f.id === 'foryou') return 'This server does not have For You yet.';
+    return e && typeof e.status === 'number' ? e.message : QwertyLive.words(0);
   }
-  // Coming back to the tab after a while refreshes the list.
-  lfVisible = () => { const lf = this.lf; if (lf && lf.st === 'ok' && document.visibilityState === 'visible' && Date.now() - lf.lastAt > 60000) this.lfRefresh(); };
+  // Is this feed's wrapper in the tab the person is looking at? The connect controls and the For You load depend on it.
+  lfShown(wrap) { const t = wrap && wrap.closest('#home-subs, #home-foryou'); return !!t && t.classList.contains('tab-active'); }
+
+  // Loads a feed's first page once the server is confirmed and a token is there. Until then nothing is requested. Subscriptions
+  // loads as soon as the page is painted; For You waits until its tab is on screen.
+  lfStart(f, wrap) {
+    const lf = this.lf;
+    if (lf.bad) { if (f.st === 'idle') { f.st = 'demo'; f.err = 'That server address is not allowed. Use https, or http for a server on this machine.'; } return; }
+    if (!lf.watching) { lf.watching = true; document.addEventListener('visibilitychange', this.lfVisible); }
+    if (f.st === 'idle' && lf.sess.ok && lf.sess.token && (f.id === 'subs' || this.lfShown(wrap))) this.lfLoad(f);
+  }
+  // Coming back to the tab after a while refreshes the lists that are loaded.
+  lfVisible = () => {
+    const lf = this.lf;
+    if (!lf || document.visibilityState !== 'visible') return;
+    Object.values(lf.feeds).forEach(f => { if (f.st === 'ok' && Date.now() - f.lastAt > 60000) this.lfRefresh(f); });
+  };
 
   // One list request at a time. A second caller gets the request that is already out. `fn` is async and gets the generation it
   // started in; when the token is dropped the generation changes and the late answer is ignored.
-  lfRun(kind, fn) {
-    const lf = this.lf;
-    if (lf.job) return lf.job;
-    const gen = lf.gen;
-    const job = (async () => { try { await fn(gen); } finally { if (lf.job === job) { lf.job = null; lf.kind = ''; } this.lfSoon(); } })();
-    lf.job = job; lf.kind = kind;
+  lfRun(f, kind, fn) {
+    if (f.job) return f.job;
+    const gen = this.lf.gen;
+    const job = (async () => { try { await fn(gen); } finally { if (f.job === job) { f.job = null; f.kind = ''; } this.lfSoon(); } })();
+    f.job = job; f.kind = kind;
     return job;
   }
   lfGet(path, gen) {
@@ -872,20 +886,22 @@ class Component extends DCLogic {
   }
   // Turns the answer into checked items and the path of the next older page. The next path is rebuilt by QwertyLive.nextPath from
   // the Link header, so a header naming another host can never send the token there.
-  lfPage(res) {
+  lfPage(f, res) {
     if (!Array.isArray(res.json)) throw Object.assign(new Error(QwertyLive.words(0)), { status: 0 });
     const items = [], seen = new Set();
-    for (const raw of res.json.slice(0, 80)) { const it = this.lfStatus(raw, 0); if (it && !seen.has(it.id)) { seen.add(it.id); items.push(it); } }
-    return { items, next: QwertyLive.nextPath(res.headers.get('Link'), this.lf.route) };
+    for (const raw of res.json.slice(0, 80)) { const it = this.lfStatus(raw, 0, f); if (it && !seen.has(it.id)) { seen.add(it.id); items.push(it); } }
+    return { items, next: QwertyLive.nextPath(res.headers.get('Link'), f.route) };
   }
-  // First page. An older server answers 404 for the extension route, so the plain Mastodon route is used from then on (no labels).
-  async lfFirst(gen) {
+  // First page. Subscriptions asks the extension route for its segment. An older server answers 404 for that route, so the plain
+  // Mastodon route is used from then on (no labels, no segment). For You has no fallback: a 404 means the server lacks it, and
+  // the plain home route would be a different feed.
+  async lfFirst(f, gen) {
     const lf = this.lf;
-    try { return this.lfPage(await this.lfGet(lf.route + '?limit=20', gen)); }
+    try { return this.lfPage(f, await this.lfGet(f.route + '?limit=20' + (f.id === 'subs' && f.route === this.LF_HOME ? '&segment=subscriptions' : ''), gen)); }
     catch (e) {
-      if (!e || e.status !== 404 || lf.route !== this.LF_HOME || lf.gen !== gen) throw e;
-      lf.route = this.LF_PLAIN;
-      return this.lfPage(await this.lfGet(lf.route + '?limit=20', gen));
+      if (!e || e.status !== 404 || f.id !== 'subs' || f.route !== this.LF_HOME || lf.gen !== gen) throw e;
+      f.route = this.LF_PLAIN;
+      return this.lfPage(f, await this.lfGet(f.route + '?limit=20', gen));
     }
   }
   // Every collection that labels a post is one the person has saved (the server only labels saved collections).
@@ -898,39 +914,39 @@ class Component extends DCLogic {
       if (!c.busy) this.acolSaved[it.col.id] = true;
     });
   }
-  lfLoad() {
+  lfLoad(f) {
     const lf = this.lf;
-    lf.st = 'loading'; lf.err = ''; this.lfSoon();
-    return this.lfRun('load', async gen => {
+    f.st = 'loading'; f.err = ''; this.lfSoon();
+    return this.lfRun(f, 'load', async gen => {
       try {
-        const p = await this.lfFirst(gen);
+        const p = await this.lfFirst(f, gen);
         if (lf.gen !== gen) return;
-        lf.items = p.items; lf.next = p.next; lf.lastAt = Date.now(); this.lfNote(p.items);
-        lf.st = p.items.length ? 'ok' : 'empty';
+        f.items = p.items; f.next = p.next; f.lastAt = Date.now(); this.lfNote(p.items);
+        f.st = p.items.length ? 'ok' : 'empty';
       } catch (e) {
         if (lf.gen !== gen) return;
-        lf.st = 'demo'; lf.err = this.lfWhy(e);
+        f.st = 'demo'; f.err = this.lfWhy(e, f);
       }
     });
   }
   // Older posts. Only the path from the Link header is used, never a max_id built here.
-  lfMore() {
+  lfMore(f) {
     const lf = this.lf;
-    if (lf.st !== 'ok' || !lf.next || lf.job) return;
-    const path = lf.next;
-    lf.more = 'loading'; this.lfSoon();
-    return this.lfRun('more', async gen => {
+    if (!f || f.st !== 'ok' || !f.next || f.job) return;
+    const path = f.next;
+    f.more = 'loading'; this.lfSoon();
+    return this.lfRun(f, 'more', async gen => {
       try {
-        const p = this.lfPage(await this.lfGet(path, gen));
+        const p = this.lfPage(f, await this.lfGet(path, gen));
         if (lf.gen !== gen) return;
-        const have = new Set(lf.items.map(i => i.id)), add = p.items.filter(i => !have.has(i.id));
-        lf.items = lf.items.concat(add); this.lfNote(add); lf.lastAt = Date.now();
+        const have = new Set(f.items.map(i => i.id)), add = p.items.filter(i => !have.has(i.id));
+        f.items = f.items.concat(add); this.lfNote(add); f.lastAt = Date.now();
         // No new post, or a long list already: stop here so a server that repeats a page cannot keep us asking
-        lf.next = add.length && lf.items.length < this.LF_MAX_ITEMS ? p.next : '';
-        lf.more = '';
+        f.next = add.length && f.items.length < this.LF_MAX_ITEMS ? p.next : '';
+        f.more = '';
       } catch (e) {
         if (lf.gen !== gen) return;
-        lf.more = 'error'; lf.moreErr = this.lfWhy(e);
+        f.more = 'error'; f.moreErr = this.lfWhy(e, f);
       }
     });
   }
@@ -944,62 +960,75 @@ class Component extends DCLogic {
     const at = old.findIndex(i => i.id === fresh[last].id), ids = new Set(fresh.map(i => i.id));
     return { items: fresh.concat(old.slice(at + 1).filter(i => !ids.has(i.id))), keepNext: true };
   }
-  lfRefresh() {
+  lfRefresh(f) {
     const lf = this.lf;
-    if (!lf || lf.bad || !lf.sess.ok || !lf.sess.token) return Promise.resolve();
-    if (lf.st === 'demo') return Promise.resolve(this.lfLoad());
-    if (lf.st !== 'ok' && lf.st !== 'empty') return lf.job || Promise.resolve();
-    if (lf.job) return lf.kind === 'refresh' ? lf.job : lf.job.then(() => this.lfRefresh());
-    lf.refreshing = true; lf.err = ''; this.lfSoon();
-    return this.lfRun('refresh', async gen => {
+    if (!lf || !f || lf.bad || !lf.sess.ok || !lf.sess.token) return Promise.resolve();
+    if (f.st === 'demo') return Promise.resolve(this.lfLoad(f));
+    if (f.st !== 'ok' && f.st !== 'empty') return f.job || Promise.resolve();
+    if (f.job) return f.kind === 'refresh' ? f.job : f.job.then(() => this.lfRefresh(f));
+    f.refreshing = true; f.err = ''; this.lfSoon();
+    return this.lfRun(f, 'refresh', async gen => {
       try {
-        const p = await this.lfFirst(gen);
+        const p = await this.lfFirst(f, gen);
         if (lf.gen !== gen) return;
-        const m = this.lfMerge(p.items, lf.items);
-        lf.items = m.items.slice(0, this.LF_MAX_ITEMS); if (!m.keepNext) lf.next = p.next;
+        const m = this.lfMerge(p.items, f.items);
+        f.items = m.items.slice(0, this.LF_MAX_ITEMS); if (!m.keepNext) f.next = p.next;
         // The old next link points past the posts that were loaded before. Once the list is at the cap (the same point where
         // lfMore stops) some of those can have been cut, so a link kept from before would skip them. Stop paging instead.
-        if (lf.items.length >= this.LF_MAX_ITEMS) lf.next = '';
-        lf.more = ''; lf.lastAt = Date.now(); this.lfNote(p.items);
-        lf.st = lf.items.length ? 'ok' : 'empty';
+        if (f.items.length >= this.LF_MAX_ITEMS) f.next = '';
+        f.more = ''; f.lastAt = Date.now(); this.lfNote(p.items);
+        f.st = f.items.length ? 'ok' : 'empty';
       } catch (e) {
-        if (lf.gen === gen) lf.err = 'Could not refresh. ' + this.lfWhy(e);
-      } finally { if (lf.gen === gen) lf.refreshing = false; }
+        if (lf.gen === gen) f.err = 'Could not refresh. ' + this.lfWhy(e, f);
+      } finally { if (lf.gen === gen) f.refreshing = false; }
     });
   }
-  // The server refused the token (401 or 403): forget it, drop what depended on it and ask for a new one. `used` is the token the
+  // The server refused the token (401 or 403) on either feed: forget it, drop what depended on it in both feeds and ask for a new one. `used` is the token the
   // failing request was sent with. If the person has pasted a different one since, this is a late answer about the old token and
   // the new one is left alone.
   lfAuth(status, used) {
     const lf = this.lf;
     if (!lf || !lf.sess.token || (used !== undefined && used !== lf.sess.token)) return;
     QwertyLive.forget(lf.sess);
-    lf.gen++; lf.job = null; lf.kind = ''; lf.refreshing = false; lf.items = []; lf.next = ''; lf.more = ''; lf.st = 'demo';
-    lf.err = QwertyLive.words(status) + ' The saved token was removed. Paste a new one to go on.';
+    lf.gen++;
+    Object.values(lf.feeds).forEach(f => {
+      f.job = null; f.kind = ''; f.refreshing = false; f.items = []; f.next = ''; f.more = ''; f.st = 'demo';
+      f.err = QwertyLive.words(status) + ' The saved token was removed. Paste a new one to go on.';
+    });
     this.lfSoon();
   }
   lfConfirm() { QwertyLive.confirm(this.lf.sess); this.lfSoon(); }
   lfConnect() {
     const lf = this.lf, t = (lf.draft || '').trim();
-    if (!QwertyLive.tokenOk(t)) { lf.err = 'That does not look like an access token.'; this.lfSoon(); return; }
-    QwertyLive.setToken(lf.sess, t); lf.draft = ''; lf.err = ''; lf.st = 'idle'; this.lfSoon();
+    const feeds = Object.values(lf.feeds);
+    if (!QwertyLive.tokenOk(t)) { feeds.forEach(f => { f.err = 'That does not look like an access token.'; }); this.lfSoon(); return; }
+    QwertyLive.setToken(lf.sess, t); lf.draft = '';
+    feeds.forEach(f => { f.err = ''; f.st = 'idle'; });
+    this.lfSoon();
   }
-  lfAct(act) {
+  // `key` is the data-lf of the wrapper the pressed control sits in ('subs' or 'foryou').
+  lfAct(act, key) {
+    const f = this.lf.feeds[key];
     if (act === 'lf-confirm') this.lfConfirm();
     else if (act === 'lf-connect') this.lfConnect();
-    else if (act === 'lf-more') this.lfMore();
-    else if (act === 'lf-retry' || act === 'lf-refresh') this.lfRefresh();
+    else if (act === 'lf-more') this.lfMore(f);
+    else if (act === 'lf-retry' || act === 'lf-refresh') this.lfRefresh(f);
   }
 
   // One post from the server reduced to the fields the page shows, or null when it cannot be shown.
-  lfStatus(s, depth) {
+  lfStatus(s, depth, f) {
     if (!s || typeof s !== 'object' || typeof s.id !== 'string' || !s.id || s.id.length > 200) return null;
     let rb = null;
-    if (s.reblog) { rb = depth === 0 && typeof s.reblog === 'object' ? this.lfStatus(s.reblog, 1) : null; if (!rb) return null; }
+    if (s.reblog) { rb = depth === 0 && typeof s.reblog === 'object' ? this.lfStatus(s.reblog, 1, f) : null; if (!rb) return null; }
     const a = s.account && typeof s.account === 'object' ? s.account : {}, acct = QwertyLive.text(a.acct, 200) || QwertyLive.text(a.username, 100);
     const num = n => Number.isInteger(n) && n > 0 ? Math.min(n, 1e9) : 0;
     const media = (Array.isArray(s.media_attachments) ? s.media_attachments : []).filter(m => m && m.type === 'image').slice(0, 4)
       .map(m => ({ src: QwertyLive.url(m.preview_url) || QwertyLive.url(m.url), alt: QwertyLive.text(m.description, 400) })).filter(m => m.src);
+    // The reason line is only for For You. Anything but the four known kinds, or a label with no text, is dropped. The label is plain
+    // text from the server, where an angle bracket in a name can arrive written as an entity; it is turned back into the
+    // character and drawn with textContent, so it is never read as markup.
+    const r = s.reason, why = f.id === 'foryou' && depth === 0 && r && typeof r === 'object' && Object.prototype.hasOwnProperty.call(this.LF_KINDS, r.kind)
+      ? { kind: r.kind, label: QwertyLive.text(r.label, 160).replace(/&(lt|gt|amp|quot|#39);/g, (m, e) => ({ lt: '<', gt: '>', amp: '&', quot: '"', '#39': "'" })[e]) } : null;
     const c = s.collection, cid = c && typeof c === 'object' && typeof c.id === 'string' && this.LF_ID.test(c.id) ? c.id : '', cname = cid ? QwertyLive.text(c.name, 80) : '';
     return {
       id: s.id, rb, ts: Date.parse(s.created_at) || 0, spoiler: QwertyLive.text(s.spoiler_text, 300), sensitive: s.sensitive === true,
@@ -1007,7 +1036,8 @@ class Component extends DCLogic {
       name: QwertyLive.text(a.display_name, 80) || acct.split('@')[0] || 'Someone', handle: acct ? '@' + acct + (acct.indexOf('@') < 0 ? '@' + this.lf.sess.host : '') : '',
       avatar: QwertyLive.url(a.avatar), link: QwertyLive.url(a.url),
       replies: num(s.replies_count), reblogs: num(s.reblogs_count), favs: num(s.favourites_count),
-      col: cname && this.lf.route === this.LF_HOME ? { id: cid, name: cname } : null
+      col: cname && f.route === this.LF_HOME ? { id: cid, name: cname } : null,
+      why: why && why.label ? why : null
     };
   }
   // Remote post HTML to paragraphs of text, line breaks and http(s) links, nothing else. The HTML is parsed inertly by DOMParser
@@ -1097,6 +1127,8 @@ class Component extends DCLogic {
   lfNode(it) {
     const E = (t, c, a, k) => this.lfEl(t, c, a, k), v = it.rb || it, banner = 'display:flex;align-items:center;gap:8px;font-size:13px;font-weight:600;color:var(--fg3)';
     const art = E('article', 'padding:20px 0 14px');
+    // Why a For You post is here. Plain text, not a control. The words carry the meaning, the icon only decorates.
+    if (it.why && !it.col) art.append(E('div', banner + ';align-items:flex-start;padding:0 20px 10px 34px', { 'data-lf-why': it.why.kind }, [E('i', 'font-size:15px;flex:none;margin-top:1px', { class: 'ph ' + this.LF_KINDS[it.why.kind], 'aria-hidden': 'true' }), E('span', 'min-width:0;line-height:1.4;overflow:hidden;overflow-wrap:anywhere;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:4;line-clamp:4', {}, [it.why.label])]));
     if (it.col) art.append(E('div', banner + ';min-height:44px;padding:0 12px 0 34px;margin-bottom:4px', {}, [E('i', 'font-size:15px', { class: 'ph ph-bookmark-simple' }), E('span', 'flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', {}, ['via ' + it.col.name]), this.lfSaveBtn(it.col.id)]));
     if (it.rb) art.append(E('div', banner + ';padding:0 20px 10px 34px', {}, [E('i', 'font-size:15px', { class: 'ph ph-repeat' }), E('span', 'min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap', {}, [it.name + ' reposted · ', E('span', '', { 'data-lf-ts': String(it.ts) }, [this.lfAge(it.ts)])])]));
     const avatar = v.avatar ? E('img', 'flex:none;width:48px;height:48px;border-radius:999px;object-fit:cover;box-shadow:0 2px 6px rgba(20,20,26,0.15)', { src: v.avatar, alt: '', loading: 'lazy', referrerpolicy: 'no-referrer' }) : E('span', 'flex:none;width:48px;height:48px;border-radius:999px;background:var(--ani-avatar-bg)');
@@ -1117,8 +1149,8 @@ class Component extends DCLogic {
     return E('div', '', { 'data-lf-id': it.id }, [art, g.content]);
   }
 
-  lfMode() { const lf = this.lf; return lf.items.length ? 'live' : lf.st === 'empty' ? 'empty' : lf.st === 'loading' ? 'loading' : 'demo'; }
-  lfSkeleton() { return '<div data-lf><div data-lf-bar role="status"></div><div data-lf-list></div><div data-lf-foot></div></div>'; }
+  lfMode(f) { return f.items.length ? 'live' : f.st === 'empty' ? 'empty' : f.st === 'loading' ? 'loading' : 'demo'; }
+  lfSkeleton(key) { return '<div data-lf="' + key + '"><div data-lf-bar role="status"></div><div data-lf-list></div><div data-lf-foot></div></div>'; }
   // Rebuilding a region removes the control the person just used, and focus would drop to the page. This notes which control had
   // focus, runs the rebuild, then puts focus on the matching new control (a Retry becomes a Refresh), or on the region itself.
   lfKeepFocus(box, rebuild) {
@@ -1130,17 +1162,19 @@ class Component extends DCLogic {
     if (next) next.focus();
     else { box.tabIndex = -1; box.focus({ preventScroll: true }); }
   }
-  lfBar(bar, mode) {
+  // `shown` is whether this feed's tab is the one on screen: only that bar offers the confirm and token controls, so the two
+  // tabs never carry the same control twice.
+  lfBar(f, bar, mode, shown) {
     const lf = this.lf, s = lf.sess, ready = !lf.bad && s.ok && !!s.token;
-    const sig = JSON.stringify([lf.bad, s.ok, !!s.token, s.note, mode, lf.err, lf.refreshing]);
+    const sig = JSON.stringify([lf.bad, s.ok, !!s.token, s.note, mode, f.err, f.refreshing, shown]);
     if (bar.dataset.sig === sig) return;
     bar.dataset.sig = sig;
     const btn = (label, act, css) => this.lfEl('button', 'width:auto;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--fg1);color:var(--bg);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer' + (css || ''), { type: 'button', 'data-act': act }, [label]);
     const row = kids => this.lfEl('div', 'display:flex;align-items:center;gap:8px;flex-wrap:wrap', {}, kids);
     const rows = [];
     if (!lf.bad) rows.push(this.lfEl('span', 'font-weight:600;color:var(--fg1)', {}, ['Live: ' + s.host]));
-    if (!lf.bad && !s.ok) rows.push(row(['Nothing is requested until you confirm this server.', btn('Yes, use this server', 'lf-confirm')]));
-    if (!lf.bad && s.ok && !s.token) {
+    if (!lf.bad && !s.ok) rows.push(row(['Nothing is requested until you confirm this server.', shown ? btn('Yes, use this server', 'lf-confirm') : null]));
+    if (!lf.bad && s.ok && !s.token && shown) {
       const input = this.lfEl('input', 'flex:1;min-width:0;height:44px;padding:0 12px;border:0;border-radius:12px;background:var(--bg-elevated);font-family:inherit;font-size:16px;color:var(--fg1)', { 'data-lf-key': 'lf-token', type: 'password', 'aria-label': 'Access token', placeholder: 'Access token', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
       input.value = lf.draft || '';
       input.addEventListener('input', () => { lf.draft = input.value; });
@@ -1148,9 +1182,9 @@ class Component extends DCLogic {
       rows.push(this.lfEl('div', 'display:flex;gap:6px', {}, [input, btn('Connect', 'lf-connect', ';flex:none')]));
     }
     if (s.note) rows.push(this.lfEl('span', '', {}, [s.note]));
-    if (lf.err) rows.push(row([lf.err, ready && mode !== 'demo' ? btn('Retry', 'lf-retry') : null]));
+    if (f.err) rows.push(row([f.err, ready && mode !== 'demo' ? btn('Retry', 'lf-retry') : null]));
     if (mode === 'demo') rows.push(row(['Demo data', ready ? btn('Retry', 'lf-retry') : null]));
-    if (ready && (mode === 'live' || mode === 'empty')) rows.push(row([lf.refreshing ? 'Refreshing…' : null, btn('Refresh', 'lf-refresh', lf.refreshing ? ';opacity:0.6' : '')]));
+    if (ready && (mode === 'live' || mode === 'empty')) rows.push(row([f.refreshing ? 'Refreshing…' : null, btn('Refresh', 'lf-refresh', f.refreshing ? ';opacity:0.6' : '')]));
     this.lfKeepFocus(bar, () => bar.replaceChildren(...rows.filter(Boolean)));
     bar.style.cssText = 'outline:none;display:flex;flex-direction:column;gap:4px;padding:6px 12px;background:var(--bg-recess);box-shadow:inset 0 -1px 0 var(--line);font-size:12px;line-height:1.4;color:var(--fg2)';
   }
@@ -1161,23 +1195,23 @@ class Component extends DCLogic {
     for (const el of list.children) { const r = el.getBoundingClientRect(); if (r.bottom > top + 1) return { id: el.dataset.lfId, y: r.top }; }
     return null;
   }
-  lfPaintList(list, mode) {
-    const lf = this.lf;
+  lfPaintList(f, list, mode) {
+    const lf = this.lf, fy = f.id === 'foryou', fid = fy ? 'home-foryou' : 'home-subs';
     if (list.dataset.mode !== mode) {
-      list.replaceChildren(); lf.nodes.clear(); list.dataset.mode = mode;
-      if (mode === 'demo') list.innerHTML = this.feedHtmlDemo('home-subs', lf.noSug); // the page's own demo posts, no server text
+      list.replaceChildren(); f.nodes.clear(); list.dataset.mode = mode;
+      if (mode === 'demo') list.innerHTML = this.feedHtmlDemo(fid, f.noSug); // the page's own demo posts, no server text
       else if (mode === 'empty') {
-        list.innerHTML = this.emptyHtml('home-subs');
-        list.append(this.lfEl('p', 'margin:0;padding:0 24px 24px;text-align:center;font-size:13px;color:var(--fg3)', {}, ['This is your live home timeline on ' + lf.sess.host + '. It has no posts yet.']));
+        list.innerHTML = this.emptyHtml(fid, fy ? 'empty' : undefined);
+        list.append(this.lfEl('p', 'margin:0;padding:0 24px 24px;text-align:center;font-size:13px;color:var(--fg3)', {}, ['This is your live ' + (fy ? 'For You' : 'home timeline') + ' on ' + lf.sess.host + '. It has no posts yet.']));
       } else if (mode === 'loading') list.append(this.lfEl('p', 'margin:0;padding:24px;text-align:center;font-size:15px;color:var(--fg3)', {}, ['Loading…']));
       this.convertAll(list);
     }
     if (mode !== 'live') return;
-    const keep = new Set(lf.items.map(i => i.id));
-    for (const [id, n] of lf.nodes) if (!keep.has(id) || n.el.parentNode !== list) { n.el.remove(); lf.nodes.delete(id); }
+    const keep = new Set(f.items.map(i => i.id));
+    for (const [id, n] of f.nodes) if (!keep.has(id) || n.el.parentNode !== list) { n.el.remove(); f.nodes.delete(id); }
     let prev = null;
-    for (const it of lf.items) {
-      const sig = JSON.stringify(it); let n = lf.nodes.get(it.id);
+    for (const it of f.items) {
+      const sig = JSON.stringify(it); let n = f.nodes.get(it.id);
       if (!n || n.sig !== sig) {
         const el = this.lfNode(it);
         if (n) { // keep open content warnings open
@@ -1185,7 +1219,7 @@ class Component extends DCLogic {
           was.forEach((d, i) => { if (d.open && now[i]) now[i].open = true; });
           n.el.replaceWith(el);
         }
-        this.convertAll(el); n = { el, sig }; lf.nodes.set(it.id, n);
+        this.convertAll(el); n = { el, sig }; f.nodes.set(it.id, n);
       }
       const at = prev ? prev.nextSibling : list.firstChild;
       if (n.el !== at) list.insertBefore(n.el, at);
@@ -1193,35 +1227,41 @@ class Component extends DCLogic {
     }
     list.querySelectorAll('[data-lf-ts]').forEach(s => { const t = this.lfAge(+s.dataset.lfTs); if (s.textContent !== t) s.textContent = t; });
   }
-  lfPaintFoot(foot, mode) {
-    const lf = this.lf, sig = JSON.stringify([mode, !!lf.next, lf.more, lf.moreErr]);
+  lfPaintFoot(f, foot, mode) {
+    const sig = JSON.stringify([mode, !!f.next, f.more, f.moreErr]);
     if (foot.dataset.sig === sig) return;
     foot.dataset.sig = sig;
-    if (mode !== 'live' || !lf.next) { this.lfKeepFocus(foot, () => foot.replaceChildren()); return; }
-    const b = this.lfEl('button', 'width:auto;height:44px;padding:0 20px;border:0;border-radius:999px;background:var(--bg-recess);color:var(--fg1);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer', { type: 'button', 'data-act': 'lf-more' }, [lf.more === 'loading' ? 'Loading…' : lf.more === 'error' ? 'Try again' : 'Load older posts']);
+    if (mode !== 'live' || !f.next) { this.lfKeepFocus(foot, () => foot.replaceChildren()); return; }
+    const b = this.lfEl('button', 'width:auto;height:44px;padding:0 20px;border:0;border-radius:999px;background:var(--bg-recess);color:var(--fg1);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer', { type: 'button', 'data-act': 'lf-more' }, [f.more === 'loading' ? 'Loading…' : f.more === 'error' ? 'Try again' : 'Load older posts']);
     // aria-disabled, not disabled, so the button keeps focus while the page loads (lfMore ignores a press while a request is out)
-    if (lf.more === 'loading') b.setAttribute('aria-disabled', 'true');
-    this.lfKeepFocus(foot, () => foot.replaceChildren(...(lf.more === 'error' ? [this.lfEl('span', 'font-size:13px;color:var(--fg2)', {}, [lf.moreErr])] : []), b));
+    if (f.more === 'loading') b.setAttribute('aria-disabled', 'true');
+    this.lfKeepFocus(foot, () => foot.replaceChildren(...(f.more === 'error' ? [this.lfEl('span', 'font-size:13px;color:var(--fg2)', {}, [f.moreErr])] : []), b));
     foot.setAttribute('style', 'outline:none;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 20px 32px');
   }
   lfPaint() {
-    const lf = this.lf, root = this.appRef.current, wrap = root && root.querySelector('[data-lf]');
-    if (!lf || !wrap || this._gone) return;
-    this.lfStart();
-    const mode = this.lfMode(), list = wrap.querySelector('[data-lf-list]'), pc = list.closest('.page-content');
+    const lf = this.lf, root = this.appRef.current;
+    if (!lf || !root || this._gone) return;
+    root.querySelectorAll('[data-lf]').forEach(wrap => {
+      const f = lf.feeds[wrap.dataset.lf];
+      if (f) this.lfPaintOne(f, wrap);
+    });
+  }
+  lfPaintOne(f, wrap) {
+    this.lfStart(f, wrap);
+    const mode = this.lfMode(f), list = wrap.querySelector('[data-lf-list]'), pc = list.closest('.page-content');
     // The reading position is taken before anything changes (the bar above the list can change height too) and put back after
     const anchor = mode === 'live' && list.dataset.mode === 'live' ? this.lfAnchor(list, pc) : null;
-    this.lfBar(wrap.querySelector('[data-lf-bar]'), mode);
-    this.lfPaintList(list, mode);
-    this.lfPaintFoot(wrap.querySelector('[data-lf-foot]'), mode);
-    const kept = anchor && lf.nodes.get(anchor.id);
+    this.lfBar(f, wrap.querySelector('[data-lf-bar]'), mode, this.lfShown(wrap));
+    this.lfPaintList(f, list, mode);
+    this.lfPaintFoot(f, wrap.querySelector('[data-lf-foot]'), mode);
+    const kept = anchor && f.nodes.get(anchor.id);
     if (kept && kept.el.parentNode === list) { const d = kept.el.getBoundingClientRect().top - anchor.y; if (Math.abs(d) > 0.5) pc.scrollTop += d; }
   }
 
   // Save or unsave the collection behind a label. The button flips at once and is disabled while the request is out; if it fails
   // the old state comes back. unsave is already done when the server says 404.
   async lfSave(id) {
-    const lf = this.lf, c = lf.cols[id];
+    const lf = this.lf, subs = lf.feeds.subs, c = lf.cols[id];
     if (!c || c.busy || !this.LF_ID.test(id)) return;
     const was = !!this.acolSaved[id], want = !was;
     this.acolSaved[id] = want; c.busy = true; c.seq = (c.seq || 0) + 1;
@@ -1241,17 +1281,18 @@ class Component extends DCLogic {
     // Free the toggle first. A token drop while the request was out changes lf.gen, and the toggle must not stay locked then.
     c.busy = false;
     if (lf.gen !== gen) { this.lfSaveRepaint(id); return; }
-    if (want) { this.toast('Saved. Its posts will show here.'); this.lfRefresh(); }
+    if (want) { this.toast('Saved. Its posts will show here.'); this.lfRefresh(subs); }
     else {
-      lf.items = lf.items.filter(i => !(i.col && i.col.id === id));
-      if (!lf.items.length && lf.st === 'ok') lf.st = 'empty';
+      subs.items = subs.items.filter(i => !(i.col && i.col.id === id));
+      if (!subs.items.length && subs.st === 'ok') subs.st = 'empty';
       this.toast('Removed from your saved collections.', () => this.lfSave(id));
       this.lfSoon();
     }
   }
-  // With ?live= the Subscriptions tab is the live timeline; every other feed, and every page without ?live=, is the demo.
+  // With ?live= the Subscriptions and For You tabs are live; every other feed, and every page without ?live=, is the demo.
   feedHtml(f, noSug) {
-    if (f === 'home-subs' && this.lfOn()) { this.lf.noSug = noSug; this.lfSoon(); return this.lfSkeleton(); }
+    const key = this.LF_FEEDS[f];
+    if (key && this.lfOn()) { this.lf.feeds[key].noSug = noSug; this.lfSoon(); return this.lfSkeleton(key); }
     return this.feedHtmlDemo(f, noSug);
   }
   feedHtmlDemo(f, noSug) {
@@ -4704,7 +4745,7 @@ class Component extends DCLogic {
     if (this.tray && this.tray.contains(el)) return;
     const act = el.dataset.act, id = el.dataset.id;
     if (act === 'none' || act === 'post') return;
-    if (act.indexOf('lf-') === 0) { if (this.lf) { e.preventDefault(); this.lfAct(act); } return; }
+    if (act.indexOf('lf-') === 0) { if (this.lf) { e.preventDefault(); const w = el.closest('[data-lf]'); this.lfAct(act, w && w.dataset.lf); } return; }
     if (act === 'compose') {
       e.preventDefault();
       this.app.actions.create({ buttons: [[{ text: 'New', label: true }, { text: 'Write a note', bold: true, onClick: () => this.composer('new') }, { text: 'Write a post' }, { text: 'Record a cast' }], [{ text: 'Cancel', color: 'red' }]] }).open();
@@ -5928,6 +5969,7 @@ class Component extends DCLogic {
     this.app.on('tabShow', tabEl => {
       if (!tabEl || !tabEl.id) return;
       if (tabEl.classList.contains('view')) this.syncCapsule(tabEl.id);
+      if (this.lf && this.LF_FEEDS[tabEl.id]) this.lfSoon();
       if (tabEl.id === 'view-activity' && !this.actFilled) { this.actFilled = true; try { this.fillActivity(); } catch (err) { console.error('activity', err.message); } }
       this.appRef.current.querySelectorAll(`.segmented a[href="#${tabEl.id}"]`).forEach(a => {
         a.parentElement.querySelectorAll('a').forEach(x => x.classList.remove('button-active'));
@@ -5937,7 +5979,8 @@ class Component extends DCLogic {
     this.app.on('ptrRefresh', (el, done) => {
       const fin = () => (typeof done === 'function' ? done() : this.app.ptr.done(el));
       // Live: pulling down on the Subscriptions tab fetches the newest posts; otherwise the demo just waits a moment
-      if (this.lf && el.querySelector('#home-subs.tab-active')) this.lfRefresh().finally(fin); else setTimeout(fin, 900);
+      const live = this.lf && (el.querySelector('#home-subs.tab-active') ? this.lf.feeds.subs : el.querySelector('#home-foryou.tab-active') ? this.lf.feeds.foryou : null);
+      if (live) this.lfRefresh(live).finally(fin); else setTimeout(fin, 900);
     });
     this.applyAppearance(mode, accent);
     const root = this.appRef.current;

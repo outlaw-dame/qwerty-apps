@@ -1,13 +1,13 @@
 import { test, expect } from '@playwright/test';
-import { isolate } from './helpers.mjs';
+import { isolate, logic } from './helpers.mjs';
 import { LIVE, TOKEN, COL, status, page as pg, mockEmissary, watchConsole } from './mock-emissary.js';
 
 const HOME = '/api/v1/emissary/timelines/home';
 const PLAIN = '/api/v1/timelines/home';
 const PATH = '/AniF7v4%20Newsfeed.dc.html?theme=ios';
 const liveUrl = (extra = '') => PATH + '&live=' + encodeURIComponent(LIVE) + extra + '#token=' + TOKEN;
-const list = page => page.locator('[data-lf-list]');
-const item = (page, id) => page.locator('[data-lf-id="' + id + '"]');
+const list = page => page.locator('[data-lf="subs"] [data-lf-list]');
+const item = (page, id) => page.locator('[data-lf="subs"] [data-lf-id="' + id + '"]');
 const unsaveBtn = page => page.getByRole('button', { name: /^Saved: / });
 
 // Most tests act as someone who already confirmed the server in this tab; the confirmation tests remove that.
@@ -42,13 +42,13 @@ test.describe('live timeline', () => {
     await expect(item(page, '1')).toContainText('Theo');
     await expect(item(page, '1')).not.toContainText('via ');
     await expect(item(page, '1').locator('button[data-act="acol-save"]')).toHaveCount(0);
-    await expect(page.locator('[data-lf-bar]')).toContainText('Live: emissary.test');
-    await expect(page.getByText('Demo data')).toHaveCount(0);
+    await expect(page.locator('[data-lf="subs"] [data-lf-bar]')).toContainText('Live: emissary.test');
+    await expect(page.locator('[data-lf="subs"]').getByText('Demo data')).toHaveCount(0);
     // The labelled post has a Save toggle that starts on, since the server only labels saved collections
     await expect(item(page, '2').locator('button[data-act="acol-save"]')).toHaveAttribute('aria-pressed', 'true');
     // The demo posts are not shown beside the live ones
     await expect(page.locator('[data-feed="home-subs"] article[data-note]')).toHaveCount(0);
-    expect(calls.filter(c => c.path === HOME).map(c => c.search)).toEqual(['?limit=20']);
+    expect(calls.filter(c => c.path === HOME).map(c => c.search)).toEqual(['?limit=20&segment=subscriptions']);
     expect(calls[0].auth).toBe('Bearer ' + TOKEN);
     expect(page.url()).not.toContain(TOKEN);
     expect(logs.join('\n')).not.toContain(TOKEN);
@@ -72,11 +72,11 @@ test.describe('live timeline', () => {
     expect(await page.evaluate(() => window.__pwn)).toBeUndefined();
     expect(outside).toHaveLength(0);
     // Nothing besides the allowed elements, no event attributes, and no script, style or iframe anywhere in the list
-    expect(await page.evaluate(() => [...document.querySelectorAll('[data-lf-list] p *')].map(e => e.localName).filter(n => n !== 'a' && n !== 'br'))).toEqual([]);
+    expect(await page.evaluate(() => [...document.querySelectorAll('[data-lf="subs"] [data-lf-list] p *')].map(e => e.localName).filter(n => n !== 'a' && n !== 'br'))).toEqual([]);
     expect(await list(page).locator('script, iframe, style, svg, object, embed').count()).toBe(0);
-    expect(await page.evaluate(() => [...document.querySelectorAll('[data-lf-list] *')].some(e => e.getAttributeNames().some(a => /^on/i.test(a))))).toBe(false);
+    expect(await page.evaluate(() => [...document.querySelectorAll('[data-lf="subs"] [data-lf-list] *')].some(e => e.getAttributeNames().some(a => /^on/i.test(a))))).toBe(false);
     // Links: only http(s), always opened safely. The javascript:, data: and scheme-less ones are plain text
-    const links = await page.evaluate(() => [...document.querySelectorAll('[data-lf-list] p a')].map(a => ({ href: a.href, rel: a.rel, target: a.target })));
+    const links = await page.evaluate(() => [...document.querySelectorAll('[data-lf="subs"] [data-lf-list] p a')].map(a => ({ href: a.href, rel: a.rel, target: a.target })));
     expect(links).toEqual([{ href: 'https://ok.example/path', rel: 'noopener noreferrer', target: '_blank' }]);
     await expect(post).toContainText('js link');
     await expect(post).toContainText('ok.example/pa');
@@ -101,11 +101,11 @@ test.describe('live timeline', () => {
     await page.getByRole('button', { name: 'Load older posts' }).click();
     await expect(item(page, '29')).toBeVisible();
     const paged = calls.filter(c => c.path === HOME).map(c => c.search);
-    expect(paged).toEqual(['?limit=20', '?limit=20&max_id=30']);
+    expect(paged).toEqual(['?limit=20&segment=subscriptions', '?limit=20&max_id=30']);
     expect(calls.every(c => c.url.startsWith(LIVE + '/'))).toBe(true);
     expect(outside).toHaveLength(0);
     // Posts the server repeats are shown once, and with no next link the button is gone
-    expect(await page.locator('[data-lf-id="30"]').count()).toBe(1);
+    expect(await page.locator('[data-lf="subs"] [data-lf-id="30"]').count()).toBe(1);
     await expect(page.getByRole('button', { name: 'Load older posts' })).toHaveCount(0);
   });
 
@@ -113,10 +113,10 @@ test.describe('live timeline', () => {
     mockEmissary(page, { ['GET ' + HOME]: (c, n) => c.search.includes('max_id') ? (c.search.includes('max_id=5') && n < 5 ? { status: 400, json: {} } : pg([status(4)])) : pg([status(6)], LIVE + HOME + '?limit=20&max_id=5') });
     await page.goto(liveUrl());
     await page.getByRole('button', { name: 'Load older posts' }).click();
-    await expect(page.locator('[data-lf-foot]')).toContainText('The server refused the request (400).');
+    await expect(page.locator('[data-lf="subs"] [data-lf-foot]')).toContainText('The server refused the request (400).');
     await expect(item(page, '6')).toBeVisible();
     await page.getByRole('button', { name: 'Try again' }).click();
-    await expect(page.locator('[data-lf-foot]')).toContainText('The server refused the request (400).');
+    await expect(page.locator('[data-lf="subs"] [data-lf-foot]')).toContainText('The server refused the request (400).');
   });
 
   test('refresh keeps the reading position, adds new posts once, drops removed ones and keeps open warnings open', async ({ page }) => {
@@ -130,8 +130,8 @@ test.describe('live timeline', () => {
     await expect(item(page, '120')).toBeVisible();
     await item(page, '112').locator('summary').click();
     await expect(item(page, '112').locator('details')).toHaveAttribute('open', '');
-    await page.evaluate(() => { document.querySelector('[data-lf-list]').closest('.page-content').scrollTop = 1500; });
-    const probe = () => page.evaluate(() => ({ y: document.querySelector('[data-lf-id="110"]').getBoundingClientRect().top, st: document.querySelector('[data-lf-list]').closest('.page-content').scrollTop }));
+    await page.evaluate(() => { document.querySelector('[data-lf="subs"] [data-lf-list]').closest('.page-content').scrollTop = 1500; });
+    const probe = () => page.evaluate(() => ({ y: document.querySelector('[data-lf="subs"] [data-lf-id="110"]').getBoundingClientRect().top, st: document.querySelector('[data-lf="subs"] [data-lf-list]').closest('.page-content').scrollTop }));
     const before = await probe();
     expect(before.st).toBeGreaterThan(1000);
     // Pressed from the page, as the pull-down does: a real click would first scroll the button into view
@@ -144,7 +144,7 @@ test.describe('live timeline', () => {
     await expect(item(page, '112')).toContainText('99 likes');
     await expect(item(page, '112').locator('details')).toHaveAttribute('open', '');
     // No duplicates, and the new post is first
-    const ids2 = await page.evaluate(() => [...document.querySelectorAll('[data-lf-id]')].map(e => e.dataset.lfId));
+    const ids2 = await page.evaluate(() => [...document.querySelectorAll('[data-lf="subs"] [data-lf-id]')].map(e => e.dataset.lfId));
     expect(new Set(ids2).size).toBe(ids2.length);
     expect(ids2[0]).toBe('121');
     expect(calls.filter(c => c.path === HOME)).toHaveLength(2);
@@ -159,7 +159,7 @@ test.describe('live timeline', () => {
     await expect(item(page, '10')).toHaveCount(0);
     await page.getByRole('button', { name: 'Load older posts' }).click();
     await expect(item(page, '301')).toBeVisible();
-    expect(calls.map(c => c.search)).toEqual(['?limit=20', '?limit=20', '?limit=20&max_id=49']);
+    expect(calls.map(c => c.search)).toEqual(['?limit=20&segment=subscriptions', '?limit=20&segment=subscriptions', '?limit=20&max_id=49']);
   });
 
   test('an empty timeline says so, and does not fall back to demo posts', async ({ page }) => {
@@ -168,15 +168,15 @@ test.describe('live timeline', () => {
     await expect(list(page)).toContainText('Your feed is quiet.');
     await expect(list(page)).toContainText('live home timeline on emissary.test');
     await expect(page.locator('[data-feed="home-subs"] article[data-note]')).toHaveCount(0);
-    await expect(page.getByText('Demo data')).toHaveCount(0);
+    await expect(page.locator('[data-lf="subs"]').getByText('Demo data')).toHaveCount(0);
   });
 
   test('a server that keeps failing leads to demo data with a Retry, after three spaced tries', async ({ page }) => {
     const times = []; let up = false;
     const calls = mockEmissary(page, { ['GET ' + HOME]: () => { times.push(Date.now()); return up ? pg([status(77)]) : { status: 503, json: {} }; } });
     await page.goto(liveUrl());
-    await expect(page.locator('[data-lf-bar]')).toContainText('Demo data', { timeout: 15000 });
-    await expect(page.locator('[data-lf-bar]')).toContainText('The server had a problem (503).');
+    await expect(page.locator('[data-lf="subs"] [data-lf-bar]')).toContainText('Demo data', { timeout: 15000 });
+    await expect(page.locator('[data-lf="subs"] [data-lf-bar]')).toContainText('The server had a problem (503).');
     await expect(page.locator('[data-feed="home-subs"] article[data-note]').first()).toBeVisible();
     expect(calls.filter(c => c.path === HOME)).toHaveLength(3);
     // Jittered doubling waits: at least 250 ms, then at least 500 ms
@@ -185,7 +185,7 @@ test.describe('live timeline', () => {
     up = true;
     await page.getByRole('button', { name: 'Retry' }).click();
     await expect(item(page, '77')).toBeVisible();
-    await expect(page.getByText('Demo data')).toHaveCount(0);
+    await expect(page.locator('[data-lf="subs"]').getByText('Demo data')).toHaveCount(0);
   });
 
   for (const code of [401, 403]) {
@@ -193,7 +193,7 @@ test.describe('live timeline', () => {
       let ok = false;
       const calls = mockEmissary(page, { ['GET ' + HOME]: () => ok ? pg([status(5)]) : { status: code, json: {} } });
       await page.goto(liveUrl());
-      const bar = page.locator('[data-lf-bar]');
+      const bar = page.locator('[data-lf="subs"] [data-lf-bar]');
       await expect(bar).toContainText('The saved token was removed');
       await expect(bar.getByLabel('Access token')).toBeVisible();
       await page.waitForTimeout(1200);
@@ -213,7 +213,7 @@ test.describe('live timeline', () => {
     const calls = mockEmissary(page, { ['GET ' + HOME]: () => pg([status(8)]) });
     await page.goto(liveUrl());
     await expect(page.getByRole('button', { name: 'Yes, use this server' })).toBeVisible();
-    await expect(page.locator('[data-lf-bar]')).toContainText('Live: emissary.test');
+    await expect(page.locator('[data-lf="subs"] [data-lf-bar]')).toContainText('Live: emissary.test');
     await page.waitForTimeout(800);
     expect(calls).toHaveLength(0);
     expect(await page.evaluate(() => sessionStorage.getItem('qwerty-live-token'))).toBeNull();
@@ -225,7 +225,7 @@ test.describe('live timeline', () => {
   test('an address that is not allowed shows the demo and asks for nothing', async ({ page }) => {
     const calls = mockEmissary(page, {});
     await page.goto(PATH + '&live=' + encodeURIComponent('http://evil.test') + '#token=' + TOKEN);
-    await expect(page.locator('[data-lf-bar]')).toContainText('not allowed');
+    await expect(page.locator('[data-lf="subs"] [data-lf-bar]')).toContainText('not allowed');
     await expect(page.locator('[data-feed="home-subs"] article[data-note]').first()).toBeVisible();
     expect(calls).toHaveLength(0);
   });
@@ -303,7 +303,7 @@ test.describe('saving a collection from its label', () => {
     await unsaveBtn(page).first().click();
     await expect(page.getByText('The token is missing a scope. It needs read and write.').first()).toBeVisible();
     // No prompt for a new token, the token stays stored, the posts stay, and the toggle is back to saved and usable
-    await expect(page.locator('[data-lf-bar]').getByLabel('Access token')).toHaveCount(0);
+    await expect(page.locator('[data-lf="subs"] [data-lf-bar]').getByLabel('Access token')).toHaveCount(0);
     expect(await page.evaluate(() => sessionStorage.getItem('qwerty-live-token'))).toContain(TOKEN);
     await expect(item(page, '2')).toBeVisible();
     await expect(item(page, '2').locator('button[data-act="acol-save"]')).toHaveAttribute('aria-pressed', 'true');
@@ -326,7 +326,7 @@ test.describe('saving a collection from its label', () => {
     await expect.poll(() => calls.filter(c => c.method === 'POST').length).toBe(1);
     // The refresh is refused: the old token goes and a new one is pasted
     await page.getByRole('button', { name: 'Refresh' }).click();
-    const bar = page.locator('[data-lf-bar]');
+    const bar = page.locator('[data-lf="subs"] [data-lf-bar]');
     await expect(bar.getByLabel('Access token')).toBeVisible();
     await bar.getByLabel('Access token').fill('new_token_12345678');
     await bar.getByRole('button', { name: 'Connect' }).click();
@@ -353,7 +353,7 @@ test.describe('saving a collection from its label', () => {
     await expect(page.locator('button[data-act="acol-save"]').first()).toBeDisabled();
     // The refresh gets a 401 while the save is still out, so the token is dropped
     await page.getByRole('button', { name: 'Refresh' }).click();
-    const bar = page.locator('[data-lf-bar]');
+    const bar = page.locator('[data-lf="subs"] [data-lf-bar]');
     await expect(bar.getByLabel('Access token')).toBeVisible();
     release();
     await expect.poll(() => calls.filter(c => c.method === 'POST').length).toBe(1);
@@ -409,14 +409,7 @@ test.describe('saving a collection from its label', () => {
 });
 
 // ---- Helpers for the tests below ----
-// The page component is not exposed, so reach its logic object through React's fiber on a rendered node and run `fn(logic, arg)` there.
-const logic = (page, fn, arg) => page.evaluate(([src, a]) => {
-  const el = [...document.querySelectorAll('*')].find(e => Object.keys(e).some(k => k.startsWith('__reactFiber$')));
-  let f = el[Object.keys(el).find(k => k.startsWith('__reactFiber$'))];
-  while (f && !(f.stateNode && f.stateNode.logic)) f = f.return;
-  return (0, eval)('(' + src + ')')(f.stateNode.logic, a);
-}, [fn.toString(), arg]);
-const itemIds = page => logic(page, c => c.lf.items.map(i => i.id));
+const itemIds = page => logic(page, c => c.lf.feeds.subs.items.map(i => i.id));
 const gate = () => { let release; const wait = new Promise(r => { release = r; }); return { wait, release }; };
 // Which control has keyboard focus: its data-act, or bar / foot for those regions, else the tag name (BODY means focus was lost)
 const active = page => page.evaluate(() => { const a = document.activeElement; return a.dataset.act || (a.hasAttribute('data-lf-bar') ? 'bar' : a.hasAttribute('data-lf-foot') ? 'foot' : a.tagName); });
@@ -436,10 +429,10 @@ test.describe('keyboard focus stays on the control that was used', () => {
     await expect(item(page, '1')).toBeVisible();
     await page.locator('[data-act="lf-refresh"]').focus();
     await page.keyboard.press('Enter');
-    await expect(page.locator('[data-lf-bar]')).toContainText('Refreshing');
+    await expect(page.locator('[data-lf="subs"] [data-lf-bar]')).toContainText('Refreshing');
     expect(await active(page)).toBe('lf-refresh');
     g.release();
-    await expect(page.locator('[data-lf-bar]')).not.toContainText('Refreshing');
+    await expect(page.locator('[data-lf="subs"] [data-lf-bar]')).not.toContainText('Refreshing');
     expect(await active(page)).toBe('lf-refresh');
   });
 
@@ -451,7 +444,7 @@ test.describe('keyboard focus stays on the control that was used', () => {
     up = true;
     await page.getByRole('button', { name: 'Retry' }).focus();
     await page.keyboard.press('Enter');
-    await expect(page.locator('[data-lf-bar]')).not.toContainText('Demo data');
+    await expect(page.locator('[data-lf="subs"] [data-lf-bar]')).not.toContainText('Demo data');
     expect(await active(page)).toBe('bar');
     g.release();
     await expect(item(page, '1')).toBeVisible();
@@ -462,7 +455,7 @@ test.describe('keyboard focus stays on the control that was used', () => {
     const g = gate();
     mockEmissary(page, { ['GET ' + HOME]: async () => { await g.wait; return pg([status(1)]); } });
     await page.goto(PATH + '&live=' + encodeURIComponent(LIVE));
-    const bar = page.locator('[data-lf-bar]');
+    const bar = page.locator('[data-lf="subs"] [data-lf-bar]');
     await bar.getByLabel('Access token').fill('new_token_12345678');
     await bar.getByRole('button', { name: 'Connect' }).focus();
     await page.keyboard.press('Enter');
@@ -476,10 +469,10 @@ test.describe('keyboard focus stays on the control that was used', () => {
   test('a token typed and sent with Enter does not lose focus either', async ({ page }) => {
     mockEmissary(page, { ['GET ' + HOME]: () => ({ status: 400, json: {} }) });
     await page.goto(PATH + '&live=' + encodeURIComponent(LIVE));
-    const input = page.locator('[data-lf-bar]').getByLabel('Access token');
+    const input = page.locator('[data-lf="subs"] [data-lf-bar]').getByLabel('Access token');
     await input.fill('short');
     await input.press('Enter');
-    await expect(page.locator('[data-lf-bar]')).toContainText('does not look like an access token');
+    await expect(page.locator('[data-lf="subs"] [data-lf-bar]')).toContainText('does not look like an access token');
     expect(await active(page)).not.toBe('BODY');
     expect(await page.evaluate(() => document.activeElement.getAttribute('aria-label'))).toBe('Access token');
   });
@@ -535,7 +528,7 @@ test.describe('touch targets in the status bar', () => {
     let up = false;
     mockEmissary(page, { ['GET ' + HOME]: () => up ? pg([status(1)]) : { status: 400, json: {} } });
     await page.goto(PATH + '&live=' + encodeURIComponent(LIVE));
-    const bar = page.locator('[data-lf-bar]');
+    const bar = page.locator('[data-lf="subs"] [data-lf-bar]');
     await tall(bar.getByLabel('Access token'));
     await tall(bar.getByRole('button', { name: 'Connect' }));
     await bar.getByLabel('Access token').fill('new_token_12345678');
@@ -551,8 +544,8 @@ test.describe('the 400 post limit and paging', () => {
   test('paging stops at 400 posts', async ({ page }) => {
     mockEmissary(page, { ['GET ' + HOME]: chain([80]) });
     await page.goto(liveUrl());
-    for (let i = 1; i < 5; i++) { await expect(page.locator('[data-lf-id]')).toHaveCount(80 * i); await more(page); }
-    await expect(page.locator('[data-lf-id]')).toHaveCount(400);
+    for (let i = 1; i < 5; i++) { await expect(page.locator('[data-lf="subs"] [data-lf-id]')).toHaveCount(80 * i); await more(page); }
+    await expect(page.locator('[data-lf="subs"] [data-lf-id]')).toHaveCount(400);
     await expect(page.getByRole('button', { name: 'Load older posts' })).toHaveCount(0);
     expect(await itemIds(page)).toHaveLength(400);
   });
@@ -561,15 +554,15 @@ test.describe('the 400 post limit and paging', () => {
     let refreshed = false;
     mockEmissary(page, { ['GET ' + HOME]: c => refreshed ? pg([...Array.from({ length: 79 }, (_, i) => status(1079 - i)), status(1000)], LIVE + HOME + '?limit=20&max_id=1000') : chain([80, 80, 80, 80, 60])(c) });
     await page.goto(liveUrl());
-    for (let i = 1; i < 5; i++) { await expect(page.locator('[data-lf-id]')).toHaveCount(80 * i); await more(page); }
-    await expect(page.locator('[data-lf-id]')).toHaveCount(380);
+    for (let i = 1; i < 5; i++) { await expect(page.locator('[data-lf="subs"] [data-lf-id]')).toHaveCount(80 * i); await more(page); }
+    await expect(page.locator('[data-lf="subs"] [data-lf-id]')).toHaveCount(380);
     await expect(page.getByRole('button', { name: 'Load older posts' })).toBeVisible();
     refreshed = true;
     await page.getByRole('button', { name: 'Refresh' }).click();
     await expect.poll(async () => (await itemIds(page)).length).toBe(400);
     // 59 posts below the cut are not reachable from the old link, so there is no link
     await expect(page.getByRole('button', { name: 'Load older posts' })).toHaveCount(0);
-    expect(await logic(page, c => c.lf.next)).toBe('');
+    expect(await logic(page, c => c.lf.feeds.subs.next)).toBe('');
     const ids = await itemIds(page);
     expect(new Set(ids).size).toBe(400);
     expect(ids[0]).toBe('1079');
@@ -583,7 +576,7 @@ test.describe('the 400 post limit and paging', () => {
     refreshed = true;
     await page.getByRole('button', { name: 'Refresh' }).click();
     await expect(item(page, '1001')).toBeVisible();
-    expect(await logic(page, c => c.lf.next)).toBe(HOME + '?limit=20&max_id=999');
+    expect(await logic(page, c => c.lf.feeds.subs.next)).toBe(HOME + '?limit=20&max_id=999');
   });
 
   test('a page the server sends twice adds nothing and ends paging', async ({ page }) => {
@@ -620,7 +613,7 @@ test.describe('the 400 post limit and paging', () => {
     const calls = mockEmissary(page, { ['GET ' + HOME]: async () => { await g.wait; return pg([status(1)]); } });
     await page.goto(liveUrl());
     await expect.poll(() => calls.length).toBe(1);
-    await logic(page, c => { c.lfLoad(); c.lfLoad(); });
+    await logic(page, c => { c.lfLoad(c.lf.feeds.subs); c.lfLoad(c.lf.feeds.subs); });
     await page.waitForTimeout(300);
     g.release();
     await expect(item(page, '1')).toBeVisible();
@@ -638,11 +631,11 @@ test.describe('the 400 post limit and paging', () => {
     await more(page);
     await expect.poll(() => calls.filter(c => c.search.includes('max_id')).length).toBe(1);
     await unsaveBtn(page).first().click();
-    await expect(page.locator('[data-lf-bar]').getByLabel('Access token')).toBeVisible();
+    await expect(page.locator('[data-lf="subs"] [data-lf-bar]').getByLabel('Access token')).toBeVisible();
     g.release();
     await page.waitForTimeout(400);
     expect(await itemIds(page)).toEqual([]);
-    await expect(page.locator('[data-lf-id]')).toHaveCount(0);
+    await expect(page.locator('[data-lf="subs"] [data-lf-id]')).toHaveCount(0);
   });
 
   test('the 60 second return-to-tab refresh waits for a minute', async ({ page }) => {
@@ -653,7 +646,7 @@ test.describe('the 400 post limit and paging', () => {
     await back();
     await page.waitForTimeout(300);
     expect(calls).toHaveLength(1);
-    await logic(page, c => { c.lf.lastAt = Date.now() - 61000; });
+    await logic(page, c => { c.lf.feeds.subs.lastAt = Date.now() - 61000; });
     await back();
     await expect.poll(() => calls.length).toBe(2);
     await back();
@@ -732,7 +725,7 @@ test.describe('what the page draws from server content', () => {
   test('the token field hides what is typed', async ({ page }) => {
     mockEmissary(page, {});
     await page.goto(PATH + '&live=' + encodeURIComponent(LIVE));
-    const input = page.locator('[data-lf-bar]').getByLabel('Access token');
+    const input = page.locator('[data-lf="subs"] [data-lf-bar]').getByLabel('Access token');
     await expect(input).toHaveAttribute('type', 'password');
     await expect(input).toHaveAttribute('autocomplete', 'off');
   });
@@ -755,7 +748,7 @@ test.describe('requests', () => {
     test.setTimeout(60000);
     const calls = mockEmissary(page, { 'GET /api/v1/probe': () => ({ status: 503, json: {} }), 'POST /api/v1/probe': () => ({ status: 503, json: {} }) });
     await page.goto(liveUrl());
-    await expect(page.locator('[data-lf-bar]')).toBeVisible();
+    await expect(page.locator('[data-lf="subs"] [data-lf-bar]')).toBeVisible();
     const before = calls.length;
     const run = o => page.evaluate(async o => { try { await QwertyLive.request({ origin: 'https://emissary.test', token: 'tok_9f3a1c7e2b5d48a6' }, '/api/v1/probe', o); } catch (e) { return e.status; } }, o);
     expect(await run({ method: 'POST' })).toBe(503);
