@@ -1,7 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { build } from '../../ios/tools/export-flipboard.mjs';
+import { build, assertUnique } from '../../ios/tools/export-flipboard.mjs';
 
 // Data-level checks for ios/Qwerty/Resources/flipboard.json. No browser or network is used.
 const rel = p => fileURLToPath(new URL(p, import.meta.url));
@@ -73,4 +73,10 @@ test('avatars never point at another server: initials are drawn, photos are bund
     }
   }
   expect(JSON.stringify(generated)).not.toMatch(/https?:\/\//);
+});
+
+test('the exporter stops on a repeated id, and the real data has none', () => {
+  expect(() => assertUnique('account', [{ id: 'a' }, { id: 'b' }, { id: 'a' }, { id: 'b' }])).toThrow(/duplicate account id.*a, b/);
+  expect(() => assertUnique('pack', [{ id: 'a' }, { id: 'b' }])).not.toThrow();
+  for (const list of [generated.accounts, generated.creators, generated.packs]) expect(new Set(list.map(x => x.id)).size).toBe(list.length);
 });

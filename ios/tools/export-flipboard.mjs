@@ -59,6 +59,14 @@ function text(s) {
 
 const handleOf = (pub) => (/@[A-Za-z0-9_.-]+@[A-Za-z0-9.-]+/.exec(pub || '') || [''])[0];
 
+/** The app indexes these by id, so a repeated id is a mistake in the PWA data. Stop here instead of shipping it. */
+export function assertUnique(label, items) {
+  const seen = new Set(), dupes = new Set();
+  for (const it of items) { if (seen.has(it.id)) dupes.add(it.id); seen.add(it.id); }
+  if (dupes.size) throw new Error('duplicate ' + label + ' id in the PWA data: ' + [...dupes].join(', '));
+  return items;
+}
+
 export function build() {
   const onb = fs.readFileSync(path.join(repo, 'pwa', 'Onboarding.dc.html'), 'utf8');
   const app = fs.readFileSync(path.join(repo, 'pwa', 'AniF7v4.dc.html'), 'utf8');
@@ -90,6 +98,7 @@ export function build() {
       noFeaturePolicy: !!o.noFeaturePolicy, since: o.since || null,
     });
   }
+  assertUnique('creator', creators); assertUnique('pack', packs); assertUnique('account', accounts);
   return { generatedFrom: ['pwa/Onboarding.dc.html', 'pwa/AniF7v4.dc.html'], magazineHandles: mags, accounts, creators, packs };
 }
 

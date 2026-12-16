@@ -142,6 +142,58 @@ test.describe('credits in live mode', () => {
     await expect(about.locator('[data-credit="fedidb"]')).toBeVisible();
   });
 
+  test('a 401 from the public credits call does not drop the saved token', async ({ page }) => {
+    await confirmed(page);
+    const calls = mockEmissary(page, { ['GET ' + CREDITS]: () => ({ status: 401, json: {} }), ['GET /api/v1/emissary/timelines/home']: () => ({ json: [] }) });
+    await page.goto(live('#token=' + TOKEN));
+    const about = await openAbout(page);
+    await expect.poll(() => calls.filter(c => c.path === CREDITS).length).toBeGreaterThan(0);
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => sessionStorage.getItem('qwerty-live-token'))).toContain(TOKEN);
+    await expect(page.locator('[data-lf-bar]').getByLabel('Access token')).toHaveCount(0);
+    await expect(page.getByText('The saved token was removed')).toHaveCount(0);
+    await expect(about.locator('[data-credit="fedidb"]')).toBeVisible();
+  });
+
+  test('at most 20 entries are kept', async ({ page }) => {
+    await confirmed(page);
+    mockEmissary(page, { ['GET ' + CREDITS]: () => ({ json: Array.from({ length: 30 }, (_, i) => ({ id: 'c' + i, name: 'Source ' + i })) }), ['GET /api/v1/emissary/timelines/home']: () => ({ json: [] }) });
+    await page.goto(live());
+    const about = await openAbout(page);
+    await expect(about.locator('[data-credit="c0"]')).toBeVisible();
+    await expect(about.locator('[data-credit]')).toHaveCount(20);
+    await expect(about.locator('[data-credit="c19"]')).toBeVisible();
+    await expect(about.locator('[data-credit="c20"]')).toHaveCount(0);
+  });
+
+  test('request() with auth: false never reports a 401 or 403 as a refused token', async ({ page }) => {
+    const calls = mockEmissary(page, { 'GET /api/v1/emissary/credits': (c, n) => ({ status: n === 1 ? 401 : 403, json: {} }) });
+    await page.goto(APPS[1][1]);
+    const out = await page.evaluate(async origin => {
+      const seen = [], r = [];
+      for (let i = 0; i < 2; i++) {
+        try { await QwertyLive.request({ origin, token: 'tok_should_stay_12345' }, '/api/v1/emissary/credits', { auth: false, tries: 1, onAuthFail: (s, t) => seen.push([s, t]) }); r.push('ok'); } catch (e) { r.push(e.status); }
+      }
+      return { seen, r };
+    }, LIVE);
+    expect(out).toEqual({ seen: [], r: [401, 403] });
+    expect(calls.map(c => c.auth)).toEqual(['', '']);
+  });
+
+  test('a public call that is not a GET is refused before anything is sent', async ({ page }) => {
+    const calls = mockEmissary(page, {});
+    await page.goto(APPS[1][1]);
+    const out = await page.evaluate(async origin => {
+      const r = {};
+      for (const method of ['POST', 'DELETE']) {
+        try { await QwertyLive.request({ origin, token: '' }, '/api/v1/emissary/credits', { auth: false, method, tries: 1 }); r[method] = 'sent'; } catch (e) { r[method] = 'refused'; }
+      }
+      return r;
+    }, LIVE);
+    expect(out).toEqual({ POST: 'refused', DELETE: 'refused' });
+    expect(calls).toHaveLength(0);
+  });
+
   test('an unconfirmed server is not asked at all', async ({ page }) => {
     const calls = mockEmissary(page, { ['GET ' + CREDITS]: () => ({ json: [] }) });
     await page.goto(live());

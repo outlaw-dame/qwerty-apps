@@ -77,7 +77,8 @@ enum Flipboard {
     }
 
     /// Accounts that join the app's own sample people (the PWA's `W`).
-    static let writers: [String: Writer] = Dictionary(uniqueKeysWithValues: catalog.accounts.map { ($0.id, writer($0)) })
+    /// If the data ever repeats an id, the first entry wins (the exporter refuses duplicates, this keeps the app from trapping at launch).
+    static let writers: [String: Writer] = Dictionary(catalog.accounts.map { ($0.id, writer($0)) }, uniquingKeysWith: { first, _ in first })
 
     /// A pack member by handle: the PWA account if there is one, else the onboarding entry,
     /// else a plain name taken from the handle (most pack members have no entry of their own).

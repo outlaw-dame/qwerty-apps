@@ -47,3 +47,10 @@ Keyword and topic filters like the PWA's: `Model/ContentFilter.swift` (Mastodon 
 ## Flipboard data (Dec 2026)
 `Resources/flipboard.json` (Flipboard accounts, desks, magazines and starter packs) is generated from the PWA by `node tools/export-flipboard.mjs` (`--check` to test it is current). `Model/Flipboard.swift` loads it; magazines show a Magazine pill, and onboarding has an "Accounts to follow" step. Initials avatars are drawn locally, so there are no network calls for them. Parsed with `swiftc -parse` and the model files type-checked and run on Linux; the SwiftUI screens were not compiled here, so build in Xcode. Details: `../pwa/NOTES.md`, "Flipboard data on iOS".
 
+Build check in Xcode before merging (only `swiftc -parse` ran on the views; `Flipboard.swift` and `Models.swift` also type-check against a stub for `PWA.local`):
+- Build the Qwerty scheme and run `FlipboardTests`.
+- `Features/Onboarding/OnboardingView.swift`: the new "Accounts to follow" step (picks, follow order, skipping when the catalog is empty).
+- `Features/Profile/ProfileView.swift`: the About rows and the curator shelf on a magazine profile.
+- `Design/Components.swift`: the Magazine pill and the initials avatars.
+- `SampleJSON.swift` (raw-string literal) and `SampleData.swift` still compile with the new `Models.swift`.
+- Look at the onboarding step on a device or simulator at the largest text size.
