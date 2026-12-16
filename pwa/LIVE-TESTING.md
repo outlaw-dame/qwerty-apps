@@ -1,6 +1,12 @@
 # Live testing the onboarding against an Emissary server
 
-`Onboarding.dc.html` normally runs on demo data. Add `live=<server address>` and three steps use a real Emissary server instead. Without `live=` nothing changes.
+`Onboarding.dc.html` has three ways to run:
+
+- **Production (no query).** The guided onboarding. qwerty.social is the only server. The person signs in or creates an account on qwerty.social with OAuth 2 (authorization code, PKCE S256) and the page gets an access token for `read write`. There is no token field and no Connect button. See "Production sign-in" below.
+- **Demo (`?demo=1`, `step=`, `frame=1`, `embed=1`).** The design on sample data. No server calls.
+- **Developer mode (`?live=<server address>`).** Sections 1 to 4 below describe this mode: you paste an access token for any Emissary server you control. It is for testing against a dev server and is **not what people use**. It shows a "Developer mode: token paste. Not used in production." line. Without `?live=` none of it is reachable.
+
+In production and developer mode the same three steps use real data. Without `live=` and without signing in they show demo data.
 
 | Step | What it shows | Calls |
 | --- | --- | --- |
@@ -10,9 +16,22 @@
 
 If a call fails after three tries, or the server has nothing to suggest, that list falls back to the demo data with a "Demo data" label and a Retry button in the bar at the top. Retries (timeouts, network errors, 429, 5xx) wait with a doubling, jittered delay. The page believes the relationship the server returns. `requested: true` shows "Requested", `following: true` shows "Following", and neither goes back to "Follow". Emissary answers every ActivityPub follow with `requested: true`, even for an open local account, because the other side's Accept arrives a moment later. So after a request the page asks `GET /api/v1/accounts/relationships?id[]=<id>` again, about 1, 2, 4 and 8 seconds later with some jitter, and moves the row to "Following" as soon as the server says `following: true`. A check is dropped if the person pressed the button in the meantime, if the token is gone or the page is closed. After the fourth check the row stays "Requested", which is right for a locked account. Pressing "Following" or "Requested" calls unfollow, which also cancels a pending request. Unfollow is safe to repeat, so Retry after a failure is fine.
 
-> **Production sign-in (no token pasting).** Without `?live=` the page signs people in at qwerty.social with OAuth 2 and PKCE, and `?live=` is the developer mode described below. The page is a public client whose client_id is `pwa/oauth/client.json` as served next to the page. Before deploying, change the host in that file and in `APP_CLIENT_ID` (`live-core.js`) to where the page is served; the `client_id` inside the file must be the exact address it is fetched from, and every `redirect_uris` entry the exact page address. To try it against a local Emissary the page must be on localhost or 127.0.0.1 so the document is fetched from there. `tests/oauth-core.spec.js` runs the whole exchange against a mock, and `tests/guided-production.spec.js` runs the onboarding steps around it. Add `?demo=1` to look at the design without any server.
+## Production sign-in
 
-## 1. Same origin (needed for follow and dismiss)
+The page is a public client. Its `client_id` is the address of `pwa/oauth/client.json` as served next to the page, and Emissary fetches that document at the consent screen, so nothing is registered and no secret is involved. The flow, step by step:
+
+1. Get started (or I already have an account) goes to `https://qwerty.social/oauth/authorize` with `response_type=code`, `scope=read write`, `state`, a PKCE S256 `code_challenge` and the page's own address as `redirect_uri`.
+2. If the person is signed out, Emissary shows its own sign-in page and then the consent screen. The page never sees a password.
+3. Emissary sends the browser back with `code`, `state` and `iss`. The page checks `state` and `iss`, removes them from the address bar, and trades the code at `POST /oauth/token` (one form POST, no custom headers, so no preflight). The access token is kept in `sessionStorage` for the tab. No refresh token is kept: after an hour the page shows "Your sign-in ended. Sign in again."
+4. Sign out calls `POST /oauth/revoke` and forgets the token.
+
+To try it, the page has to be on https, or on localhost or 127.0.0.1 so that Emissary can fetch the client document from it. Before a real deploy, change the host in `oauth/client.json` and `appClientId` in `live-core.js`; the `client_id` inside the file must be the exact address it is fetched from and each `redirect_uris` entry the exact page address. More in `NOTES.md`, "Guided onboarding (production)".
+
+Checks that need no server: `tests/oauth-core.spec.js` (the exchange against a mock that checks PKCE the way Emissary does) and `tests/guided-production.spec.js` (the steps around it, with `page.route` standing in for qwerty.social).
+
+**Against a real Emissary.** The page's instance is fixed to `https://qwerty.social`, so to point it at a local Emissary you need a copy of the page with `QWERTY_CONFIG.instance` set to the local address (for example `http://localhost:8080`) and a copy of `oauth/client.json` naming the address that copy is served from. Do not commit either. Create a user with a password through Emissary's admin and password-reset forms, since a default local server has no sign-up. Then walk through sign-in, consent, the return, a deny, a revoke (`POST /oauth/revoke`) and a reload. What happened on 16 Dec 2026 is in `NOTES.md`. One result matters for anyone testing this: **a POST from the page to Emissary on another origin is refused with 403**, so follow and unfollow only work when the page is served from the same origin as Emissary (section 1). Reads work.
+
+## 1. Same origin (needed for follow and dismiss; developer mode and real-server checks)
 
 Emissary refuses browser requests that change data when they come from a different origin (`middleware.CrossOriginProtection` in `server.go`), and its CORS setup allows only GET. A page served from anywhere else can read lists but its follow, hashtag and dismiss calls fail. The proxy in `tests/` puts the page and the API on one origin:
 
@@ -23,7 +42,9 @@ TARGET=https://your-dev-server.example PORT=8787 node live-proxy.mjs
 
 It serves `pwa/` and passes only `/api/` on to `TARGET`, dropping cookies and the origin headers. A path with a dot segment (`/api/../oauth/token`, or the same percent-encoded) is refused with a 400, even if it would resolve back inside `/api/`. It listens on 127.0.0.1 only. `TARGET` may be `http://localhost:8080` for a local Emissary. (Alternatively serve the page from Emissary's own origin.)
 
-## 2. Get an access token
+## 2. Get an access token (developer mode only)
+
+Production uses sign-in instead. Pasting a token is for testing against a dev server.
 
 These steps follow Emissary's routes (`POST /api/v1/apps` in toot-echo, `/oauth/authorize` and `/oauth/token` in `server.go`, `handler/oauth-server.go`). Use the real Emissary address, not the proxy, because you sign in there.
 
@@ -46,7 +67,7 @@ Approve it. The next page is blank, and **the access token is its tab title**. C
 
 The token must belong to a person. On the suggestions and starter pack routes (`handler/mastodon/suggestions.go`, `starter_packs.go`) an app-only token is refused with 422. Emissary does not apply that check on the follow and hashtag routes, so there such a token fails in some other way, and the page reports whatever status comes back.
 
-## 3. Open the page
+## 3. Open the page (developer mode)
 
 ```
 http://localhost:8787/Onboarding.dc.html?flow=a&theme=ios&live=http://localhost:8787
@@ -199,7 +220,7 @@ Not run or not checked:
 
 ## Not wired yet
 
-The iOS app (`ios/`) and the store wrappers (`wrappers/`) do not use live mode. This works in the PWA only.
+The iOS app (`ios/`) signs in on qwerty.social with the same OAuth flow but does not use live mode. The store wrappers (`wrappers/`) use neither: see `NOTES.md`, "Guided onboarding (production)". Live mode is in the PWA only.
 
 ## Automated checks
 

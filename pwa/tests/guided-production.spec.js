@@ -27,6 +27,19 @@ const button = (page, name) => page.getByRole('button', { name, exact: typeof na
 const heading = page => page.locator('[data-step-heading]').filter({ hasNotText: '{{' });
 const apiCalls = o => o.calls.filter(c => c.path.startsWith('/api/'));
 
+// Everything the developer token paste puts on the page. None of it may exist in production, whatever the page is saying.
+async function expectNoTokenUi(page) {
+  await expect(page.locator('input')).toHaveCount(0);
+  await expect(page.locator('input[type=password]')).toHaveCount(0);
+  await expect(page.getByLabel('Access token')).toHaveCount(0);
+  await expect(page.getByPlaceholder('Access token')).toHaveCount(0);
+  await expect(page.getByRole('textbox')).toHaveCount(0);
+  await expect(button(page, 'Connect')).toHaveCount(0);
+  await expect(button(page, 'Yes, use this server')).toHaveCount(0);
+  await expect(page.locator('[data-dev-note]')).toHaveCount(0);
+  await expect(page.getByText(/Developer mode|Paste an access token|Your access token will be sent to/)).toHaveCount(0);
+}
+
 // Welcome, Get started, skip the interests (or pick some), accept the rules, and stand on the hand-off step.
 async function toConnect(page, topics = []) {
   await page.goto(OB);
@@ -86,18 +99,44 @@ test.describe('your instance', () => {
 test.describe('no token field in production', () => {
   test('there is no token input and no Connect button on any step before or after signing in', async ({ page }) => {
     await server(page);
-    const none = async () => {
-      await expect(page.locator('input[type=password]')).toHaveCount(0);
-      await expect(page.getByLabel('Access token')).toHaveCount(0);
-      await expect(page.getByPlaceholder('Access token')).toHaveCount(0);
-      await expect(button(page, 'Connect')).toHaveCount(0);
-      await expect(page.getByText(/Developer mode|Paste an access token/)).toHaveCount(0);
-      await expect(page.locator('[data-live-bar]')).toHaveCount(0);
-    };
+    const none = () => expectNoTokenUi(page);
+    await expect(page.locator('[data-live-bar]')).toHaveCount(0);
     await page.goto(OB); await none();
     await toConnect(page); await none();
     await button(page, CREATE).click();
     await expect(page.getByText(SIGNED)).toBeVisible(); await none();
+  });
+
+  // The strip at the top only shows when the page has something to say. These are the states where it does. In each one it must
+  // be there (so the check is not passing on an empty page) and still carry no token field or Connect button.
+  test('the status strip has no token field when the sign-in ended (401 while loading)', async ({ page }) => {
+    await server(page, { routes: { 'GET /api/v1/emissary/starter_packs': () => ({ status: 401, json: { error: 'The access token is invalid' } }) } });
+    await toConnect(page);
+    await button(page, CREATE).click();
+    await expect(page.locator('[data-live-bar]')).toContainText('Your sign-in ended. Sign in again.');
+    await expectNoTokenUi(page);
+  });
+
+  test('the status strip has no token field when a list fails to load and falls back to demo data', async ({ page }) => {
+    await server(page, { routes: { ...API, 'GET /api/v1/emissary/starter_packs': () => ({ status: 404, json: { error: 'gone' } }), 'GET /api/v2/suggestions': () => ({ status: 404, json: { error: 'gone' } }) } });
+    await toConnect(page);
+    await button(page, CREATE).click();
+    await expect(page.locator('[data-live-bar]')).toContainText('Demo data: collections');
+    await expect(page.locator('[data-live-bar]')).toContainText('Demo data: people');
+    await expectNoTokenUi(page);
+  });
+
+  test('the status strip has no token field when the server drops the token while the page is reloaded', async ({ page }) => {
+    let known = true;
+    await server(page, { routes: { ...API, 'GET /api/v1/accounts/verify_credentials': () => known ? { json: ME } : { status: 401, json: { error: 'The access token is invalid' } } } });
+    await toConnect(page);
+    await button(page, CREATE).click();
+    await expect(page.getByText(SIGNED)).toBeVisible();
+    await expectNoTokenUi(page);
+    known = false;
+    await page.reload();
+    await expect(page.locator('[data-live-bar]')).toContainText('Your sign-in ended');
+    await expectNoTokenUi(page);
   });
 
   test('a token in the address is dropped and not used', async ({ page }) => {
