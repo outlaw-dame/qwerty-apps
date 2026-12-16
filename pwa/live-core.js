@@ -232,14 +232,15 @@
     } catch (e) { return null; }
     const a = readAttempt();
     dropAttempt();
-    const fail = 'That sign-in did not check out, so it was ignored. Start again.';
-    if (!a || typeof a.s !== 'string' || typeof a.v !== 'string') return { error: fail };
-    if (!(Date.now() - a.t < QWERTY_CONFIG.attemptMs) || a.t > Date.now() + 60000) return { error: 'That sign-in took too long. Start again.' };
+    // `kind` lets a page word the result its own way: 'invalid' (not checked, so not used), 'cancelled', 'unavailable' or 'failed'.
+    const fail = { error: 'That sign-in did not check out, so it was ignored. Start again.', kind: 'invalid' };
+    if (!a || typeof a.s !== 'string' || typeof a.v !== 'string') return fail;
+    if (!(Date.now() - a.t < QWERTY_CONFIG.attemptMs) || a.t > Date.now() + 60000) return { error: 'That sign-in took too long. Start again.', kind: 'invalid' };
     // Compared as plain strings; both are short random values this page made.
-    if (typeof got.state !== 'string' || got.state !== a.s) return { error: fail };
-    if (got.iss !== QWERTY_CONFIG.instance) return { error: fail };
-    if (got.error) return { error: DENIED[got.error] || 'Sign-in did not finish. Try again.' };
-    if (typeof got.code !== 'string' || !/^[\x21-\x7E]{1,512}$/.test(got.code)) return { error: fail };
+    if (typeof got.state !== 'string' || got.state !== a.s) return fail;
+    if (got.iss !== QWERTY_CONFIG.instance) return fail;
+    if (got.error) return { error: DENIED[got.error] || 'Sign-in did not finish. Try again.', kind: got.error === 'access_denied' ? 'cancelled' : DENIED[got.error] ? 'unavailable' : 'failed' };
+    if (typeof got.code !== 'string' || !/^[\x21-\x7E]{1,512}$/.test(got.code)) return fail;
     waiting = { code: got.code, verifier: a.v, redirect: a.r, id: a.c };
     return { code: got.code };
   }

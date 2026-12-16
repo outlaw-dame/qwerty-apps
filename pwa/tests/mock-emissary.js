@@ -57,7 +57,7 @@ export function watchConsole(page) {
 // part of the sign-in page and returns the address the browser would be sent back to; how is 'ok', 'deny', 'wrong-state' or
 // 'wrong-iss'. `tokens` lists every /oauth/token body that arrived, `revokes` every /oauth/revoke body.
 export const QWERTY = 'https://qwerty.social';
-export function mockOAuth(page, { tokenStatus = 0, tokenType = 'Bearer' } = {}) {
+export function mockOAuth(page, { tokenStatus = 0, tokenType = 'Bearer', routes = {} } = {}) {
   const codes = new Map(), authorizes = [], tokens = [], revokes = [];
   let n = 0;
   const form = c => Object.fromEntries(new URLSearchParams(c.body));
@@ -72,7 +72,8 @@ export function mockOAuth(page, { tokenStatus = 0, tokenType = 'Bearer' } = {}) 
       if (bad) return { status: 400, json: { error: 'invalid_grant', error_description: 'secret detail that must not be shown' } };
       return { json: { access_token: 'at_' + 'x'.repeat(24) + (++n), token_type: tokenType, scope: rec.scope, expires_in: 3600, refresh_token: 'rt_' + 'y'.repeat(24) } };
     },
-    'POST /oauth/revoke': c => { revokes.push({ ...form(c), headers: c.headers }); return { status: revokes.length % 2 ? 200 : 404, json: {} }; }
+    'POST /oauth/revoke': c => { revokes.push({ ...form(c), headers: c.headers }); return { status: revokes.length % 2 ? 200 : 404, json: {} }; },
+    ...routes
   }, QWERTY);
   const authorize = (url, how = 'ok') => {
     const u = new URL(url), q = u.searchParams;
