@@ -93,6 +93,30 @@ test.describe('For You: the reason line', () => {
     }
   });
 
+  test('a long label wraps instead of being cut to one line, and stops at four lines', async ({ page }) => {
+    await page.setViewportSize({ width: 320, height: 800 });
+    const long = 'From ' + 'a very long name '.repeat(9).trim() + ', who you follow';
+    const huge = 'x'.repeat(160);
+    mockEmissary(page, { ...base, ['GET ' + FY]: () => pg([fyStatus(3, 'following', long), fyStatus(2, 'following', huge), fyStatus(1, 'following', 'Short one')]) });
+    await page.goto(liveUrl());
+    await openForYou(page);
+    const measure = id => fyItem(page, id).locator('[data-lf-why] span').evaluate(el => {
+      const cs = getComputedStyle(el), line = parseFloat(cs.lineHeight);
+      return { lines: Math.round(el.clientHeight / line), clamp: cs.webkitLineClamp, white: cs.whiteSpace, text: el.textContent, overflowX: el.scrollWidth > el.clientWidth + 1 };
+    });
+    const a = await measure('3'), b = await measure('2'), c = await measure('1');
+    expect(a.white).not.toBe('nowrap');
+    expect(a.clamp).toBe('4');
+    expect(a.lines).toBeGreaterThan(1);
+    expect(a.lines).toBeLessThanOrEqual(4);
+    expect(a.text.length).toBeGreaterThan(100);
+    // A long word with no spaces breaks inside the row instead of running past the edge
+    expect(b.overflowX).toBe(false);
+    expect(b.lines).toBeGreaterThan(1);
+    expect(b.text).toBe(huge);
+    expect(c.lines).toBe(1);
+  });
+
   test('hostile names and labels stay inert text and are cut to size', async ({ page }) => {
     const outside = [];
     page.on('request', r => { if (new URL(r.url()).hostname === 'evil.test') outside.push(r.url()); });
