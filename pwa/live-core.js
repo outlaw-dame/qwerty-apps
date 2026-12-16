@@ -165,5 +165,132 @@
 
   const list = (x, n, max) => Array.isArray(x) ? x.map(v => text(v, max)).filter(Boolean).slice(0, n) : [];
 
+  // ---- Sign in with qwerty.social (OAuth 2 authorization code with PKCE) ----
+  // Production talks to one server only. The page is a public client: no secret, no app registration from the browser. Its
+  // client_id is the address of pwa/oauth/client.json, which the server fetches. Nothing is stored except the one-hour access
+  // token (per tab); the refresh token the server also sends is never kept, so when the token runs out the person signs in again.
+  const QWERTY_CONFIG = Object.freeze({
+    instance: 'https://qwerty.social',
+    scope: 'read write',
+    // Used by the store wrappers, whose page address is not one the server could fetch a client document from.
+    appClientId: 'https://app.qwerty.social/oauth/client.json',
+    clientDocument: 'oauth/client.json',
+    attemptMs: 10 * 60 * 1000,
+    tokenTimeout: 15000,
+    revokeTimeout: 5000
+  });
+
+  const ATTEMPT_KEY = 'qwerty-oauth-attempt';
+  // Set by takeCallback, used once by exchange. It lives in memory only, so a reload during sign-in just starts over.
+  let waiting = null;
+
+  const canOAuth = loc => loc.protocol === 'https:' || (loc.protocol === 'http:' && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(loc.hostname));
+
+  // 'dev' (?live=, the old token paste), 'demo' (design review, no server) or 'production' (the default). `live` wins so the
+  // developer tools keep working with `step=` in the address; nothing reaches dev mode without it.
+  function mode(loc = location) {
+    const q = new URLSearchParams(loc.search);
+    if (q.get('live')) return 'dev';
+    if (!canOAuth(loc) || q.get('demo') === '1' || q.get('frame') === '1' || q.get('embed') === '1' || q.has('step') || q.has('si')) return 'demo';
+    return 'production';
+  }
+
+  const b64url = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const randomB64 = n => b64url(crypto.getRandomValues(new Uint8Array(n)));
+  // RFC 7636 S256: base64url(SHA-256(verifier)).
+  const challenge = async verifier => b64url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
+
+  // Where this page lives is where the server sends the person back, and where it fetches the client document from.
+  const here = () => location.origin + location.pathname;
+  const clientId = () => canOAuth(location) ? new URL(QWERTY_CONFIG.clientDocument, here()).href : QWERTY_CONFIG.appClientId;
+
+  const readAttempt = () => { try { const a = JSON.parse(sessionStorage.getItem(ATTEMPT_KEY) || 'null'); return a && typeof a === 'object' ? a : null; } catch (e) { return null; } };
+  const dropAttempt = () => { try { sessionStorage.removeItem(ATTEMPT_KEY); } catch (e) { /* nothing stored */ } };
+
+  // Makes the address to send the person to. The caller navigates (location.assign). The verifier and state wait in sessionStorage.
+  async function begin() {
+    const verifier = randomB64(32), state = randomB64(16), redirect = here(), id = clientId();
+    try { sessionStorage.setItem(ATTEMPT_KEY, JSON.stringify({ v: verifier, s: state, r: redirect, c: id, t: Date.now() })); } catch (e) { throw new Error('This browser will not keep the sign-in step. Turn off private storage limits and try again.'); }
+    const q = new URLSearchParams({ response_type: 'code', client_id: id, redirect_uri: redirect, scope: QWERTY_CONFIG.scope, state, code_challenge: await challenge(verifier), code_challenge_method: 'S256' });
+    return QWERTY_CONFIG.instance + '/oauth/authorize?' + q;
+  }
+
+  const DENIED = { access_denied: 'Sign-in was cancelled. You can try again whenever you like.', temporarily_unavailable: 'qwerty.social is busy right now. Try again in a moment.', server_error: 'qwerty.social had a problem. Try again in a moment.' };
+
+  // Reads the answer from the address (code, state, iss, error), removes those from the address bar at once, and checks them.
+  // Returns null when this is not a sign-in return, else { code } or { error }. The attempt is deleted on first read, so the
+  // same address cannot be used twice. On success the verifier moves to memory for exchange().
+  function takeCallback() {
+    waiting = null;
+    let got;
+    try {
+      const u = new URL(location.href), keys = ['code', 'state', 'iss', 'error', 'error_description', 'error_uri'];
+      if (!keys.some(k => u.searchParams.has(k))) return null;
+      got = {}; for (const k of keys) got[k] = u.searchParams.get(k);
+      for (const k of keys) u.searchParams.delete(k);
+      history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+    } catch (e) { return null; }
+    const a = readAttempt();
+    dropAttempt();
+    const fail = 'That sign-in did not check out, so it was ignored. Start again.';
+    if (!a || typeof a.s !== 'string' || typeof a.v !== 'string') return { error: fail };
+    if (!(Date.now() - a.t < QWERTY_CONFIG.attemptMs) || a.t > Date.now() + 60000) return { error: 'That sign-in took too long. Start again.' };
+    // Compared as plain strings; both are short random values this page made.
+    if (typeof got.state !== 'string' || got.state !== a.s) return { error: fail };
+    if (got.iss !== QWERTY_CONFIG.instance) return { error: fail };
+    if (got.error) return { error: DENIED[got.error] || 'Sign-in did not finish. Try again.' };
+    if (typeof got.code !== 'string' || !/^[\x21-\x7E]{1,512}$/.test(got.code)) return { error: fail };
+    waiting = { code: got.code, verifier: a.v, redirect: a.r, id: a.c };
+    return { code: got.code };
+  }
+
+  const ERRORS = { invalid_grant: 'That sign-in has expired or was already used. Start again.', invalid_client: 'qwerty.social does not know this app. Try again later.', invalid_request: 'Sign-in could not be completed. Start again.', unauthorized_client: 'This app is not allowed to sign in.', invalid_scope: 'This app asked for access that qwerty.social would not give.' };
+
+  // The session for the one production server: a person who signed in earlier in this tab has their token back, otherwise none.
+  function session() {
+    const s = open(QWERTY_CONFIG.instance);
+    if (s) s.pending = '';
+    return s;
+  }
+
+  // Trades the code for the access token. A code works once, so there is no retry: a failure means starting again. The request
+  // is a plain form POST with no custom headers (the server allows no preflight), without cookies. Resolves { session } or { error }.
+  async function exchange() {
+    const w = waiting; waiting = null;
+    if (!w) return { error: 'There is no sign-in to finish. Start again.' };
+    const ac = new AbortController(), timer = setTimeout(() => ac.abort(), QWERTY_CONFIG.tokenTimeout);
+    try {
+      const r = await fetch(QWERTY_CONFIG.instance + '/oauth/token', { method: 'POST', body: new URLSearchParams({ grant_type: 'authorization_code', code: w.code, redirect_uri: w.redirect, client_id: w.id, code_verifier: w.verifier }), signal: ac.signal, credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' });
+      let j = {};
+      try { j = JSON.parse((await r.text()).slice(0, 20000)) || {}; } catch (e) { /* not JSON */ }
+      if (!r.ok) return { error: ERRORS[j && j.error] || 'Sign-in did not finish (' + r.status + '). Start again.' };
+      if (typeof j.token_type !== 'string' || j.token_type.toLowerCase() !== 'bearer' || !tokenOk(j.access_token)) return { error: 'qwerty.social sent an answer this app cannot use. Start again.' };
+      const s = session();
+      confirm(s);
+      setToken(s, j.access_token);
+      return { session: s };
+    } catch (e) {
+      return { error: words(0) };
+    } finally { clearTimeout(timer); }
+  }
+
+  // Asks the server to cancel the token, then forgets it here. The server may be unreachable or may not know the token
+  // (it answers 404 then), and either way the person is signed out here.
+  async function signOut(s) {
+    const t = s && s.token;
+    if (t) {
+      const ac = new AbortController(), timer = setTimeout(() => ac.abort(), QWERTY_CONFIG.revokeTimeout);
+      try { await fetch(QWERTY_CONFIG.instance + '/oauth/revoke', { method: 'POST', body: new URLSearchParams({ token: t, token_type_hint: 'access_token', client_id: clientId() }), signal: ac.signal, credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' }); }
+      catch (e) { /* signing out here does not wait on the server */ }
+      finally { clearTimeout(timer); }
+    }
+    if (s) forget(s);
+    dropAttempt();
+    waiting = null;
+  }
+
+  root.QwertyAuth = Object.freeze({ mode, begin, takeCallback, exchange, session, signOut, challenge });
+  root.QWERTY_CONFIG = QWERTY_CONFIG;
+
   root.QwertyLive = Object.freeze({ origin, tokenOk, open, confirm, setToken, forget, words, request, nextPath, text, plain, url, list });
 })(window);

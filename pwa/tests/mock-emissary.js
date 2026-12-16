@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 // A stand-in for an Emissary server, served through page.route so nothing leaves the machine. The shapes follow
 // handler/mastodon/starter_packs.go and handler/mastodon/suggestions.go in the Emissary repository.
 export const LIVE = 'https://emissary.test';
@@ -28,12 +29,12 @@ export const fyStatus = (id, kind = 'following', label = 'From Mara Okafor, who 
 // A page of the timeline answer: the body and the headers (an absolute rel=next Link, as Emissary writes it).
 export const page = (list, next) => ({ status: 200, json: list, headers: next ? { Link: '<' + next + '>; rel="next"' } : {} });
 
-export function mockEmissary(page, routes = {}) {
+export function mockEmissary(page, routes = {}, base = LIVE) {
   const calls = [];
-  page.route(LIVE + '/**', async route => {
+  page.route(base + '/**', async route => {
     const req = route.request(), url = new URL(req.url()), cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET,POST,DELETE', 'Access-Control-Expose-Headers': 'Link' };
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
-    const call = { method: req.method(), path: url.pathname, search: url.search, url: req.url(), auth: req.headers()['authorization'] || '' };
+    const call = { method: req.method(), path: url.pathname, search: url.search, url: req.url(), auth: req.headers()['authorization'] || '', headers: req.headers(), body: req.postData() || '' };
     calls.push(call);
     const key = req.method() + ' ' + url.pathname, handler = routes[key] || routes[req.method() + ' ' + url.pathname.replace(/\/[^/]+(\/(?:un)?follow)$/, '/:id$1')] || routes[req.method() + ' ' + url.pathname.replace(/^(\/api\/v1\/suggestions)\/[^/]+$/, '$1/:id')] || routes[req.method() + ' ' + url.pathname.replace(/^(\/api\/v1\/emissary\/collections)\/[^/]+(\/(?:un)?save)$/, '$1/:id$2')];
     const n = calls.filter(c => c.method === call.method && c.path === call.path).length;
@@ -49,4 +50,42 @@ export function watchConsole(page) {
   page.on('console', m => lines.push(m.text()));
   page.on('pageerror', e => lines.push(String(e.message)));
   return lines;
+}
+
+// qwerty.social's OAuth endpoints, as Emissary answers them (handler/oauth-server.go): a code is tied to the S256 challenge it was
+// asked for, works once, and is only handed out for the client and redirect address that asked. `authorize(url, how)` plays the
+// part of the sign-in page and returns the address the browser would be sent back to; how is 'ok', 'deny', 'wrong-state' or
+// 'wrong-iss'. `tokens` lists every /oauth/token body that arrived, `revokes` every /oauth/revoke body.
+export const QWERTY = 'https://qwerty.social';
+export function mockOAuth(page, { tokenStatus = 0, tokenType = 'Bearer' } = {}) {
+  const codes = new Map(), authorizes = [], tokens = [], revokes = [];
+  let n = 0;
+  const form = c => Object.fromEntries(new URLSearchParams(c.body));
+  const b64url = buf => buf.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const calls = mockEmissary(page, {
+    'POST /oauth/token': c => {
+      const f = form(c); tokens.push({ ...f, headers: c.headers });
+      if (tokenStatus) return { status: tokenStatus, json: { error: 'server_error' } };
+      const rec = codes.get(f.code);
+      codes.delete(f.code); // single use, as in Emissary
+      const bad = !rec || f.grant_type !== 'authorization_code' || f.client_id !== rec.client_id || f.redirect_uri !== rec.redirect_uri || !f.code_verifier || b64url(createHash('sha256').update(f.code_verifier).digest()) !== rec.challenge;
+      if (bad) return { status: 400, json: { error: 'invalid_grant', error_description: 'secret detail that must not be shown' } };
+      return { json: { access_token: 'at_' + 'x'.repeat(24) + (++n), token_type: tokenType, scope: rec.scope, expires_in: 3600, refresh_token: 'rt_' + 'y'.repeat(24) } };
+    },
+    'POST /oauth/revoke': c => { revokes.push({ ...form(c), headers: c.headers }); return { status: revokes.length % 2 ? 200 : 404, json: {} }; }
+  }, QWERTY);
+  const authorize = (url, how = 'ok') => {
+    const u = new URL(url), q = u.searchParams;
+    authorizes.push(Object.fromEntries(q));
+    if (u.origin + u.pathname !== QWERTY + '/oauth/authorize') throw new Error('not the authorize address');
+    const back = new URL(q.get('redirect_uri'));
+    if (how === 'deny') back.search = new URLSearchParams({ error: 'access_denied', state: q.get('state'), iss: QWERTY });
+    else {
+      const code = 'code_' + (codes.size + authorizes.length) + '_' + Math.random().toString(36).slice(2);
+      codes.set(code, { challenge: q.get('code_challenge'), client_id: q.get('client_id'), redirect_uri: q.get('redirect_uri'), scope: q.get('scope') });
+      back.search = new URLSearchParams({ code, state: how === 'wrong-state' ? 'not-the-state' : q.get('state'), iss: how === 'wrong-iss' ? 'https://evil.example' : QWERTY });
+    }
+    return back.href;
+  };
+  return { calls, authorize, authorizes, tokens, revokes, codes };
 }
