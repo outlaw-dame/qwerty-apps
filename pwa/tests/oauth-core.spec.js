@@ -56,7 +56,10 @@ test('the client document names this page as the client and the redirect', async
   expect(j.client_name).toBe('qwerty.');
   expect(new URL(j.client_id).pathname).toBe('/oauth/client.json');
   expect(j.redirect_uris.length).toBeGreaterThan(0);
-  for (const u of [j.client_id, j.client_uri, j.logo_uri, ...j.redirect_uris]) expect(new URL(u).protocol).toBe('https:');
+  // The iOS app's custom scheme is the one redirect that is not https (see ios/README.md).
+  const web = j.redirect_uris.filter(u => u !== 'qwerty://oauth');
+  expect(j.redirect_uris.length - web.length).toBeLessThanOrEqual(1);
+  for (const u of [j.client_id, j.client_uri, j.logo_uri, ...web]) expect(new URL(u).protocol).toBe('https:');
 });
 
 test('a good sign-in trades the code for a token that lives only in sessionStorage, and is not logged', async ({ page }) => {

@@ -3,5 +3,5 @@
   "client_name": "qwerty.",
   "client_uri": "https://app.qwerty.social/",
   "logo_uri": "https://app.qwerty.social/media/logo.png",
-  "redirect_uris": ["https://app.qwerty.social/Onboarding.dc.html"]
+  "redirect_uris": ["https://app.qwerty.social/Onboarding.dc.html", "qwerty://oauth"]
 }
