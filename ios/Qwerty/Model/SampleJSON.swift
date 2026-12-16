@@ -215,7 +215,7 @@ extension PostText {
             let swaps: [(String, String)] = [("<strong>", "**"), ("</strong>", "**"), ("<em>", "*"), ("</em>", "*"),
                                              ("<li>", "• "), ("</li>", "\n"), ("</p>", "\n\n"), ("<br>", "\n")]
             for (a, b) in swaps { t = t.replacingOccurrences(of: a, with: b) }
-            t = t.replacingOccurrences(of: #"<a href="([^"#][^"]*)"[^>]*>([^<]*)</a>"#, with: "[$2]($1)", options: .regularExpression)
+            t = t.replacingOccurrences(of: ##"<a href="([^"#][^"]*)"[^>]*>([^<]*)</a>"##, with: "[$2]($1)", options: .regularExpression)
             t = t.replacingOccurrences(of: #"<[^>]+>"#, with: "", options: .regularExpression)
             return t.trimmingCharacters(in: .whitespacesAndNewlines)
         case "mfm":
