@@ -12,6 +12,12 @@ import SwiftUI
 /// hosted document has to list it next to the web page's own address. A universal link on qwerty.social
 /// (https://qwerty.social/oauth/callback, with the associated-domains entry the app already has) would be safer for
 /// production, because another app can register the same custom scheme and a universal link cannot be claimed that way.
+/// Until then the risk is accepted: PKCE keeps a code that another app catches useless without the verifier, which never
+/// leaves this process, and the return is checked for state and iss before anything is sent.
+///
+/// The browser session is the shared one (`.shared`) on purpose, so signing in to qwerty.social here reuses the Safari
+/// login and a person who is already signed in goes straight to the consent screen. Switch to `.ephemeral` if the app
+/// should never see or leave a qwerty.social cookie.
 enum QwertyOAuth {
     static let instance = URL(string: "https://qwerty.social")!
     static let instanceName = "qwerty.social"
@@ -132,6 +138,7 @@ enum OAuthSession {
 
         let returned: URL
         do {
+            // .shared on purpose: single sign-on with Safari (see the note at the top of this file).
             returned = try await webAuth.authenticate(using: authorize, callback: .customScheme(QwertyOAuth.callbackScheme), preferredBrowserSession: .shared, additionalHeaderFields: [:])
         } catch let e as ASWebAuthenticationSessionError where e.code == .canceledLogin {
             throw OAuthFailure.cancelled

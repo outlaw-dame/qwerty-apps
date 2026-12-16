@@ -192,6 +192,11 @@
     // Used by the store wrappers, whose page address is not one the server could fetch a client document from.
     appClientId: 'https://app.qwerty.social/oauth/client.json',
     clientDocument: 'oauth/client.json',
+    // The addresses the real app is served from. Demo, frame, embed, step and si flags are for design review hosts and mean
+    // nothing here. This list is the only place that says which hosts those are.
+    productionOrigins: Object.freeze(['https://app.qwerty.social', 'https://qwerty.social']),
+    // Other origins that may receive the embed message (exact origins, https only). Empty: only a parent on this page's own origin.
+    embedParents: Object.freeze([]),
     attemptMs: 10 * 60 * 1000,
     tokenTimeout: 15000,
     revokeTimeout: 5000
@@ -203,13 +208,41 @@
 
   const canOAuth = loc => loc.protocol === 'https:' || (loc.protocol === 'http:' && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(loc.hostname));
 
+  const isProductionOrigin = loc => QWERTY_CONFIG.productionOrigins.includes(loc.origin);
+
+  // The page flags that only make sense on a design review host. Everything else a page reads (theme, accent, mode) is cosmetic.
+  const DEMO_FLAGS = ['demo', 'frame', 'embed', 'step', 'si'];
+
   // 'dev' (?live=, the old token paste), 'demo' (design review, no server) or 'production' (the default). `live` wins so the
-  // developer tools keep working with `step=` in the address; nothing reaches dev mode without it.
+  // developer tools keep working with `step=` in the address; nothing reaches dev mode without it. Flags are read from the query
+  // only, never the fragment, and not at all on a production origin, so a link to the real app cannot switch the page into a demo.
   function mode(loc = location) {
     const q = new URLSearchParams(loc.search);
     if (q.get('live')) return 'dev';
+    if (isProductionOrigin(loc)) return 'production';
     if (!canOAuth(loc) || q.get('demo') === '1' || q.get('frame') === '1' || q.get('embed') === '1' || q.has('step') || q.has('si')) return 'demo';
     return 'production';
+  }
+
+  // The one place a page reads its settings from. Query only. In production mode only the cosmetic ones survive, so no flag can
+  // reach a production page whatever the address says.
+  function params(loc = location) {
+    const q = new URLSearchParams(loc.search);
+    if (mode(loc) !== 'production') return q;
+    const keep = new URLSearchParams();
+    for (const k of ['theme', 'mode', 'accent']) if (q.has(k)) keep.set(k, q.get(k));
+    return keep;
+  }
+
+  // True when this page sits inside another page (or when that cannot be told, which is treated the same).
+  function framed() { try { return window.top !== window.self; } catch (e) { return true; } }
+
+  // Where the embed message may go: this page's own origin, and the configured parents. Never '*', so a page that frames
+  // this one from somewhere else is not sent anything.
+  function embedTargets(loc = location) {
+    const out = new Set([loc.origin]);
+    for (const o of QWERTY_CONFIG.embedParents) { try { const u = new URL(o); if (u.protocol === 'https:' && u.origin === o) out.add(o); } catch (e) { /* not an origin */ } }
+    return [...out].filter(o => /^https?:\/\//.test(o));
   }
 
   const b64url = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
@@ -226,6 +259,7 @@
 
   // Makes the address to send the person to. The caller navigates (location.assign). The verifier and state wait in sessionStorage.
   async function begin() {
+    if (mode() === 'production' && framed()) throw new Error('Sign-in cannot start inside another page. Open qwerty. in its own tab.');
     const verifier = randomB64(32), state = randomB64(16), redirect = here(), id = clientId();
     try { sessionStorage.setItem(ATTEMPT_KEY, JSON.stringify({ v: verifier, s: state, r: redirect, c: id, t: Date.now() })); } catch (e) { throw new Error('This browser will not keep the sign-in step. Turn off private storage limits and try again.'); }
     const q = new URLSearchParams({ response_type: 'code', client_id: id, redirect_uri: redirect, scope: QWERTY_CONFIG.scope, state, code_challenge: await challenge(verifier), code_challenge_method: 'S256' });
@@ -255,8 +289,13 @@
     if (!(Date.now() - a.t < QWERTY_CONFIG.attemptMs) || a.t > Date.now() + 60000) return { error: 'That sign-in took too long. Start again.', kind: 'invalid' };
     // Compared as plain strings; both are short random values this page made.
     if (typeof got.state !== 'string' || got.state !== a.s) return fail;
+    // An error answer may arrive without iss (RFC 9207 only needs it to tell servers apart, and no code is in it), but one that
+    // carries a different iss is refused. A code is never taken without the right iss.
+    if (got.error) {
+      if (got.iss !== null && got.iss !== QWERTY_CONFIG.instance) return fail;
+      return { error: DENIED[got.error] || 'Sign-in did not finish. Try again.', kind: got.error === 'access_denied' ? 'cancelled' : DENIED[got.error] ? 'unavailable' : 'failed' };
+    }
     if (got.iss !== QWERTY_CONFIG.instance) return fail;
-    if (got.error) return { error: DENIED[got.error] || 'Sign-in did not finish. Try again.', kind: got.error === 'access_denied' ? 'cancelled' : DENIED[got.error] ? 'unavailable' : 'failed' };
     if (typeof got.code !== 'string' || !/^[\x21-\x7E]{1,512}$/.test(got.code)) return fail;
     waiting = { code: got.code, verifier: a.v, redirect: a.r, id: a.c };
     return { code: got.code };
@@ -307,7 +346,7 @@
     waiting = null;
   }
 
-  root.QwertyAuth = Object.freeze({ mode, begin, takeCallback, exchange, session, signOut, challenge });
+  root.QwertyAuth = Object.freeze({ mode, params, framed, embedTargets, isProductionOrigin, begin, takeCallback, exchange, session, signOut, challenge });
   root.QWERTY_CONFIG = QWERTY_CONFIG;
 
   root.QwertyLive = Object.freeze({ origin, tokenOk, open, confirm, setToken, forget, words, request, nextPath, text, plain, url, list });

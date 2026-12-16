@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test';
+import { existsSync, readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { isolate } from './helpers.mjs';
 import { QWERTY, mockOAuth, watchConsole } from './mock-emissary.js';
 
@@ -59,7 +61,22 @@ test('the client document names this page as the client and the redirect', async
   // The iOS app's custom scheme is the one redirect that is not https (see ios/README.md).
   const web = j.redirect_uris.filter(u => u !== 'qwerty://oauth');
   expect(j.redirect_uris.length - web.length).toBeLessThanOrEqual(1);
-  for (const u of [j.client_id, j.client_uri, j.logo_uri, ...web]) expect(new URL(u).protocol).toBe('https:');
+  for (const u of [j.client_id, j.client_uri, ...web]) expect(new URL(u).protocol).toBe('https:');
+});
+
+// Every address in the client document either is a file in this repo (served from the placeholder host) or is the placeholder host's
+// own root. A field pointing at a file that does not exist (the old logo_uri) makes the consent screen show a broken image.
+test('every address in client.json resolves to a file here or is the placeholder host', async () => {
+  const root = fileURLToPath(new URL('..', import.meta.url));
+  const j = JSON.parse(readFileSync(root + 'oauth/client.json', 'utf8'));
+  const urls = Object.entries(j).filter(([k]) => k === 'client_id' || k.endsWith('_uri') || k.endsWith('_uris')).flatMap(([, v]) => [].concat(v));
+  expect(urls.length).toBeGreaterThan(2);
+  for (const u of urls) {
+    if (u === 'qwerty://oauth') continue;
+    const x = new URL(u);
+    expect(x.host, u).toBe('app.qwerty.social');
+    if (x.pathname !== '/') expect(existsSync(root + decodeURIComponent(x.pathname.slice(1))), u).toBe(true);
+  }
 });
 
 test('a good sign-in trades the code for a token that lives only in sessionStorage, and is not logged', async ({ page }) => {
@@ -134,6 +151,25 @@ test('a callback without an issuer is rejected', async ({ page }) => {
   const back = new URL(o.authorize(await begin(page))); back.searchParams.delete('iss');
   await page.goto(back.href);
   expect((await take(page)).error).toBeTruthy();
+  expect(o.tokens).toHaveLength(0);
+});
+
+// Emissary's refusal always carries iss (oauthDenialURL), but an error that arrives without one is shown, not treated as a crash.
+test('an error answer without iss is shown as an error; with a different iss it is not trusted', async ({ page }) => {
+  const o = mockOAuth(page);
+  const back = async mutate => { await page.goto(BLANK); const u = new URL(await begin(page)), st = u.searchParams.get('state'); const b = new URL(o.authorize(u.href, 'deny')); mutate(b.searchParams, st); await page.goto(b.href); return take(page); };
+  const none = await back(q => q.delete('iss'));
+  expect(none.kind).toBe('cancelled');
+  expect(none.code).toBeUndefined();
+  const other = await back(q => q.set('iss', 'https://evil.example'));
+  expect(other.kind).toBe('invalid');
+  // A wrong state with no iss is still refused
+  const bad = await back(q => { q.delete('iss'); q.set('state', 'nope'); });
+  expect(bad.kind).toBe('invalid');
+  // An error answer that also carries a code never yields the code
+  const both = await back(q => { q.delete('iss'); q.set('code', 'code_x'); });
+  expect(both.code).toBeUndefined();
+  expect(await page.evaluate(() => window.QwertyAuth.exchange())).toHaveProperty('error');
   expect(o.tokens).toHaveLength(0);
 });
 
@@ -233,6 +269,17 @@ test('signOut() revokes with a plain form POST and forgets the token even if the
   expect(o.revokes).toHaveLength(1);
   expect(o.revokes[0].token).toMatch(/^at_/);
   expect(o.revokes[0].headers['authorization']).toBeUndefined();
+  // No referrer: the page address (which can carry a return) is not told to the server
+  expect(o.revokes[0].headers['referer']).toBeUndefined();
+});
+
+test('the token exchange sends no referrer either', async ({ page }) => {
+  const o = mockOAuth(page);
+  await comeBack(page, o);
+  await take(page);
+  await page.evaluate(() => window.QwertyAuth.exchange());
+  expect(o.tokens).toHaveLength(1);
+  expect(o.tokens[0].headers['referer']).toBeUndefined();
 });
 
 test('mode(): production is the default, demo for design review, dev only with ?live=', async ({ page }) => {
@@ -249,6 +296,31 @@ test('mode(): production is the default, demo for design review, dev only with ?
   expect(await f('http://example.com/Onboarding.dc.html')).toBe('demo');
   expect(await f('capacitor://localhost/onboarding.html')).toBe('demo');
   expect(await f('https://app.qwerty.social/Onboarding.dc.html')).toBe('production');
+});
+
+// On the real origins the demo flags mean nothing, in any form. This is the one check (QWERTY_CONFIG.productionOrigins).
+test('on a production origin no demo flag works, and the fragment is never read', async ({ page }) => {
+  await page.goto(BLANK);
+  const r = await page.evaluate(() => {
+    const out = {};
+    for (const o of QWERTY_CONFIG.productionOrigins) for (const q of ['?embed=1', '?frame=1', '?demo=1', '?step=done', '?si=1', '#embed=1&frame=1&step=done&si=1&demo=1'])
+      out[o + q] = [QwertyAuth.mode(new URL(o + '/Onboarding.dc.html' + q)), QwertyAuth.params(new URL(o + '/Onboarding.dc.html' + q + '&theme=md')).toString()];
+    return out;
+  });
+  for (const [k, v] of Object.entries(r)) { expect(v[0], k).toBe('production'); expect(v[1], k).not.toMatch(/embed|frame|demo|step|si=/); }
+  expect(Object.keys(r).length).toBe(12);
+  const lone = await page.evaluate(() => [QwertyAuth.isProductionOrigin(new URL('https://app.qwerty.social/x')), QwertyAuth.isProductionOrigin(new URL('https://app.qwerty.social.evil.example/x')), QwertyAuth.isProductionOrigin(new URL('http://127.0.0.1:8099/x'))]);
+  expect(lone).toEqual([true, false, false]);
+  // Elsewhere the fragment is not a source of flags either
+  const hash = await page.evaluate(() => ['', '?live=https%3A%2F%2Femissary.test'].map(q => QwertyAuth.mode(new URL('http://127.0.0.1:8099/Onboarding.dc.html' + q + '#embed=1&step=done&si=1&frame=1'))));
+  expect(hash).toEqual(['production', 'dev']);
+});
+
+test('the embed message only goes to this page\'s own origin and the configured parents, never *', async ({ page }) => {
+  await page.goto(BLANK);
+  expect(await page.evaluate(() => QwertyAuth.embedTargets(new URL('http://127.0.0.1:8099/x')))).toEqual(['http://127.0.0.1:8099']);
+  expect(await page.evaluate(() => QWERTY_CONFIG.embedParents)).toEqual([]);
+  expect(await page.evaluate(() => QwertyAuth.embedTargets(new URL('file:///x')))).toEqual([]);
 });
 
 // A write that Emissary's CrossOriginProtection refuses is a 403, but the token is fine. A 403 for a missing scope is not that.

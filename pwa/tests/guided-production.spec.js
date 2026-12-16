@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { isolate } from './helpers.mjs';
+import { isolate, logic } from './helpers.mjs';
 import { LIVE, TOKEN, QWERTY, mockEmissary, mockOAuth, packs, suggestions, watchConsole } from './mock-emissary.js';
 
 // The production page: no query at all, so it runs as the default (guided onboarding, qwerty.social only). qwerty.social is
@@ -485,5 +485,116 @@ test.describe('keyboard and motion', () => {
     expect(moving).toBe(0);
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     expect(await page.evaluate(() => [...document.querySelectorAll('*')].some(e => parseFloat(getComputedStyle(e).transitionDuration) > 0))).toBe(true);
+  });
+});
+
+// ---- Flags, framing and the embed message in production ----
+const PROD_ORIGIN = 'https://app.qwerty.social';
+// Serves the real files under the production origin, so the page runs exactly as it would there.
+async function asProductionOrigin(page) {
+  await page.route(PROD_ORIGIN + '/**', async route => {
+    const u = new URL(route.request().url());
+    const r = await fetch('http://127.0.0.1:8099' + u.pathname);
+    await route.fulfill({ status: r.status, contentType: r.headers.get('content-type') || 'text/plain', body: Buffer.from(await r.arrayBuffer()) });
+  });
+}
+const PARENT = 'http://localhost:8099/parent.html', SAME_PARENT = 'http://127.0.0.1:8099/parent.html';
+// A page that frames `src` and records every message it gets.
+async function frameIn(page, parentUrl, src) {
+  await page.route(parentUrl, r => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><script>window.__msgs=[];addEventListener("message",e=>__msgs.push({o:e.origin,d:e.data}))</script><iframe id=f src="' + src + '" width=420 height=800></iframe>' }));
+  await page.goto(parentUrl);
+  return page.frames().find(f => f !== page.mainFrame());
+}
+
+test.describe('production ignores the demo flags', () => {
+  test('the page says no-referrer', async ({ page }) => {
+    await page.goto(OB);
+    await expect(page.locator('meta[name=referrer]')).toHaveAttribute('content', 'no-referrer');
+  });
+
+  for (const flags of ['embed=1', 'frame=1', 'step=done', 'si=1', 'si=%40x%40evil.example', 'demo=1&step=done&blocked=a.example']) {
+    test('#' + flags + ' in the address does nothing', async ({ page }) => {
+      const { o } = await server(page);
+      await page.goto(OB + '#' + flags);
+      await expect(button(page, 'Get started')).toBeVisible();
+      await expect(page.getByText(/You’re all set/)).toHaveCount(0);
+      await expect(page.locator('[data-dev-note]')).toHaveCount(0);
+      expect(await page.evaluate(() => document.documentElement.getAttribute('data-demo'))).toBeNull();
+      expect(apiCalls(o)).toEqual([]);
+    });
+  }
+
+  test('on the production origin the same flags in the query do nothing either', async ({ page }) => {
+    await asProductionOrigin(page);
+    await server(page);
+    await page.goto(PROD_ORIGIN + '/Onboarding.dc.html?embed=1&frame=1&step=done&si=1&demo=1');
+    await expect(button(page, 'Get started')).toBeVisible();
+    await expect(page.getByText(/You’re all set/)).toHaveCount(0);
+    expect(await page.evaluate(() => QwertyAuth.mode())).toBe('production');
+  });
+
+  test('off the production origin, a query flag still opens the demo', async ({ page }) => {
+    await page.goto(OB + '?step=done');
+    expect(await page.evaluate(() => QwertyAuth.mode())).toBe('demo');
+    await expect(page.getByText(/You’re all set/)).toBeVisible();
+  });
+});
+
+test.describe('framing', () => {
+  test('production inside another page shows no sign-in, only a link to a new tab', async ({ page }) => {
+    const fr = await frameIn(page, SAME_PARENT, OB);
+    await expect(fr.locator('[data-frame-guard]')).toBeVisible();
+    const link = fr.locator('[data-frame-guard] a');
+    await expect(link).toHaveAttribute('target', '_blank');
+    await expect(link).toHaveAttribute('rel', 'noopener noreferrer');
+    await expect(link).toHaveAttribute('href', OB);
+    await expect(fr.getByRole('button')).toHaveCount(0);
+    await expect(fr.locator('input')).toHaveCount(0);
+    expect(await fr.evaluate(() => window.QwertyAuth.begin().then(() => 'started', e => e.message))).toMatch(/cannot start inside another page/);
+    expect(await fr.evaluate(() => sessionStorage.getItem('qwerty-oauth-attempt'))).toBeNull();
+  });
+
+  test('so does the production origin with ?frame=1 or ?embed=1', async ({ page }) => {
+    await asProductionOrigin(page);
+    for (const flag of ['frame=1', 'embed=1']) {
+      const fr = await frameIn(page, PARENT, PROD_ORIGIN + '/Onboarding.dc.html?' + flag);
+      await expect(fr.locator('[data-frame-guard]')).toBeVisible();
+      await expect(fr.getByRole('button')).toHaveCount(0);
+    }
+  });
+
+  test('the page on its own has no guard', async ({ page }) => {
+    await page.goto(OB);
+    await expect(button(page, 'Get started')).toBeVisible();
+    await expect(page.locator('[data-frame-guard]')).toHaveCount(0);
+  });
+
+  test('a design review frame (?frame=1 off the production origin) still works', async ({ page }) => {
+    const fr = await frameIn(page, SAME_PARENT, OB + '?frame=1&flow=b');
+    await expect(fr.locator('[data-frame-guard]')).toHaveCount(0);
+    await expect(fr.getByRole('button', { name: 'Get started', exact: true })).toBeVisible();
+  });
+});
+
+test.describe('the embed message', () => {
+  const EMBED = 'http://127.0.0.1:8099/Onboarding.dc.html?embed=1&step=done&flow=b';
+  test('reaches a parent on the same origin, with the real origin as its target', async ({ page }) => {
+    const fr = await frameIn(page, SAME_PARENT, EMBED);
+    await expect(fr.getByText(/You’re all set, Lina/)).toBeVisible({ timeout: 15000 });
+    await logic(fr, l => l.finish());
+    const ours = () => page.evaluate(() => window.__msgs.filter(m => m.d && m.d.type === 'qwerty-onboarded'));
+    await expect.poll(async () => (await ours()).length).toBe(1);
+    const m = (await ours())[0];
+    expect(m.o).toBe('http://127.0.0.1:8099');
+    expect(m.d.type).toBe('qwerty-onboarded');
+  });
+
+  // The browser drops a message whose target origin is not the receiver's, so what matters is the target the page names.
+  test('it names the page\'s own origin as the target, never *, so another parent gets nothing', async ({ page }) => {
+    const fr = await frameIn(page, SAME_PARENT, EMBED);
+    await expect(fr.getByText(/You’re all set, Lina/)).toBeVisible({ timeout: 15000 });
+    await fr.evaluate(() => { window.__posts = []; Object.defineProperty(window, 'parent', { get: () => ({ postMessage: (d, o) => window.__posts.push([o, d.type]) }), configurable: true }); });
+    await logic(fr, l => l.finish());
+    expect(await fr.evaluate(() => window.__posts)).toEqual([['http://127.0.0.1:8099', 'qwerty-onboarded']]);
   });
 });
