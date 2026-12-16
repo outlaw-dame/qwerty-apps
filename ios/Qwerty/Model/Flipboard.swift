@@ -28,7 +28,7 @@ enum Flipboard {
         var magazine: Bool, verified: Bool, desk: Bool
     }
 
-    /// A starter pack. `members` lists up to 25 handles; `total` is how many accounts matched.
+    /// A starter pack. `by` is the creator's handle, or empty when the pack has no single creator. `members` lists up to 25 handles; `total` is how many accounts matched.
     struct Pack: Decodable, Identifiable, Hashable {
         var id: String, name: String, by: String, bio: String
         var tags: [String]

@@ -3248,7 +3248,8 @@ class Component extends DCLogic {
   // ── Data sources and credits ──
   // Where outside data is credited: Settings > About, and nowhere else (not in onboarding, feeds or suggestion cards). The built-in
   // list is what the demo and an offline page show. With ?live=<server> the confirmed server's list replaces it, see creditsLoad().
-  CREDITS_STATIC = [{ id: 'fedidb', name: 'FediDB', url: 'https://fedidb.org', license: 'CC BY 4.0', license_url: 'https://creativecommons.org/licenses/by/4.0/', note: 'Its public data is used to suggest popular accounts.' }];
+  CREDITS_STATIC = [{ id: 'fedidb', name: 'FediDB', url: 'https://fedidb.org', license: 'CC BY 4.0', license_url: 'https://creativecommons.org/licenses/by/4.0/', note: 'Its public data is used to suggest popular accounts.' },
+    { id: 'fedidevs', name: 'fedidevs', url: 'https://fedidevs.com', note: 'Used to suggest starter packs.' }];
   credits = null;
   // The server's answer is untrusted: short plain text and http(s) addresses only, at most 20 entries, or null when it is not a list.
   creditsClean(json) {

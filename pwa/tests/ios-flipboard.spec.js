@@ -25,6 +25,10 @@ test('every `fb: true` creator, desk and magazine in Onboarding is exported once
   expect(generated.creators.filter(c => c.desk).length).toBe(4);
 });
 
+test('a pack carries its creator only: a handle or nothing, never a source label', () => {
+  for (const p of generated.packs) expect(p.by, p.id).toMatch(/^(@[A-Za-z0-9_.-]+@[A-Za-z0-9.-]+)?$/);
+});
+
 test('handles are @name@flipboard.com (or .social for the desks) and text is plain', () => {
   const people = [...generated.creators, ...generated.accounts];
   for (const p of people) {

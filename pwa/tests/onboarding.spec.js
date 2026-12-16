@@ -1,4 +1,6 @@
 import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
 import { isolate } from './helpers.mjs';
 import { LIVE, TOKEN, mockEmissary, packs, suggestions, watchConsole } from './mock-emissary.js';
 
@@ -32,6 +34,25 @@ test.describe('without live=', () => {
     expect(calls).toHaveLength(0);
   });
 
+  test('demo packs show their creator and no source, credit or link', async ({ page }) => {
+    mockEmissary(page, happy());
+    await page.goto(page_('topics'));
+    await chooseTopics(page, ['Tech', 'Gaming', 'Science']);
+    await page.getByRole('button', { name: 'Continue' }).first().click();
+    await page.getByRole('radio', { name: /I do not give consent to auto-follow relevant hashtags$/ }).click();
+    await page.getByRole('button', { name: 'Continue' }).last().click();
+    await expect(page.getByText('Collections', { exact: true }).first()).toBeVisible();
+    // These topics bring in packs that came from fedidevs, so this is where a source or link would show
+    await expect(page.getByText(/^By @(viacampesinabe|vidrir|catsalad)@/).first()).toBeVisible();
+    const text = await page.evaluate(() => document.body.innerText);
+    expect(text).not.toMatch(/fedidevs/i);
+    expect(text).not.toMatch(/Directory topic ·|Open on|See the curator|Collection on|Mastodon Collections|qwerty\. Collections|Flipboard directory|ActivityPub for WordPress|loops\.video|fedi\.directory/i);
+    expect(await page.locator('a[target="_blank"]').count()).toBe(0);
+    expect(await page.locator('a[href*="fedidevs"]').count()).toBe(0);
+    // A pack with no single creator gets no "By" line
+    await expect(page.getByText(/^By (Loops|ActivityPub|Flipboard)/)).toHaveCount(0);
+  });
+
   test('a token in the address is removed and never used', async ({ page }) => {
     const calls = mockEmissary(page, happy());
     await page.goto(page_('packs', '#access_token=' + TOKEN + '&token_type=Bearer'));
@@ -45,6 +66,73 @@ test.describe('without live=', () => {
 });
 
 test.describe('with live=', () => {
+  // A pack shows who made it and nothing about where it was found. fedidevs is credited under Settings > About.
+  test('a remote pack shows its creator and no source, credit or link', async ({ page }) => {
+    const remote = packs().map(p => p.id === 'p-remote' ? { ...p, account: { ...packs()[0].account, id: 'u9', username: 'devfan', acct: 'devfan@social.example', display_name: 'Dev Fan' } } : p);
+    mockEmissary(page, { ...happy(), 'GET /api/v1/emissary/starter_packs': ok(remote) });
+    await page.goto(liveUrl('packs'));
+    await expect(page.getByText('Fediverse developers')).toBeVisible();
+    await expect(page.getByText('By @devfan@social.example', { exact: true })).toBeVisible();
+    // The pack's own reason names the source ("A starter pack from fedidevs.com") and is dropped
+    await expect(page.getByText('Builders of the open web.')).toBeVisible();
+    const text = await page.evaluate(() => document.body.innerText);
+    expect(text).not.toMatch(/fedidevs/i);
+    expect(text).not.toMatch(/Open on|See the curator|Collection on|Directory topic ·/);
+    expect(await page.locator('a[href*="fedidevs"]').count()).toBe(0);
+    expect(await page.locator('a[target="_blank"]').count()).toBe(0);
+  });
+
+  // Emissary no longer sends `source` or `attribution`. A remote pack has no creator account, a local one has.
+  test('packs without source or attribution render as before, with no source, credit or link', async ({ page }) => {
+    const [local, remote] = packs();
+    for (const p of [local, remote]) { expect(p).not.toHaveProperty('source'); expect(p).not.toHaveProperty('attribution'); }
+    mockEmissary(page, { ...happy(), 'GET /api/v1/emissary/starter_packs': ok([local, remote]) });
+    await page.goto(liveUrl('packs'));
+    await expect(page.getByText('Slow reading')).toBeVisible();
+    await expect(page.getByText('Fediverse developers')).toBeVisible();
+    await expect(page.getByText('By @slowhour', { exact: true })).toBeVisible();
+    // The remote pack has no creator, so it gets no "By" line and is not mistaken for a local pack
+    await expect(page.getByText(/^By /)).toHaveCount(1);
+    await expect(page.getByText('Builders of the open web.')).toBeVisible();
+    const text = await page.evaluate(() => document.body.innerText);
+    expect(text).not.toMatch(/fedidevs|Collection on|emissary\.test\/@slowhour\/recommends|Open on|See the curator|Directory topic ·/i);
+    expect(await page.locator('a[target="_blank"]').count()).toBe(0);
+  });
+
+  test('a remote pack with a creator account and no attribution shows only the creator', async ({ page }) => {
+    const [, remote] = packs();
+    const withCreator = { ...remote, account: { ...packs()[0].account, id: 'u9', username: 'devfan', acct: 'devfan@social.example', display_name: 'Dev Fan' } };
+    mockEmissary(page, { ...happy(), 'GET /api/v1/emissary/starter_packs': ok([withCreator]) });
+    await page.goto(liveUrl('packs'));
+    await expect(page.getByText('By @devfan@social.example', { exact: true })).toBeVisible();
+    const text = await page.evaluate(() => document.body.innerText);
+    expect(text).not.toMatch(/Collection on|fedidevs/i);
+  });
+
+  test('an older server that still sends source and attribution shows the same thing', async ({ page }) => {
+    const old = packs().map(p => p.id === 'p-remote' ? { ...p, source: 'fedidevs.com', attribution: { name: 'fedidevs.com', url: 'https://fedidevs.com/s/abc' } } : { ...p, source: 'local' });
+    mockEmissary(page, { ...happy(), 'GET /api/v1/emissary/starter_packs': ok(old) });
+    await page.goto(liveUrl('packs'));
+    await expect(page.getByText('Fediverse developers')).toBeVisible();
+    await expect(page.getByText(/^By /)).toHaveCount(1);
+    expect(await page.evaluate(() => document.body.innerText)).not.toMatch(/fedidevs|Collection on/i);
+  });
+
+  test('the page never reads a pack\'s source or attribution', () => {
+    const html = readFileSync(fileURLToPath(new URL('../Onboarding.dc.html', import.meta.url)), 'utf8');
+    const body = html.slice(html.indexOf('  lvPack(k) {'), html.indexOf('  lvReason('));
+    expect(body.length).toBeGreaterThan(200);
+    expect(body).not.toMatch(/attribution|\bk\.source\b|\.credit\b|local\s*=|\bplat\b/);
+  });
+
+  test('the server naming itself as the source in a reason is dropped for any known source name', async ({ page }) => {
+    const odd = packs().map(p => ({ ...p, reason: 'From Fedi-Devs for you', description: p.description }));
+    mockEmissary(page, { ...happy(), 'GET /api/v1/emissary/starter_packs': ok(odd) });
+    await page.goto(liveUrl('packs'));
+    await expect(page.getByText('Builders of the open web.', { exact: true })).toBeVisible();
+    expect(await page.evaluate(() => document.body.innerText)).not.toMatch(/fedi[\s._-]*devs/i);
+  });
+
   test('a token in the query string is ignored and the person is told why', async ({ page }) => {
     const calls = mockEmissary(page, happy());
     await page.goto(page_('packs', `&live=${encodeURIComponent(LIVE)}&access_token=${TOKEN}`));
@@ -56,19 +144,17 @@ test.describe('with live=', () => {
     await expect(page.locator('[data-live-bar]')).not.toContainText('was ignored');
   });
 
-  test('collections come from the server, credited and linked, with the token in a header only', async ({ page }) => {
+  test('collections come from the server, with the token in a header only', async ({ page }) => {
     const calls = mockEmissary(page, happy()), logs = watchConsole(page);
     await page.goto(liveUrl('packs'));
     await expect(page.getByText('Slow reading')).toBeVisible();
     await expect(page.getByText('Fediverse developers')).toBeVisible();
     await expect(page.getByText('Blogs on the Fediverse')).toHaveCount(0);
     await expect(page.getByText('Demo data', { exact: true })).toHaveCount(0);
-    // Remote packs credit and link their source; both show their language and topic
-    const link = page.getByRole('link', { name: 'Open on fedidevs.com' });
-    await expect(link).toHaveAttribute('href', 'https://fedidevs.com/s/abc');
-    await expect(link).toHaveAttribute('rel', /noopener/);
-    await expect(page.getByText('1 accounts · fedidevs.com · Welsh')).toBeVisible();
-    await expect(page.getByText('2 accounts · Collection on emissary.test · English')).toBeVisible();
+    // Cards show language and topic. The source is not named or linked on them: it is credited in Settings > About.
+    await expect(page.getByText('1 accounts · Welsh', { exact: true })).toBeVisible();
+    await expect(page.getByText('2 accounts · English', { exact: true })).toBeVisible();
+    await expect(page.getByText('By @slowhour', { exact: true })).toBeVisible();
     await expect(page.getByText('#writing', { exact: true })).toBeVisible();
     const list = calls.filter(c => c.path === '/api/v1/emissary/starter_packs');
     expect(list).toHaveLength(1);

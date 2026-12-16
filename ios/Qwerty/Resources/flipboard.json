@@ -3851,7 +3851,7 @@
   {
    "id": "fbdesks",
    "name": "Flipboard editorial desks",
-   "by": "Flipboard editors",
+   "by": "",
    "bio": "Four desks run by Flipboard’s editors. Mostly explainers and analysis, plus boosts of good reporting.",
    "tags": [
     "Politics",
@@ -3876,7 +3876,7 @@
   {
    "id": "fb_essays",
    "name": "Essays & ideas",
-   "by": "Flipboard federated accounts",
+   "by": "",
    "bio": "Writers and magazines on ideas, culture and opinion.",
    "tags": [
     "Essays",
@@ -3914,7 +3914,7 @@
   {
    "id": "fb_fiction",
    "name": "Fiction & storytellers",
-   "by": "Flipboard federated accounts",
+   "by": "",
    "bio": "Novelists, story writers and genre fans.",
    "tags": [
     "Fiction"
@@ -3929,7 +3929,7 @@
   {
    "id": "fb_poetry",
    "name": "Poets",
-   "by": "Flipboard federated accounts",
+   "by": "",
    "bio": "Poets and people who share poems.",
    "tags": [
     "Writing"
@@ -3943,7 +3943,7 @@
   {
    "id": "fb_localnews",
    "name": "Local & regional news",
-   "by": "Flipboard federated accounts",
+   "by": "",
    "bio": "City and regional newsrooms and local reporters.",
    "tags": [
     "Local news"
@@ -3980,7 +3980,7 @@
   {
    "id": "fb_politics",
    "name": "Politics & policy",
-   "by": "Flipboard federated accounts",
+   "by": "",
    "bio": "Political reporters, policy newsrooms and civic writers.",
    "tags": [
     "Politics"
@@ -4017,7 +4017,7 @@
   {
    "id": "fb_tech",
    "name": "Tech & gadgets",
-   "by": "Flipboard federated accounts",
+   "by": "",
    "bio": "Tech news, reviews and people who build software.",
    "tags": [
     "Tech"
@@ -4054,7 +4054,7 @@
   {
    "id": "fb_film",
    "name": "Film & movies",
-   "by": "Flipboard federated accounts",
+   "by": "",
    "bio": "Film critics, filmmakers and movie news.",
    "tags": [
     "Film"
@@ -4091,7 +4091,7 @@
   {
    "id": "fb_podcasts",
    "name": "Podcasters",
-   "by": "Flipboard federated accounts",
+   "by": "",
    "bio": "Podcast hosts and audio shows.",
    "tags": [
     "Podcasts"
@@ -4122,7 +4122,7 @@
   {
    "id": "fb_books",
    "name": "Books & authors",
-   "by": "Flipboard federated accounts",
+   "by": "",
    "bio": "Authors, readers and book reviewers.",
    "tags": [
     "Books"
@@ -4159,7 +4159,7 @@
   {
    "id": "fb_food",
    "name": "Cooks & recipe writers",
-   "by": "Flipboard federated accounts",
+   "by": "",
    "bio": "Chefs, food writers and recipe developers.",
    "tags": [
     "Food"
@@ -4196,7 +4196,7 @@
   {
    "id": "fb_art",
    "name": "Art & design",
-   "by": "Flipboard federated accounts",
+   "by": "",
    "bio": "Artists, designers, architects and makers.",
    "tags": [
     "Art",
@@ -4234,7 +4234,7 @@
   {
    "id": "fb_science",
    "name": "Science",
-   "by": "Flipboard federated accounts",
+   "by": "",
    "bio": "Scientists, researchers and science reporters.",
    "tags": [
     "Science"
@@ -4271,7 +4271,7 @@
   {
    "id": "fb_climate",
    "name": "Climate & environment",
-   "by": "Flipboard federated accounts",
+   "by": "",
    "bio": "Climate reporting, energy and weather.",
    "tags": [
     "Climate"
@@ -4308,7 +4308,7 @@
   {
    "id": "fb_translation",
    "name": "Beyond English",
-   "by": "Flipboard federated accounts",
+   "by": "",
    "bio": "Publishers and writers posting in Portuguese, Spanish, French, German and Italian.",
    "tags": [
     "Academia"
@@ -4345,7 +4345,7 @@
   {
    "id": "fb_photography",
    "name": "Photographers",
-   "by": "Flipboard federated accounts",
+   "by": "",
    "bio": "Photographers and photo-led storytellers.",
    "tags": [
     "Photography"
@@ -4382,7 +4382,7 @@
   {
    "id": "fb_music",
    "name": "Music",
-   "by": "Flipboard federated accounts",
+   "by": "",
    "bio": "Musicians, songwriters and music magazines.",
    "tags": [
     "Music"
@@ -4419,7 +4419,7 @@
   {
    "id": "fb_ai",
    "name": "AI",
-   "by": "Flipboard federated accounts",
+   "by": "",
    "bio": "Writers, publishers and technologists covering AI.",
    "tags": [
     "AI"
@@ -4442,7 +4442,7 @@
   {
    "id": "fb_sports",
    "name": "Sports",
-   "by": "Flipboard federated accounts",
+   "by": "",
    "bio": "Clubs, sportswriters and fans across every sport.",
    "tags": [
     "Sports"
@@ -4479,7 +4479,7 @@
   {
    "id": "fb_academia",
    "name": "Educators & researchers",
-   "by": "Flipboard federated accounts",
+   "by": "",
    "bio": "Educators, academics and researchers.",
    "tags": [
     "Academia",
@@ -4517,7 +4517,7 @@
   {
    "id": "fb_animemanga",
    "name": "Anime, manga & comics",
-   "by": "Flipboard federated accounts",
+   "by": "",
    "bio": "Comics, manga and Japan-focused accounts.",
    "tags": [
     "Anime & Manga",
@@ -4535,7 +4535,7 @@
   {
    "id": "fb_parenting",
    "name": "Parents & families",
-   "by": "Flipboard federated accounts",
+   "by": "",
    "bio": "Parents writing about family life, kids and home.",
    "tags": [
     "Parenting"
@@ -4572,7 +4572,7 @@
   {
    "id": "fb_mentalhealth",
    "name": "Wellness & the mind",
-   "by": "Flipboard federated accounts",
+   "by": "",
    "bio": "Mindfulness, wellbeing and psychology.",
    "tags": [
     "Mental Health"
@@ -4609,7 +4609,7 @@
   {
    "id": "fb_popculture",
    "name": "Pop culture & games",
-   "by": "Flipboard federated accounts",
+   "by": "",
    "bio": "Celebrity news, games and internet culture.",
    "tags": [
     "Pop Culture",
@@ -4647,7 +4647,7 @@
   {
    "id": "fb_fitness",
    "name": "Fitness & outdoors",
-   "by": "Flipboard federated accounts",
+   "by": "",
    "bio": "Runners, cyclists, trainers and outdoor people.",
    "tags": [
     "Fitness"
@@ -4684,7 +4684,7 @@
   {
    "id": "fb_globalpolitics",
    "name": "World news",
-   "by": "Flipboard federated accounts",
+   "by": "",
    "bio": "News agencies and international reporting.",
    "tags": [
     "Global Politics"
@@ -4721,7 +4721,7 @@
   {
    "id": "fb_businessfinance",
    "name": "Business & money",
-   "by": "Flipboard federated accounts",
+   "by": "",
    "bio": "Investing, personal finance, marketing and business news.",
    "tags": [
     "Business & Finance"
@@ -4758,7 +4758,7 @@
   {
    "id": "fb_comedy",
    "name": "Humour",
-   "by": "Flipboard federated accounts",
+   "by": "",
    "bio": "Funny people, satire and light reading.",
    "tags": [
     "Comedy"
@@ -4778,7 +4778,7 @@
   {
    "id": "fb_entertainment",
    "name": "Entertainment",
-   "by": "Flipboard federated accounts",
+   "by": "",
    "bio": "TV, streaming, games and celebrity coverage.",
    "tags": [
     "Entertainment",
@@ -4816,7 +4816,7 @@
   {
    "id": "fb_beautyfashion",
    "name": "Beauty & style",
-   "by": "Flipboard federated accounts",
+   "by": "",
    "bio": "Beauty editors, stylists and fashion magazines.",
    "tags": [
     "Beauty & Fashion"
@@ -4853,7 +4853,7 @@
   {
    "id": "fb_leisuretravel",
    "name": "Travel writers",
-   "by": "Flipboard federated accounts",
+   "by": "",
    "bio": "Travel writers, photographers and adventurers.",
    "tags": [
     "Leisure & Travel"
@@ -4890,7 +4890,7 @@
   {
    "id": "fb_animalswildlife",
    "name": "Animals & nature",
-   "by": "Flipboard federated accounts",
+   "by": "",
    "bio": "Pets, wildlife and nature lovers.",
    "tags": [
     "Animals & Wildlife"
@@ -4927,7 +4927,7 @@
   {
    "id": "fb_criminology",
    "name": "Law, crime & justice",
-   "by": "Flipboard federated accounts",
+   "by": "",
    "bio": "Legal reporting, crime and justice.",
    "tags": [
     "Criminology"
@@ -4954,7 +4954,7 @@
   {
    "id": "fb_ecofriendly",
    "name": "Living sustainably",
-   "by": "Flipboard federated accounts",
+   "by": "",
    "bio": "Zero-waste cooks, gardeners, homesteaders and sustainability news.",
    "tags": [
     "Eco-friendly"
