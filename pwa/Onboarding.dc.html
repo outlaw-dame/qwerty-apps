@@ -1121,6 +1121,8 @@ class Component extends DCLogic {
     this.setState(st => ({ [bucket]: { ...st[bucket], [key]: on }, ...(!on && packId ? { packs: { ...st.packs, [packId]: false } } : {}) }));
     return true;
   }
+  // A follow or unfollow that failed. A write that qwerty.social refused as cross-origin (e.crossOrigin) is a 403 too, but the token is
+  // fine there: live-core.js never calls lvForget for it, so the row just offers Retry and the message says nothing was changed.
   lvFail(key, what, e) {
     const lv = this.lv;
     lv.rel[key] = 'error'; if (lv.token) lv.msg = 'Could not ' + what + ' that account. ' + e.message; lv.halt = e.status === 401 || e.status === 403;

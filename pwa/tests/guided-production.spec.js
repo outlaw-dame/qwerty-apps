@@ -318,6 +318,58 @@ test.describe('the return', () => {
     await expect.poll(() => o.authorizes.length).toBe(2);
   });
 
+  // Emissary refuses a browser POST or DELETE from another origin with a 403 whose body says so. The token is fine.
+  const BLOCKED = { status: 403, json: { error: 'Cross-origin request blocked' } };
+  const SO_WORDS = 'qwerty.social would not accept this from here, so it was not saved. Nothing was changed.';
+  const onSignedIn = async (page, routes) => {
+    const { o } = await server(page, { routes });
+    await toConnect(page);
+    await button(page, CREATE).click();
+    await expect(page.getByText(SIGNED)).toBeVisible();
+    // Go on until the step that lists the suggested people. Each step gets a moment to show them before moving on.
+    const ruth = page.getByText('Ruth Adeyemi', { exact: true }).first();
+    for (let i = 0; i < 6 && !(await ruth.waitFor({ timeout: 1500 }).then(() => true, () => false)); i++) await button(page, 'Continue').click();
+    await expect(ruth).toBeVisible();
+    return o;
+  };
+  const noSignInPrompt = async page => {
+    await expect(page.getByText('Your sign-in ended. Sign in again.')).toHaveCount(0);
+    await expect(button(page, 'Sign in')).toHaveCount(0);
+    await expectNoTokenUi(page);
+    expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('qwerty-live-token')).t)).toMatch(/^at_/);
+  };
+
+  test('a follow refused as cross-origin keeps the token, shows plain words and Retry, and never asks to sign in again', async ({ page }) => {
+    const o = await onSignedIn(page, { 'POST /api/v1/accounts/:id/follow': () => BLOCKED });
+    const row = page.locator('div', { has: page.getByText('Ruth Adeyemi', { exact: true }) }).filter({ has: page.getByRole('button', { name: 'Follow', exact: true }) }).last();
+    await row.getByRole('button', { name: 'Follow', exact: true }).click();
+    await expect(page.locator('[data-live-bar]')).toContainText('Could not follow that account. ' + SO_WORDS);
+    await expect(row.getByRole('button', { name: 'Retry' })).toBeVisible();
+    await noSignInPrompt(page);
+    // The page still reads with the same token, and Retry asks again rather than starting a sign-in
+    await row.getByRole('button', { name: 'Retry' }).click();
+    await expect(page.locator('[data-live-bar]')).toContainText(SO_WORDS);
+    expect(o.authorizes).toHaveLength(1);
+    expect(apiCalls(o).filter(c => c.path.endsWith('/follow'))).toHaveLength(2);
+    await noSignInPrompt(page);
+  });
+
+  test('a dismiss refused as cross-origin says so and keeps the suggestion and the token', async ({ page }) => {
+    await onSignedIn(page, { 'DELETE /api/v1/suggestions/:id': () => BLOCKED });
+    await page.getByLabel('Not interested').first().click();
+    await expect(page.locator('[data-live-bar]')).toContainText('Could not remove that suggestion. ' + SO_WORDS);
+    await expect(page.getByText('Ruth Adeyemi', { exact: true })).toBeVisible();
+    await noSignInPrompt(page);
+  });
+
+  test('a real missing-scope 403 on a follow still ends the sign-in', async ({ page }) => {
+    await onSignedIn(page, { 'POST /api/v1/accounts/:id/follow': () => ({ status: 403, json: { error: 'This action is outside the authorized scopes' } }) });
+    await page.getByRole('button', { name: 'Follow', exact: true }).first().click();
+    await expect(page.getByText('Your sign-in ended. Sign in again.')).toBeVisible();
+    await expect(page.getByText(SO_WORDS)).toHaveCount(0);
+    expect(await page.evaluate(() => sessionStorage.getItem('qwerty-live-token'))).toBeNull();
+  });
+
   test('Sign out on the last step asks qwerty.social to cancel the token and forgets it here', async ({ page }) => {
     const { o } = await server(page);
     await toConnect(page);

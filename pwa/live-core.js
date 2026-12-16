@@ -77,6 +77,20 @@
     try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) { /* nothing stored */ }
   }
 
+  // What a browser gets when the server refuses a write because the page is on another origin (Emissary's CrossOriginProtection).
+  // The token is fine in that case, so nothing about it is blamed.
+  const CROSS_ORIGIN_WORDS = 'qwerty.social would not accept this from here, so it was not saved. Nothing was changed.';
+
+  // True when a 403 body is that refusal. Emissary sends {"error":"Cross-origin request blocked"} or, from its own error
+  // writer, {"message":"Cross-origin request blocked", ...}. Anything else, a missing scope included, is not matched.
+  function crossOriginBody(txt) {
+    if (typeof txt !== 'string' || txt.length > 4096) return false;
+    try {
+      const j = JSON.parse(txt);
+      return !!j && typeof j === 'object' && [j.error, j.message].some(v => typeof v === 'string' && v.trim().toLowerCase() === 'cross-origin request blocked');
+    } catch (e) { return false; }
+  }
+
   function words(status) {
     if (status === 401) return 'The server refused the token. It may be wrong, revoked or missing a scope.';
     if (status === 403) return 'The token is missing a scope. It needs read and write.';
@@ -91,12 +105,12 @@
   // (three tries by default) after a jittered, doubling wait; anything else fails at once. Only a GET, or a call that passes
   // `idempotent: true` (the caller vouches that repeating it is harmless), is tried again; any other call gets one try, since a
   // repeated write could be applied twice. `auth: false` is for public endpoints (GET only): no token is needed and none is sent, but the
-  // request still goes only to the session's own server. A 401 or 403 calls `onAuthFail(status, token)` with the token this request
+  // request still goes only to the session's own server. A 401 or 403 calls `onAuthFail(status, token)` (except a write refused as cross-origin, which keeps the token and fails with `crossOrigin: true`) with the token this request
   // used, so the page can tell a refusal of the current token from a late answer to an older one. Resolves { json, headers }. Nothing from the
   // request, token included, is ever logged. `path` must be a path on that server; it can never name another host.
   async function request(s, path, { method = 'GET', timeout = 10000, tries = 3, idempotent = method === 'GET', okStatus = [], gone = () => false, auth = true, onAuthFail } = {}) {
     if (typeof path !== 'string' || path[0] !== '/' || path[1] === '/' || path.indexOf('\\') >= 0) throw Object.assign(new Error(words(0)), { status: 0 });
-    let status = 0, used = '';
+    let status = 0, used = '', crossOrigin = false;
     if (!auth && method !== 'GET') throw Object.assign(new Error(words(0)), { status: 0 });
     if (!idempotent) tries = 1;
     for (let i = 0; i < tries; i++) {
@@ -110,6 +124,8 @@
         status = r.status;
         if (okStatus.includes(status)) return { json: {}, headers: r.headers };
         if (r.ok) { const txt = await r.text(); return { json: txt ? JSON.parse(txt) : {}, headers: r.headers }; }
+        // A refused write from another origin says nothing about the token, so it is told apart from a real 403 by its body.
+        if (status === 403 && auth && method !== 'GET') crossOrigin = crossOriginBody(await r.text().catch(() => ''));
         if (status !== 429 && status < 500) break;
         const ra = parseInt(r.headers.get('Retry-After'), 10);
         wait = ra > 0 ? Math.min(ra, 5) * 1000 : 0;
@@ -119,6 +135,7 @@
       } finally { clearTimeout(timer); }
       if (i < tries - 1) await new Promise(res => setTimeout(res, Math.max(wait, Math.min(4000, 500 * 2 ** i) * (0.5 + Math.random() / 2))));
     }
+    if (crossOrigin) throw Object.assign(new Error(CROSS_ORIGIN_WORDS), { status, crossOrigin: true });
     if (auth && (status === 401 || status === 403) && onAuthFail) onAuthFail(status, used);
     throw Object.assign(new Error(words(status)), { status });
   }

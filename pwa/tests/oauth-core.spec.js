@@ -250,3 +250,65 @@ test('mode(): production is the default, demo for design review, dev only with ?
   expect(await f('capacitor://localhost/onboarding.html')).toBe('demo');
   expect(await f('https://app.qwerty.social/Onboarding.dc.html')).toBe('production');
 });
+
+// A write that Emissary's CrossOriginProtection refuses is a 403, but the token is fine. A 403 for a missing scope is not that.
+test.describe('a write refused as cross-origin', () => {
+  const FOLLOW = '/api/v1/accounts/42/follow', BLOCKED = [
+    ['the plain error body', { error: 'Cross-origin request blocked' }],
+    ['the detailed error body', { code: 403, location: 'middleware.CrossOriginProtection', message: 'Cross-origin request blocked', details: ['cross-origin request detected from Sec-Fetch-Site header'] }]
+  ];
+  async function signedIn(page, routes) {
+    const o = mockOAuth(page, { routes });
+    await comeBack(page, o);
+    await take(page);
+    await page.evaluate(() => window.QwertyAuth.exchange());
+    return o;
+  }
+  // Runs one request on the signed-in session and reports what came back, whether onAuthFail ran, and the token left behind.
+  const send = (page, path, opts) => page.evaluate(async ([path, opts]) => {
+    const s = window.QwertyAuth.session(); let failed = 0, err = null;
+    try { await window.QwertyLive.request(s, path, { ...opts, onAuthFail: () => { failed++; } }); } catch (e) { err = { status: e.status, message: e.message, crossOrigin: e.crossOrigin === true }; }
+    return { err, failed, token: s.token, stored: sessionStorage.getItem('qwerty-live-token') };
+  }, [path, opts]);
+
+  for (const [name, body] of BLOCKED) {
+    test('POST with ' + name + ' keeps the token, skips onAuthFail and says nothing was saved', async ({ page }) => {
+      const o = await signedIn(page, { ['POST ' + FOLLOW]: () => ({ status: 403, json: body }) });
+      const r = await send(page, FOLLOW, { method: 'POST', idempotent: true });
+      expect(r.err).toEqual({ status: 403, message: 'qwerty.social would not accept this from here, so it was not saved. Nothing was changed.', crossOrigin: true });
+      expect(r.failed).toBe(0);
+      expect(r.token).toMatch(/^at_/);
+      expect(r.stored).toContain(r.token);
+      // Refused for good, so there is no retry
+      expect(o.calls.filter(c => c.path === FOLLOW)).toHaveLength(1);
+    });
+  }
+
+  test('DELETE is treated the same way', async ({ page }) => {
+    await signedIn(page, { 'DELETE /api/v1/suggestions/7': () => ({ status: 403, json: BLOCKED[0][1] }) });
+    const r = await send(page, '/api/v1/suggestions/7', { method: 'DELETE' });
+    expect(r.err.crossOrigin).toBe(true);
+    expect(r.failed).toBe(0);
+    expect(r.token).toMatch(/^at_/);
+  });
+
+  test('a 403 for a missing scope on a POST still drops the token through onAuthFail', async ({ page }) => {
+    await signedIn(page, { ['POST ' + FOLLOW]: () => ({ status: 403, json: { error: 'This action is outside the authorized scopes' } }) });
+    const r = await send(page, FOLLOW, { method: 'POST' });
+    expect(r.err).toMatchObject({ status: 403, crossOrigin: false });
+    expect(r.err.message).toMatch(/missing a scope/);
+    expect(r.failed).toBe(1);
+  });
+
+  test('a 403 on a GET that says cross-origin is not special, since a read cannot be blocked that way', async ({ page }) => {
+    await signedIn(page, { 'GET /api/v1/timelines/home': () => ({ status: 403, json: BLOCKED[0][1] }) });
+    const r = await send(page, '/api/v1/timelines/home', {});
+    expect(r.err).toMatchObject({ status: 403, crossOrigin: false });
+    expect(r.failed).toBe(1);
+  });
+
+  test('a 403 with an empty or unreadable body on a POST is a normal scope refusal', async ({ page }) => {
+    await signedIn(page, { ['POST ' + FOLLOW]: () => ({ status: 403, json: {} }) });
+    expect((await send(page, FOLLOW, { method: 'POST' })).failed).toBe(1);
+  });
+});
