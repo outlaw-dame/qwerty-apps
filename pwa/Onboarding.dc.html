@@ -996,14 +996,13 @@ class Component extends DCLogic {
     const who = [], ids = {}, avs = [];
     (Array.isArray(k.accounts) ? k.accounts : []).slice(0, 25).forEach(x => { const a = this.lvAcct(x); if (a && !ids[a.handle]) { who.push(a.handle); ids[a.handle] = a.id; avs.push(a.avatar); } });
     if (!who.length) return null;
-    const topics = QwertyLive.list(k.topics, 6, 40), matched = QwertyLive.list(k.matched_tags, 3, 40), at = k.attribution && typeof k.attribution === 'object' ? k.attribution : null;
-    // The source's name only groups packs for the mix in lvPicks. It is never shown: the source is credited in Settings > About.
-    const credit = at ? QwertyLive.text(at.name, 80) : '', local = !credit, lang = QwertyLive.list(k.languages, 1, 12)[0] || '';
+    const topics = QwertyLive.list(k.topics, 6, 40), matched = QwertyLive.list(k.matched_tags, 3, 40), lang = QwertyLive.list(k.languages, 1, 12)[0] || '';
     let langName = '';
     try { langName = lang ? new Intl.DisplayNames(['en'], { type: 'language' }).of(lang) || '' : ''; } catch (e) {}
     const reason = this.lvReason(k.reason, 140), desc = QwertyLive.plain(k.description, 300);
+    // Live packs are listed in the server's order and never grouped by where they came from, so nothing here tells local from remote.
     const acct = k.account && typeof k.account === 'object' ? QwertyLive.text(k.account.acct, 120) : '';
-    return { live: true, id: 'live:' + k.id.slice(0, 200), tag: topics[0] ? topics[0].replace(/[^\p{L}\p{N}_]/gu, '') : '', plat: local ? this.lv.host : credit, name: QwertyLive.text(k.name, 100) || 'Starter pack',
+    return { live: true, id: 'live:' + k.id.slice(0, 200), tag: topics[0] ? topics[0].replace(/[^\p{L}\p{N}_]/gu, '') : '', name: QwertyLive.text(k.name, 100) || 'Starter pack',
       by: acct ? '@' + acct : '',
       desc: [desc, reason].filter(Boolean).join(' '), who, ids, avs: avs.some(Boolean) ? avs : null, av: who.slice(0, 4).map(h => +this.avFor(h).match(/memo_(\d+)/)[1]), tags: [], n: who.length,
       lang: langName, matched, langMatch: k.language_match === 'match' };
