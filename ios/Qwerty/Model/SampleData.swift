@@ -68,7 +68,7 @@ enum Sample {
     ]
 
     // PWA data (Resources/sample.json) wins; the older native-only demo content fills gaps.
-    static let writers: [String: Writer] = PWA.writers().merging(legacyWriters) { pwa, _ in pwa }
+    static let writers: [String: Writer] = PWA.writers().merging(legacyWriters) { pwa, _ in pwa }.merging(Flipboard.writers) { have, _ in have }
     static let notes: [Note] = merge(PWA.notes(), legacyNotes)
     static let articles: [Article] = merge(PWA.articles(), legacyArticles)
     static let shows: [Show] = merge(PWA.shows(), legacyShows.filter { $0.id != "nightshift" })
@@ -81,6 +81,9 @@ enum Sample {
         let ids = Set(a.map(\.id)); return a + b.filter { !ids.contains($0.id) }
     }
 
-    static func writer(_ id: String) -> Writer { writers[id] ?? Writer(id: id, name: id, handle: "@\(id)", bio: "") }
+    /// Flipboard pack members the person followed have their handle as id; they get a name drawn from it.
+    static func writer(_ id: String) -> Writer {
+        writers[id] ?? (id.hasPrefix("@") ? Flipboard.writer(handle: id) : Writer(id: id, name: id, handle: "@\(id)", bio: ""))
+    }
     static func show(_ id: String) -> Show? { shows.first { $0.id == id } }
 }

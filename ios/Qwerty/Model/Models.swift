@@ -24,6 +24,11 @@ struct Writer: Identifiable, Hashable {
     var me = false
     /// Automated accounts: operator key, where the label was set, and an off-platform operator.
     var botBy: String?, botVia: String?, botOpName: String?, botContact: String?
+    /// Flipboard magazines (ActivityPub Groups). `curator` is a writer id, `curatorHandle` the curator's handle when they have no profile here.
+    var magazine = false
+    var curator: String?, curatorHandle: String?
+    /// Initials drawn in place of a photo (the PWA's dicebear initials avatars), so nothing is downloaded.
+    var initialsStyle: InitialsStyle?
     /// Remote server shown beside the name (local qwerty.social accounts show none).
     var server: String? {
         let parts = handle.split(separator: "@")
@@ -37,6 +42,12 @@ struct Writer: Identifiable, Hashable {
         return handle.split(separator: "@").count < 2 || ["qwerty.social", "ani.social"].contains(host)
     }
     var initials: String { name.split(separator: " ").prefix(2).compactMap(\.first).map(String.init).joined() }
+}
+
+struct InitialsStyle: Hashable {
+    var text: String
+    var bg: String
+    var fg: String
 }
 
 struct Note: Identifiable, Hashable {

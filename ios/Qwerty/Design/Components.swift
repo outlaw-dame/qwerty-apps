@@ -10,10 +10,15 @@ struct Avatar: View {
     var ring: SubTier? = nil
     @Environment(\.palette) private var p
     var body: some View {
-        let shape = writer.kind == .org ? AnyShape(RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)) : AnyShape(Circle())
+        let shape = writer.kind == .org || writer.magazine ? AnyShape(RoundedRectangle(cornerRadius: size * 0.24, style: .continuous)) : AnyShape(Circle())
         AsyncImage(url: writer.avatar) { $0.resizable().scaledToFill().background(writer.avatarTint.map { Color(hex: $0) } ?? .clear) } placeholder: {
-            Text(writer.initials).font(.system(size: size * 0.38, weight: .semibold)).foregroundStyle(p.fg2)
-                .frame(maxWidth: .infinity, maxHeight: .infinity).background(p.raised)
+            if let s = writer.initialsStyle {
+                Text(s.text).font(.system(size: size * 0.38, weight: .semibold)).foregroundStyle(Color(hex: s.fg))
+                    .frame(maxWidth: .infinity, maxHeight: .infinity).background(Color(hex: s.bg))
+            } else {
+                Text(writer.initials).font(.system(size: size * 0.38, weight: .semibold)).foregroundStyle(p.fg2)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity).background(p.raised)
+            }
         }
         .frame(width: size, height: size)
         .clipShape(shape)
@@ -36,6 +41,10 @@ struct NameLine: View {
             if writer.bot {
                 Button { showBot = true } label: { Image(systemName: "gearshape.2.fill").imageScale(.small).foregroundStyle(p.fg3) }
                     .buttonStyle(.plain).accessibilityLabel("Automated account")
+            }
+            if writer.magazine {
+                Text("Magazine").font(.caption2.weight(.semibold)).foregroundStyle(p.fg2)
+                    .padding(.horizontal, 6).padding(.vertical, 2).background(p.raised, in: Capsule())
             }
             if writer.locked { Image(systemName: "lock.fill").imageScale(.small).foregroundStyle(p.fg3).accessibilityLabel("Approves followers") }
         }

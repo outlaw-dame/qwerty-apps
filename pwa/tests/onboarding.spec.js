@@ -584,4 +584,28 @@ test.describe('suggestion sources', () => {
     await expect(page.getByText('Staff pick on emissary.test')).toHaveCount(1);
     await expect(page.getByText('Bio of frida')).toHaveCount(0);
   });
+
+  // The credit for FediDB lives in Settings > About only, so a server reason that names it is not shown.
+  test('a server reason that names FediDB is not shown, and the row falls back to the other reasons', async ({ page }) => {
+    mockEmissary(page, { ...happy(), 'GET /api/v2/suggestions': ok([
+      pick('f1', 'frida', ['most_followed'], { reason: 'Popular via FediDB' }),
+      pick('f2', 'gus', [], { reason: 'Seen on Fedi-DB', interests: ['writing'] }),
+      pick('f3', 'hana', [], { reason: 'FEDI DB says so' }),
+      pick('f4', 'ivo', [], { reason: 'Based on your interest in #writing' })]) });
+    await page.goto(liveUrl('creators'));
+    await expect(page.getByText('Popular across the fediverse')).toBeVisible();
+    await expect(page.getByText('Based on your interest in #writing')).toHaveCount(2);
+    await expect(page.getByText('Bio of hana')).toBeVisible();
+    await expect(page.getByText('Bio of ivo')).toHaveCount(0);
+    expect(await page.evaluate(() => document.body.innerText)).not.toMatch(/fedi[\s._-]*db/i);
+  });
+
+  test('a starter pack reason that names FediDB is not shown either', async ({ page }) => {
+    const p = { ...packs()[0], description: 'Essays worth the time.', reason: 'Popular on FediDB' };
+    mockEmissary(page, { ...happy(), 'GET /api/v1/emissary/starter_packs': ok([p]) });
+    await page.goto(liveUrl('packs'));
+    await expect(page.getByText('Slow reading')).toBeVisible();
+    await expect(page.getByText('Essays worth the time.')).toBeVisible();
+    expect(await page.evaluate(() => document.body.innerText)).not.toMatch(/fedi[\s._-]*db/i);
+  });
 });
