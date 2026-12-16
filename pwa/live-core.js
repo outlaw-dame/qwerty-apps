@@ -77,6 +77,20 @@
     try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) { /* nothing stored */ }
   }
 
+  // What a browser gets when the server refuses a write because the page is on another origin (Emissary's CrossOriginProtection).
+  // The token is fine in that case, so nothing about it is blamed.
+  const CROSS_ORIGIN_WORDS = 'qwerty.social would not accept this from here, so it was not saved. Nothing was changed.';
+
+  // True when a 403 body is that refusal. Emissary sends {"error":"Cross-origin request blocked"} or, from its own error
+  // writer, {"message":"Cross-origin request blocked", ...}. Anything else, a missing scope included, is not matched.
+  function crossOriginBody(txt) {
+    if (typeof txt !== 'string' || txt.length > 4096) return false;
+    try {
+      const j = JSON.parse(txt);
+      return !!j && typeof j === 'object' && [j.error, j.message].some(v => typeof v === 'string' && v.trim().toLowerCase() === 'cross-origin request blocked');
+    } catch (e) { return false; }
+  }
+
   function words(status) {
     if (status === 401) return 'The server refused the token. It may be wrong, revoked or missing a scope.';
     if (status === 403) return 'The token is missing a scope. It needs read and write.';
@@ -91,12 +105,12 @@
   // (three tries by default) after a jittered, doubling wait; anything else fails at once. Only a GET, or a call that passes
   // `idempotent: true` (the caller vouches that repeating it is harmless), is tried again; any other call gets one try, since a
   // repeated write could be applied twice. `auth: false` is for public endpoints (GET only): no token is needed and none is sent, but the
-  // request still goes only to the session's own server. A 401 or 403 calls `onAuthFail(status, token)` with the token this request
+  // request still goes only to the session's own server. A 401 or 403 calls `onAuthFail(status, token)` (except a write refused as cross-origin, which keeps the token and fails with `crossOrigin: true`) with the token this request
   // used, so the page can tell a refusal of the current token from a late answer to an older one. Resolves { json, headers }. Nothing from the
   // request, token included, is ever logged. `path` must be a path on that server; it can never name another host.
   async function request(s, path, { method = 'GET', timeout = 10000, tries = 3, idempotent = method === 'GET', okStatus = [], gone = () => false, auth = true, onAuthFail } = {}) {
     if (typeof path !== 'string' || path[0] !== '/' || path[1] === '/' || path.indexOf('\\') >= 0) throw Object.assign(new Error(words(0)), { status: 0 });
-    let status = 0, used = '';
+    let status = 0, used = '', crossOrigin = false;
     if (!auth && method !== 'GET') throw Object.assign(new Error(words(0)), { status: 0 });
     if (!idempotent) tries = 1;
     for (let i = 0; i < tries; i++) {
@@ -110,6 +124,8 @@
         status = r.status;
         if (okStatus.includes(status)) return { json: {}, headers: r.headers };
         if (r.ok) { const txt = await r.text(); return { json: txt ? JSON.parse(txt) : {}, headers: r.headers }; }
+        // A refused write from another origin says nothing about the token, so it is told apart from a real 403 by its body.
+        if (status === 403 && auth && method !== 'GET') crossOrigin = crossOriginBody(await r.text().catch(() => ''));
         if (status !== 429 && status < 500) break;
         const ra = parseInt(r.headers.get('Retry-After'), 10);
         wait = ra > 0 ? Math.min(ra, 5) * 1000 : 0;
@@ -119,6 +135,7 @@
       } finally { clearTimeout(timer); }
       if (i < tries - 1) await new Promise(res => setTimeout(res, Math.max(wait, Math.min(4000, 500 * 2 ** i) * (0.5 + Math.random() / 2))));
     }
+    if (crossOrigin) throw Object.assign(new Error(CROSS_ORIGIN_WORDS), { status, crossOrigin: true });
     if (auth && (status === 401 || status === 403) && onAuthFail) onAuthFail(status, used);
     throw Object.assign(new Error(words(status)), { status });
   }
@@ -164,6 +181,173 @@
   }
 
   const list = (x, n, max) => Array.isArray(x) ? x.map(v => text(v, max)).filter(Boolean).slice(0, n) : [];
+
+  // ---- Sign in with qwerty.social (OAuth 2 authorization code with PKCE) ----
+  // Production talks to one server only. The page is a public client: no secret, no app registration from the browser. Its
+  // client_id is the address of pwa/oauth/client.json, which the server fetches. Nothing is stored except the one-hour access
+  // token (per tab); the refresh token the server also sends is never kept, so when the token runs out the person signs in again.
+  const QWERTY_CONFIG = Object.freeze({
+    instance: 'https://qwerty.social',
+    scope: 'read write',
+    // Used by the store wrappers, whose page address is not one the server could fetch a client document from.
+    appClientId: 'https://app.qwerty.social/oauth/client.json',
+    clientDocument: 'oauth/client.json',
+    // The addresses the real app is served from. Demo, frame, embed, step and si flags are for design review hosts and mean
+    // nothing here. This list is the only place that says which hosts those are.
+    productionOrigins: Object.freeze(['https://app.qwerty.social', 'https://qwerty.social']),
+    // Other origins that may receive the embed message (exact origins, https only). Empty: only a parent on this page's own origin.
+    embedParents: Object.freeze([]),
+    attemptMs: 10 * 60 * 1000,
+    tokenTimeout: 15000,
+    revokeTimeout: 5000
+  });
+
+  const ATTEMPT_KEY = 'qwerty-oauth-attempt';
+  // Set by takeCallback, used once by exchange. It lives in memory only, so a reload during sign-in just starts over.
+  let waiting = null;
+
+  const canOAuth = loc => loc.protocol === 'https:' || (loc.protocol === 'http:' && /^(localhost|127\.0\.0\.1|\[::1\])$/.test(loc.hostname));
+
+  const isProductionOrigin = loc => QWERTY_CONFIG.productionOrigins.includes(loc.origin);
+
+  // The page flags that only make sense on a design review host. Everything else a page reads (theme, accent, mode) is cosmetic.
+  const DEMO_FLAGS = ['demo', 'frame', 'embed', 'step', 'si'];
+
+  // 'dev' (?live=, the old token paste), 'demo' (design review, no server) or 'production' (the default). `live` wins so the
+  // developer tools keep working with `step=` in the address; nothing reaches dev mode without it. Flags are read from the query
+  // only, never the fragment, and not at all on a production origin, so a link to the real app cannot switch the page into a demo.
+  function mode(loc = location) {
+    const q = new URLSearchParams(loc.search);
+    if (q.get('live')) return 'dev';
+    if (isProductionOrigin(loc)) return 'production';
+    if (!canOAuth(loc) || q.get('demo') === '1' || q.get('frame') === '1' || q.get('embed') === '1' || q.has('step') || q.has('si')) return 'demo';
+    return 'production';
+  }
+
+  // The one place a page reads its settings from. Query only. In production mode only the cosmetic ones survive, so no flag can
+  // reach a production page whatever the address says.
+  function params(loc = location) {
+    const q = new URLSearchParams(loc.search);
+    if (mode(loc) !== 'production') return q;
+    const keep = new URLSearchParams();
+    for (const k of ['theme', 'mode', 'accent']) if (q.has(k)) keep.set(k, q.get(k));
+    return keep;
+  }
+
+  // True when this page sits inside another page (or when that cannot be told, which is treated the same).
+  function framed() { try { return window.top !== window.self; } catch (e) { return true; } }
+
+  // Where the embed message may go: this page's own origin, and the configured parents. Never '*', so a page that frames
+  // this one from somewhere else is not sent anything.
+  function embedTargets(loc = location) {
+    const out = new Set([loc.origin]);
+    for (const o of QWERTY_CONFIG.embedParents) { try { const u = new URL(o); if (u.protocol === 'https:' && u.origin === o) out.add(o); } catch (e) { /* not an origin */ } }
+    return [...out].filter(o => /^https?:\/\//.test(o));
+  }
+
+  const b64url = bytes => btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+  const randomB64 = n => b64url(crypto.getRandomValues(new Uint8Array(n)));
+  // RFC 7636 S256: base64url(SHA-256(verifier)).
+  const challenge = async verifier => b64url(new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier))));
+
+  // Where this page lives is where the server sends the person back, and where it fetches the client document from.
+  const here = () => location.origin + location.pathname;
+  const clientId = () => canOAuth(location) ? new URL(QWERTY_CONFIG.clientDocument, here()).href : QWERTY_CONFIG.appClientId;
+
+  const readAttempt = () => { try { const a = JSON.parse(sessionStorage.getItem(ATTEMPT_KEY) || 'null'); return a && typeof a === 'object' ? a : null; } catch (e) { return null; } };
+  const dropAttempt = () => { try { sessionStorage.removeItem(ATTEMPT_KEY); } catch (e) { /* nothing stored */ } };
+
+  // Makes the address to send the person to. The caller navigates (location.assign). The verifier and state wait in sessionStorage.
+  async function begin() {
+    if (mode() === 'production' && framed()) throw new Error('Sign-in cannot start inside another page. Open qwerty. in its own tab.');
+    const verifier = randomB64(32), state = randomB64(16), redirect = here(), id = clientId();
+    try { sessionStorage.setItem(ATTEMPT_KEY, JSON.stringify({ v: verifier, s: state, r: redirect, c: id, t: Date.now() })); } catch (e) { throw new Error('This browser will not keep the sign-in step. Turn off private storage limits and try again.'); }
+    const q = new URLSearchParams({ response_type: 'code', client_id: id, redirect_uri: redirect, scope: QWERTY_CONFIG.scope, state, code_challenge: await challenge(verifier), code_challenge_method: 'S256' });
+    return QWERTY_CONFIG.instance + '/oauth/authorize?' + q;
+  }
+
+  const DENIED = { access_denied: 'Sign-in was cancelled. You can try again whenever you like.', temporarily_unavailable: 'qwerty.social is busy right now. Try again in a moment.', server_error: 'qwerty.social had a problem. Try again in a moment.' };
+
+  // Reads the answer from the address (code, state, iss, error), removes those from the address bar at once, and checks them.
+  // Returns null when this is not a sign-in return, else { code } or { error }. The attempt is deleted on first read, so the
+  // same address cannot be used twice. On success the verifier moves to memory for exchange().
+  function takeCallback() {
+    waiting = null;
+    let got;
+    try {
+      const u = new URL(location.href), keys = ['code', 'state', 'iss', 'error', 'error_description', 'error_uri'];
+      if (!keys.some(k => u.searchParams.has(k))) return null;
+      got = {}; for (const k of keys) got[k] = u.searchParams.get(k);
+      for (const k of keys) u.searchParams.delete(k);
+      history.replaceState(history.state, '', u.pathname + u.search + u.hash);
+    } catch (e) { return null; }
+    const a = readAttempt();
+    dropAttempt();
+    // `kind` lets a page word the result its own way: 'invalid' (not checked, so not used), 'cancelled', 'unavailable' or 'failed'.
+    const fail = { error: 'That sign-in did not check out, so it was ignored. Start again.', kind: 'invalid' };
+    if (!a || typeof a.s !== 'string' || typeof a.v !== 'string') return fail;
+    if (!(Date.now() - a.t < QWERTY_CONFIG.attemptMs) || a.t > Date.now() + 60000) return { error: 'That sign-in took too long. Start again.', kind: 'invalid' };
+    // Compared as plain strings; both are short random values this page made.
+    if (typeof got.state !== 'string' || got.state !== a.s) return fail;
+    // An error answer may arrive without iss (RFC 9207 only needs it to tell servers apart, and no code is in it), but one that
+    // carries a different iss is refused. A code is never taken without the right iss.
+    if (got.error) {
+      if (got.iss !== null && got.iss !== QWERTY_CONFIG.instance) return fail;
+      return { error: DENIED[got.error] || 'Sign-in did not finish. Try again.', kind: got.error === 'access_denied' ? 'cancelled' : DENIED[got.error] ? 'unavailable' : 'failed' };
+    }
+    if (got.iss !== QWERTY_CONFIG.instance) return fail;
+    if (typeof got.code !== 'string' || !/^[\x21-\x7E]{1,512}$/.test(got.code)) return fail;
+    waiting = { code: got.code, verifier: a.v, redirect: a.r, id: a.c };
+    return { code: got.code };
+  }
+
+  const ERRORS = { invalid_grant: 'That sign-in has expired or was already used. Start again.', invalid_client: 'qwerty.social does not know this app. Try again later.', invalid_request: 'Sign-in could not be completed. Start again.', unauthorized_client: 'This app is not allowed to sign in.', invalid_scope: 'This app asked for access that qwerty.social would not give.' };
+
+  // The session for the one production server: a person who signed in earlier in this tab has their token back, otherwise none.
+  function session() {
+    const s = open(QWERTY_CONFIG.instance);
+    if (s) s.pending = '';
+    return s;
+  }
+
+  // Trades the code for the access token. A code works once, so there is no retry: a failure means starting again. The request
+  // is a plain form POST with no custom headers (the server allows no preflight), without cookies. Resolves { session } or { error }.
+  async function exchange() {
+    const w = waiting; waiting = null;
+    if (!w) return { error: 'There is no sign-in to finish. Start again.' };
+    const ac = new AbortController(), timer = setTimeout(() => ac.abort(), QWERTY_CONFIG.tokenTimeout);
+    try {
+      const r = await fetch(QWERTY_CONFIG.instance + '/oauth/token', { method: 'POST', body: new URLSearchParams({ grant_type: 'authorization_code', code: w.code, redirect_uri: w.redirect, client_id: w.id, code_verifier: w.verifier }), signal: ac.signal, credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' });
+      let j = {};
+      try { j = JSON.parse((await r.text()).slice(0, 20000)) || {}; } catch (e) { /* not JSON */ }
+      if (!r.ok) return { error: ERRORS[j && j.error] || 'Sign-in did not finish (' + r.status + '). Start again.' };
+      if (typeof j.token_type !== 'string' || j.token_type.toLowerCase() !== 'bearer' || !tokenOk(j.access_token)) return { error: 'qwerty.social sent an answer this app cannot use. Start again.' };
+      const s = session();
+      confirm(s);
+      setToken(s, j.access_token);
+      return { session: s };
+    } catch (e) {
+      return { error: words(0) };
+    } finally { clearTimeout(timer); }
+  }
+
+  // Asks the server to cancel the token, then forgets it here. The server may be unreachable or may not know the token
+  // (it answers 404 then), and either way the person is signed out here.
+  async function signOut(s) {
+    const t = s && s.token;
+    if (t) {
+      const ac = new AbortController(), timer = setTimeout(() => ac.abort(), QWERTY_CONFIG.revokeTimeout);
+      try { await fetch(QWERTY_CONFIG.instance + '/oauth/revoke', { method: 'POST', body: new URLSearchParams({ token: t, token_type_hint: 'access_token', client_id: clientId() }), signal: ac.signal, credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' }); }
+      catch (e) { /* signing out here does not wait on the server */ }
+      finally { clearTimeout(timer); }
+    }
+    if (s) forget(s);
+    dropAttempt();
+    waiting = null;
+  }
+
+  root.QwertyAuth = Object.freeze({ mode, params, framed, embedTargets, isProductionOrigin, begin, takeCallback, exchange, session, signOut, challenge });
+  root.QWERTY_CONFIG = QWERTY_CONFIG;
 
   root.QwertyLive = Object.freeze({ origin, tokenOk, open, confirm, setToken, forget, words, request, nextPath, text, plain, url, list });
 })(window);
