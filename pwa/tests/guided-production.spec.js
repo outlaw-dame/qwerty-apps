@@ -761,11 +761,11 @@ test.describe('about you', () => {
     expect(api.saves[0].fields.note).toBe('onetwothree\n\nfour');
   });
 
-  test('a picture must really be a PNG, JPEG, GIF or WebP under 5 MB, whatever it is called', async ({ page }) => {
+  test('a picture must really be a PNG, JPEG, GIF, WebP or SVG under 5 MB, whatever it is called', async ({ page }) => {
     const { o } = await aboutYou(page);
     const bad = page.locator('[data-picture-problem]');
-    await photo(page).setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"></svg>') });
-    await expect(bad).toHaveText('Use a PNG, JPEG, GIF or WebP picture.');
+    await photo(page).setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: Buffer.from('<html><body>not a picture</body></html>') });
+    await expect(bad).toHaveText('Use a PNG, JPEG, GIF, WebP or SVG picture.');
     await photo(page).setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: Buffer.alloc(0) });
     await expect(bad).toHaveText('That file is empty.');
     await photo(page).setInputFiles({ name: 'big.png', mimeType: 'image/png', buffer: Buffer.concat([PNG, Buffer.alloc(5 * 1024 * 1024)]) });
@@ -774,6 +774,46 @@ test.describe('about you', () => {
     await page.getByLabel('Choose a banner').setInputFiles({ name: 'wide.png', mimeType: 'image/png', buffer: PNG });
     await expect(bad).toHaveCount(0);
     await expect(page.locator('img[src^="data:image/png"]')).toHaveCount(1);
+  });
+
+  // The server draws an SVG as a PNG and keeps no SVG (Emissary tools/svgraster). The page only decides what to offer to send.
+  test('an SVG is accepted by its first bytes, shown as a picture, and sent as a file', async ({ page }) => {
+    const { o, api } = await aboutYou(page);
+    const bad = page.locator('[data-picture-problem]');
+    const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#c00"/></svg>';
+    const heads = {
+      bare: SVG,
+      prolog: '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n' + SVG,
+      bom: '\uFEFF  \n' + SVG,
+      'comment and doctype': '<?xml version="1.0"?>\n<!-- Created by hand -->\n<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">\n' + SVG,
+      'upper case': SVG.toUpperCase()
+    };
+    for (const [what, text] of Object.entries(heads)) {
+      // The name and the type the browser reports do not matter, only the bytes
+      await photo(page).setInputFiles({ name: 'me.bin', mimeType: 'application/octet-stream', buffer: Buffer.from(text) });
+      await expect(bad, what).toHaveCount(0);
+      await expect(page.locator('img[src^="data:image/svg+xml;base64,"]'), what).toHaveCount(1);
+    }
+    await page.getByLabel('Display name').fill('Marisol');
+    await button(page, 'Continue').click();
+    await expect.poll(() => api.saves.length).toBe(1);
+    expect(api.saves[0].files.avatar.filename).toBe('me.bin');
+    expect(api.saves[0].files.avatar.size).toBe(Buffer.byteLength(heads['upper case']));
+  });
+
+  test('a file that only mentions <svg> or is bigger than 1 MB as an SVG is not accepted as one', async ({ page }) => {
+    await aboutYou(page);
+    const bad = page.locator('[data-picture-problem]');
+    const refuse = async (name, text, message) => {
+      await photo(page).setInputFiles({ name, mimeType: 'image/svg+xml', buffer: Buffer.from(text) });
+      await expect(bad, name).toHaveText(message);
+      await expect(page.locator('img[src^="data:image/svg+xml"]'), name).toHaveCount(0);
+    };
+    await refuse('html.svg', '<html><body><svg xmlns="http://www.w3.org/2000/svg"></svg></body></html>', 'Use a PNG, JPEG, GIF, WebP or SVG picture.');
+    await refuse('text.svg', 'This is an <svg> picture, honest.', 'Use a PNG, JPEG, GIF, WebP or SVG picture.');
+    await refuse('name.svg', '<svgfoo xmlns="http://www.w3.org/2000/svg"></svgfoo>', 'Use a PNG, JPEG, GIF, WebP or SVG picture.');
+    await refuse('prolog.svg', '<?xml version="1.0"?><note>hi</note>', 'Use a PNG, JPEG, GIF, WebP or SVG picture.');
+    await refuse('huge.svg', '<svg xmlns="http://www.w3.org/2000/svg">' + '<!--' + 'x'.repeat(1024 * 1024) + '--></svg>', 'An SVG picture can be up to 1 MB.');
   });
 
   test('a 401 removes the token, says so, is not retried, and puts the old name back', async ({ page }) => {

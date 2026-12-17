@@ -23,7 +23,9 @@ const csp = d => Object.entries(d).map(([k, v]) => (v.length ? k + ' ' + v.join(
 // The strict policy: this is what the onboarding page, the OAuth pages and everything else get.
 //  - 'unsafe-eval' is still needed. support.js builds each page's logic with new Function (see NOTES.md).
 //  - style-src keeps 'unsafe-inline' because the pages carry <style> blocks and style="" attributes.
-//  - Pictures may only come from this site and qwerty.social. Remote avatars fall back to the built-in ones.
+//  - Pictures may only come from this site and qwerty.social. Avatars, banners and previews that belong to other servers arrive as
+//    qwerty.social/.media-proxy/<token> addresses (Emissary fetches and redraws them), so no other server is named here, and a picture
+//    still addressed to another server is refused and replaced by the built-in avatar.
 const STRICT = {
   'default-src': ["'none'"],
   'script-src': ["'self'", "'unsafe-eval'"],
