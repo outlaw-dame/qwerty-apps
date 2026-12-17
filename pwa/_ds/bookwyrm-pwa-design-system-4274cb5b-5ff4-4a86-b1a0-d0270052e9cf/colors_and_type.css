@@ -92,8 +92,8 @@
 
 /* Substituted serif for book titles & editorial moments.
    FLAGGED: no serif file was provided. Newsreader is the
-   closest open-source match to Oku.club's literary tone. */
-@import url("https://fonts.googleapis.com/css2?family=Newsreader:ital,opsz,wght@0,6..72,300;0,6..72,400;0,6..72,500;0,6..72,600;1,6..72,400;1,6..72,500&display=swap");
+   closest open-source match to Oku.club's literary tone.
+   The font files come from vendor/newsreader-5.3.0, which each page links. */
 
 /* ============================================================
    COLOR TOKENS — Warm paper, ink, and a single restrained

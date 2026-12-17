@@ -23,3 +23,12 @@ Both files hold placeholders that start with `REPLACE_`. They are not valid unti
 ## Checking
 
 After the files are live, `curl -sI https://qwerty.social/.well-known/apple-app-site-association` should show 200 and `application/json`. Apple caches the file through its CDN, so a change can take a day to reach phones. For Android, the Digital Asset Links tester in Google's documentation reads `assetlinks.json` for you.
+
+## Header files
+
+`Caddyfile.snippet`, `nginx.conf.snippet` and `_headers` set the Content-Security-Policy and the other security headers for the app. Do not edit them by hand. Change `headers.mjs`, run `node deploy/headers.mjs` from `pwa/`, and commit all four files; the tests fail if they disagree. `NOTES.md`, "Host headers", says what each rule is for and what is still permissive.
+
+- Caddy: paste the block into the qwerty.social site. It mounts `pwa/` at `/app`.
+- nginx: the three `map` blocks go in `http {}`, the commented `location` into the server.
+- Netlify or Cloudflare Pages: publish `pwa/` as the site root (without `deploy/`, `tests/` and the `.md` files) and put `_headers` in it. The proxy in front of qwerty.social then maps `/app/*` onto that site.
+

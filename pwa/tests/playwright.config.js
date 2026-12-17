@@ -11,5 +11,5 @@ export default defineConfig({
   reporter: [['list']],
   use: { baseURL: 'http://127.0.0.1:' + PORT, viewport: { width: 420, height: 900 } },
   projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
-  webServer: { command: 'node static-server.mjs', env: { PORT: String(PORT) }, url: 'http://127.0.0.1:' + PORT + '/Onboarding.dc.html', reuseExistingServer: true, timeout: 20000 }
+  webServer: { command: 'node static-server.mjs', env: { PORT: String(PORT) }, url: 'http://127.0.0.1:' + PORT + '/Onboarding.dc.html', reuseExistingServer: process.env.QWERTY_TEST_CSP !== '1', timeout: 20000 }
 });

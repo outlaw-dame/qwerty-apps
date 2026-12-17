@@ -14,3 +14,14 @@ Openly licensed sample media used in Qwerty's pages and the native app. CC BY re
 | `audio/podcasts/*` | Transcript-line narration | Synthesised with Kokoro-82M (Apache-2.0 model) | Project's own | — | Stand-ins for episodes without real recordings |
 
 Excluded on purpose: two librosa tracks under CC BY-NC (non-commercial), and MDN's "voices around a fire" (no stated source or license).
+
+## Code and fonts that ship with the app
+
+| Folder | What | License | Source |
+|---|---|---|---|
+| `vendor/react-18.3.1/` | React and ReactDOM 18.3.1 (UMD, production builds). Checked against the npm registry: the packages match the published SHA-512 and the files match the SHA-384 `support.js` pins | MIT | npmjs.com/package/react, react-dom |
+| `vendor/roboto-flex-5.3.2/` | Roboto Flex, variable, Latin and Latin Extended | SIL OFL 1.1 (`OFL.txt`) | @fontsource-variable/roboto-flex |
+| `vendor/material-symbols-rounded-5.3.13/` | Material Symbols Rounded, variable (weight and fill) | SIL OFL 1.1 as packaged by fontsource (`LICENSE`); Google publishes the icons under Apache 2.0 | @fontsource-variable/material-symbols-rounded |
+
+These replace the copies the pages used to load from unpkg.com and fonts.googleapis.com.
+

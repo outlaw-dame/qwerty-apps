@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { isolate, logic } from './helpers.mjs';
-import { LIVE, TOKEN, QWERTY, accountApi, mockEmissary, mockOAuth, packs, suggestions, watchConsole } from './mock-emissary.js';
+import { isolate, logic, button, heading, toConnect } from './helpers.mjs';
+import { LIVE, TOKEN, QWERTY, accountApi, mockEmissary, mockOAuth, qwertyServer, packs, suggestions, watchConsole } from './mock-emissary.js';
 
 // The production page: no query at all, so it runs as the default (guided onboarding, qwerty.social only). qwerty.social is
 // played by page.route, so nothing leaves the machine and the page itself is exactly what ships.
@@ -15,22 +15,8 @@ const SIGNED = 'You’re signed in as @mara@qwerty.social.';
 
 test.beforeEach(async ({ page }) => { await isolate(page); });
 
-// qwerty.social's sign-in page: answers /oauth/authorize with the redirect back that `ctl.how` asks for.
-async function server(page, { how = 'ok', routes = {}, ...opts } = {}) {
-  const ctl = { how }, o = mockOAuth(page, { ...opts, routes: { ...API, ...routes } });
-  await page.route(/^https:\/\/qwerty\.social\/oauth\/authorize/, route => route.fulfill({ status: 302, headers: { Location: o.authorize(route.request().url(), ctl.how) } }));
-  // Sign-up on qwerty.social. A browser follows a fulfilled redirect without asking page.route again, so the sign-up page and the
-  // authorize request it returns to are answered in one hop.
-  await page.route(/^https:\/\/qwerty\.social\/register(\?|$)/, route => {
-    const to = o.register(route.request().url(), ctl.how);
-    return to ? route.fulfill({ status: 302, headers: { Location: to } }) : route.fulfill({ status: 400, contentType: 'text/plain', body: 'next dropped' });
-  });
-  return { o, ctl, registers: o.registers };
-}
+const server = (page, { routes = {}, ...opts } = {}) => qwertyServer(page, { ...opts, routes: { ...API, ...routes } });
 
-const button = (page, name) => page.getByRole('button', { name, exact: typeof name === 'string' });
-// Before the page has rendered, its raw template (with {{ }} placeholders) is in the document too, so skip that.
-const heading = page => page.locator('[data-step-heading]').filter({ hasNotText: '{{' });
 // Right after signing in the person is on About you. Leaving it alone sends nothing.
 const skipAbout = async page => { await expect(heading(page)).toHaveText('About you'); await button(page, 'Set Up Later').click(); };
 const apiCalls = o => o.calls.filter(c => c.path.startsWith('/api/'));
@@ -50,19 +36,6 @@ async function expectNoTokenUi(page) {
   await expect(page.getByText(/Developer mode|Paste an access token|Your access token will be sent to/)).toHaveCount(0);
 }
 
-// Welcome, Get started, skip the interests (or pick some), accept the rules, and stand on the hand-off step.
-async function toConnect(page, topics = [], url = OB) {
-  await page.goto(url);
-  await button(page, 'Get started').click();
-  for (const t of topics) await page.getByRole('button', { name: new RegExp('\\s' + t + '$') }).click();
-  if (topics.length) {
-    await button(page, 'Continue').click();
-    await page.getByText('I do not give consent to auto-follow relevant hashtags').click();
-    await button(page, 'Continue').last().click();
-  } else await button(page, 'Set Up Later').click();
-  await page.getByRole('button', { name: /I agree to these rules/ }).click();
-  await button(page, 'Continue').click();
-}
 const CREATE = 'Continue to qwerty.social to create your account';
 const SIGNIN = 'Continue to qwerty.social to sign in';
 
@@ -99,7 +72,7 @@ test.describe('your instance', () => {
 
   test('never calls anyone but this machine while you read the first steps', async ({ page }) => {
     const out = [];
-    page.on('request', r => { const h = new URL(r.url()).hostname; if (!/^(127\.0\.0\.1|localhost)$/.test(h) && !/^(unpkg\.com|fonts\.googleapis\.com)$/.test(h)) out.push(r.url()); });
+    page.on('request', r => { const h = new URL(r.url()).hostname; if (!/^(127\.0\.0\.1|localhost)$/.test(h)) out.push(r.url()); });
     await toConnect(page);
     await expect(heading(page)).toHaveText('Continue on qwerty.social');
     expect(out).toEqual([]);

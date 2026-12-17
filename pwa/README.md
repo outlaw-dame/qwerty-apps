@@ -32,7 +32,7 @@ Opening the files straight from disk (`file://`) does not work reliably, because
 A `.dc.html` page is not plain HTML: its markup sits inside an `<x-dc>` element and its logic in a `<script data-dc-script>` block, and `support.js` (a generated runtime, "dc-runtime") parses that and renders it with React. So:
 
 - **`support.js` is required.** Every page loads it with `<script src="./support.js">`. Without it the page shows nothing useful.
-- **It needs the network the first time.** `support.js` loads React 18.3.1 and ReactDOM from unpkg.com (with subresource integrity), and Babel standalone too when a page uses JSX. The pages also link Google Fonts (Roboto Flex, Material Symbols), `colors_and_type.css` imports Newsreader from Google Fonts, and onboarding fetches the joinmastodon.org server list. Everything else (libraries, fonts, media) is local.
+- **It needs no outside host to load.** React, ReactDOM and the fonts are in `vendor/`. The one thing a page may still fetch on its own is a picture or video from a feed's server (AniF7v4 pages), and the AI settings call the provider the person types in. Host headers are in `NOTES.md`, "Host headers".
 - **With those, it runs standalone** from any static server; no build step and no claude.ai viewer are needed. Some behaviour that talks to the design tool's host (`parent.postMessage`) simply has no listener outside it. This was checked by reading `support.js`, not by running the pages in a browser here.
 
 ## Fonts

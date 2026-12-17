@@ -146,3 +146,16 @@ export function accountApi(initial = {}, { wait = 0 } = {}) {
   };
   return { me, plan, saves, routes };
 }
+
+// qwerty.social's sign-in page: answers /oauth/authorize with the redirect back that `ctl.how` asks for.
+export async function qwertyServer(page, { how = 'ok', routes = {}, ...opts } = {}) {
+  const ctl = { how }, o = mockOAuth(page, { ...opts, routes });
+  await page.route(/^https:\/\/qwerty\.social\/oauth\/authorize/, route => route.fulfill({ status: 302, headers: { Location: o.authorize(route.request().url(), ctl.how) } }));
+  // Sign-up on qwerty.social. A browser follows a fulfilled redirect without asking page.route again, so the sign-up page and the
+  // authorize request it returns to are answered in one hop.
+  await page.route(/^https:\/\/qwerty\.social\/register(\?|$)/, route => {
+    const to = o.register(route.request().url(), ctl.how);
+    return to ? route.fulfill({ status: 302, headers: { Location: to } }) : route.fulfill({ status: 400, contentType: 'text/plain', body: 'next dropped' });
+  });
+  return { o, ctl, registers: o.registers };
+}

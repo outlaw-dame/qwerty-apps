@@ -1,0 +1,22 @@
+/* Material Symbols Rounded, variable (weight and fill). Font file from
+   @fontsource-variable/material-symbols-rounded 5.3.13. SIL OFL 1.1, see LICENSE. */
+@font-face {
+  font-family: "Material Symbols Rounded";
+  font-style: normal;
+  font-display: block;
+  font-weight: 100 700;
+  src: url(material-symbols-rounded-latin-fill-normal.woff2) format("woff2");
+}
+.material-symbols-rounded {
+  font-family: "Material Symbols Rounded";
+  font-weight: 400;
+  font-style: normal;
+  letter-spacing: normal;
+  text-transform: none;
+  white-space: nowrap;
+  word-wrap: normal;
+  direction: ltr;
+  -webkit-font-feature-settings: "liga";
+  font-feature-settings: "liga";
+  -webkit-font-smoothing: antialiased;
+}
