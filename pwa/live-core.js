@@ -43,7 +43,7 @@
     return { token, inQuery };
   }
 
-  const save = (o, t) => { try { sessionStorage.setItem(TOKEN_KEY, JSON.stringify({ o, t })); } catch (e) { /* storage is off: the token lives in memory */ } };
+  const save = (o, t, sc = '') => { try { sessionStorage.setItem(TOKEN_KEY, JSON.stringify({ o, t, sc })); } catch (e) { /* storage is off: the token lives in memory */ } };
 
   // Starts a live session from the `live` parameter. Returns null when there is none, { bad: true } when it is not an allowed
   // address, else the session. A token that came in the address waits in `pending` until the person confirms the server.
@@ -52,13 +52,13 @@
     if (!raw) return null;
     const o = origin(raw);
     if (!o) return { bad: true };
-    let ok = false, token = '', pending = tokenOk(got.token) ? got.token : '';
+    let ok = false, token = '', scope = '', pending = tokenOk(got.token) ? got.token : '';
     try {
       ok = sessionStorage.getItem(HOST_KEY) === o;
       if (ok && pending) { token = pending; pending = ''; save(o, token); }
-      else if (ok) { const sv = JSON.parse(sessionStorage.getItem(TOKEN_KEY) || 'null'); if (sv && sv.o === o && tokenOk(sv.t)) token = sv.t; }
+      else if (ok) { const sv = JSON.parse(sessionStorage.getItem(TOKEN_KEY) || 'null'); if (sv && sv.o === o && tokenOk(sv.t)) { token = sv.t; scope = typeof sv.sc === 'string' ? sv.sc.slice(0, 200) : ''; } }
     } catch (e) { /* no stored state */ }
-    return { origin: o, host: new URL(o).host, ok, pending, token, note: got.inQuery ? 'A token in the address before the # was ignored, since addresses end up in history and logs. Paste it below, or put it after the #.' : '' };
+    return { origin: o, host: new URL(o).host, ok, pending, token, scope, note: got.inQuery ? 'A token in the address before the # was ignored, since addresses end up in history and logs. Paste it below, or put it after the #.' : '' };
   }
 
   // The person said yes to this server. Returns the token that was waiting, if any, now in use.
@@ -70,10 +70,10 @@
     return t;
   }
 
-  function setToken(s, t) { s.token = t; save(s.origin, t); }
+  function setToken(s, t, scope = '') { s.token = t; s.scope = scope; save(s.origin, t, scope); }
 
   function forget(s) {
-    s.token = '';
+    s.token = ''; s.scope = '';
     try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) { /* nothing stored */ }
   }
 
@@ -91,6 +91,12 @@
     } catch (e) { return false; }
   }
 
+  // What a server said about a refused request, as short plain text: the "error" or "message" of a JSON answer, else nothing.
+  function serverWords(txt) {
+    if (typeof txt !== 'string' || txt.length > 4096) return '';
+    try { const j = JSON.parse(txt); return j && typeof j === 'object' ? text(j.error, 200) || text(j.message, 200) : ''; } catch (e) { return ''; }
+  }
+
   function words(status) {
     if (status === 401) return 'The server refused the token. It may be wrong, revoked or missing a scope.';
     if (status === 403) return 'The token is missing a scope. It needs read and write.';
@@ -105,12 +111,12 @@
   // (three tries by default) after a jittered, doubling wait; anything else fails at once. Only a GET, or a call that passes
   // `idempotent: true` (the caller vouches that repeating it is harmless), is tried again; any other call gets one try, since a
   // repeated write could be applied twice. `auth: false` is for public endpoints (GET only): no token is needed and none is sent, but the
-  // request still goes only to the session's own server. A 401 or 403 calls `onAuthFail(status, token)` (except a write refused as cross-origin, which keeps the token and fails with `crossOrigin: true`) with the token this request
+  // request still goes only to the session's own server. A write passes `body` (a JSON string or FormData). A 422 puts the server's own words, as plain text, in `error.detail`. A 401 or 403 calls `onAuthFail(status, token)` (except a write refused as cross-origin, which keeps the token and fails with `crossOrigin: true`) with the token this request
   // used, so the page can tell a refusal of the current token from a late answer to an older one. Resolves { json, headers }. Nothing from the
   // request, token included, is ever logged. `path` must be a path on that server; it can never name another host.
-  async function request(s, path, { method = 'GET', timeout = 10000, tries = 3, idempotent = method === 'GET', okStatus = [], gone = () => false, auth = true, onAuthFail } = {}) {
+  async function request(s, path, { method = 'GET', body, timeout = 10000, tries = 3, idempotent = method === 'GET', okStatus = [], gone = () => false, auth = true, onAuthFail } = {}) {
     if (typeof path !== 'string' || path[0] !== '/' || path[1] === '/' || path.indexOf('\\') >= 0) throw Object.assign(new Error(words(0)), { status: 0 });
-    let status = 0, used = '', crossOrigin = false;
+    let status = 0, used = '', crossOrigin = false, detail = '';
     if (!auth && method !== 'GET') throw Object.assign(new Error(words(0)), { status: 0 });
     if (!idempotent) tries = 1;
     for (let i = 0; i < tries; i++) {
@@ -120,12 +126,13 @@
       const ac = new AbortController(), timer = setTimeout(() => ac.abort(), timeout);
       let wait = 0;
       try {
-        const r = await fetch(s.origin + path, { method, headers: auth ? { Authorization: 'Bearer ' + used, Accept: 'application/json' } : { Accept: 'application/json' }, signal: ac.signal, credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' });
+        const r = await fetch(s.origin + path, { method, headers: { Accept: 'application/json', ...(auth ? { Authorization: 'Bearer ' + used } : {}), ...(typeof body === 'string' ? { 'Content-Type': 'application/json' } : {}) }, body, signal: ac.signal, credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' });
         status = r.status;
         if (okStatus.includes(status)) return { json: {}, headers: r.headers };
         if (r.ok) { const txt = await r.text(); return { json: txt ? JSON.parse(txt) : {}, headers: r.headers }; }
         // A refused write from another origin says nothing about the token, so it is told apart from a real 403 by its body.
         if (status === 403 && auth && method !== 'GET') crossOrigin = crossOriginBody(await r.text().catch(() => ''));
+        if (status === 422 && method !== 'GET') detail = serverWords(await r.text().catch(() => ''));
         if (status !== 429 && status < 500) break;
         const ra = parseInt(r.headers.get('Retry-After'), 10);
         wait = ra > 0 ? Math.min(ra, 5) * 1000 : 0;
@@ -137,7 +144,7 @@
     }
     if (crossOrigin) throw Object.assign(new Error(CROSS_ORIGIN_WORDS), { status, crossOrigin: true });
     if (auth && (status === 401 || status === 403) && onAuthFail) onAuthFail(status, used);
-    throw Object.assign(new Error(words(status)), { status });
+    throw Object.assign(new Error(words(status)), { status, detail });
   }
 
   // The `rel="next"` address of a Link header as a path on the session's own server, or '' when there is none or it is not an
@@ -181,6 +188,61 @@
   }
 
   const list = (x, n, max) => Array.isArray(x) ? x.map(v => text(v, max)).filter(Boolean).slice(0, n) : [];
+
+  // ---- Profile (PATCH /api/v1/accounts/update_credentials) ----
+  // The limits are Emissary's own (handler/mastodon/accounts.go): a display name up to 64 characters with no HTML, a bio up to 8192,
+  // and pictures that are really images and no larger than 8 MiB. Pictures are held to 5 MiB here, which is allowed to be stricter.
+  const PROFILE = Object.freeze({ nameMax: 64, noteMax: 8192, pictureMax: 5 * 1024 * 1024 });
+
+  // The display name as it would be sent: control and direction-override characters turned into spaces, spaces collapsed and trimmed.
+  // `problem` says why it cannot be sent as it is; it is never cut short, because a silently shortened name is a surprise.
+  function cleanName(x) {
+    const value = text(x, 100000);
+    if (/[<>]/.test(value)) return { value, problem: 'A display name cannot contain < or >.' };
+    if (Array.from(value).length > PROFILE.nameMax) return { value, problem: 'A display name can be up to ' + PROFILE.nameMax + ' characters.' };
+    return { value, problem: '' };
+  }
+
+  // The bio as it would be sent. Line breaks stay; other control and direction-override characters go.
+  function cleanNote(x) {
+    const value = typeof x === 'string' ? x.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]/g, '').trim() : '';
+    return { value, problem: Array.from(value).length > PROFILE.noteMax ? 'A bio can be up to ' + PROFILE.noteMax + ' characters.' : '' };
+  }
+
+  // Looks at the first bytes of a picked file, not at its name or the type the browser guessed. Resolves '' for a PNG, JPEG, GIF or
+  // WebP of an allowed size, else a sentence for the person. SVG is refused (Emissary does the same).
+  async function pictureProblem(file) {
+    if (!file || typeof file.size !== 'number' || typeof file.slice !== 'function') return 'Choose a picture from your device.';
+    if (file.size === 0) return 'That file is empty.';
+    if (file.size > PROFILE.pictureMax) return 'Pictures can be up to ' + PROFILE.pictureMax / 1048576 + ' MB.';
+    let b;
+    try { b = new Uint8Array(await file.slice(0, 12).arrayBuffer()); } catch (e) { return 'That file could not be read.'; }
+    const at = (i, s) => [...s].every((c, k) => b[i + k] === c.charCodeAt(0));
+    const ok = (b[0] === 0x89 && at(1, 'PNG')) || (b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) || at(0, 'GIF87a') || at(0, 'GIF89a') || (at(0, 'RIFF') && at(8, 'WEBP'));
+    return ok ? '' : 'Use a PNG, JPEG, GIF or WebP picture.';
+  }
+
+  // Granted scopes are only known for a token this tab got from the server. A token without a recorded scope is left for the server to judge.
+  const canWrite = s => !s.scope || s.scope.split(/[\s,]+/).some(x => x === 'write' || x === 'write:accounts');
+
+  const PROFILE_FIELDS = ['display_name', 'note', 'avatar', 'header'];
+
+  // Saves the fields in `change` (display_name, note, avatar and header, as cleaned above; a File for the pictures). Only these four
+  // names are ever sent. Nothing is sent, and the error says so with `local: true`, unless this is the production session of a person
+  // who is signed in and whose token may write. Repeating the same change is harmless (every field is set to a value, not added to), so
+  // a network failure or 5xx is tried again by request(). Resolves { json } with the server's account, or { skipped: true } when
+  // there was nothing to send.
+  async function updateProfile(s, change, { gone, onAuthFail } = {}) {
+    const keys = PROFILE_FIELDS.filter(k => change && change[k] !== undefined && change[k] !== null);
+    if (!s || !s.ok || !s.token || s.origin !== QWERTY_CONFIG.instance || mode() !== 'production') throw Object.assign(new Error('Sign in to save your profile.'), { status: 0, local: true });
+    if (!canWrite(s)) throw Object.assign(new Error('qwerty.social did not give this app permission to change your profile.'), { status: 403, local: true });
+    if (!keys.length) return { skipped: true };
+    const files = keys.some(k => k === 'avatar' || k === 'header');
+    let body;
+    if (files) { body = new FormData(); keys.forEach(k => body.append(k, change[k])); }
+    else body = JSON.stringify(Object.fromEntries(keys.map(k => [k, change[k]])));
+    return request(s, '/api/v1/accounts/update_credentials', { method: 'PATCH', body, idempotent: true, timeout: files ? 30000 : 10000, gone, onAuthFail });
+  }
 
   // ---- Sign in with qwerty.social (OAuth 2 authorization code with PKCE) ----
   // Production talks to one server only. The page is a public client: no secret, no app registration from the browser. Its
@@ -365,7 +427,7 @@
       if (typeof j.token_type !== 'string' || j.token_type.toLowerCase() !== 'bearer' || !tokenOk(j.access_token)) return { error: 'qwerty.social sent an answer this app cannot use. Start again.' };
       const s = session();
       confirm(s);
-      setToken(s, j.access_token);
+      setToken(s, j.access_token, typeof j.scope === 'string' ? j.scope.slice(0, 200) : '');
       return { session: s };
     } catch (e) {
       return { error: words(0) };
@@ -390,5 +452,5 @@
   root.QwertyAuth = Object.freeze({ mode, params, framed, embedTargets, isProductionOrigin, begin, signUpAddress, takeCallback, exchange, session, signOut, challenge });
   root.QWERTY_CONFIG = QWERTY_CONFIG;
 
-  root.QwertyLive = Object.freeze({ origin, tokenOk, open, confirm, setToken, forget, words, request, nextPath, text, plain, url, list });
+  root.QwertyLive = Object.freeze({ origin, tokenOk, open, confirm, setToken, forget, words, request, nextPath, text, plain, url, list, PROFILE, cleanName, cleanNote, pictureProblem, canWrite, updateProfile });
 })(window);

@@ -399,8 +399,11 @@ button:focus-visible,a:focus-visible,[data-focus-msg]:focus-visible{outline:2px 
 
               <!-- PROFILE -->
               <sc-if value="{{ v.show.profile }}">
-                <div style="display:flex;flex-direction:column;gap:12px">
+                <div data-profile style="display:flex;flex-direction:column;gap:12px">
                   <sc-if value="{{ v.heads }}"><div style="font-size:13px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--fg3)">Profile</div></sc-if>
+                  <input ref="{{ avFileRef }}" onChange="{{ onAvFile }}" type="file" accept="image/png,image/jpeg,image/gif,image/webp" aria-label="Choose a profile photo" tabIndex="-1" style="display:none">
+                  <input ref="{{ hdFileRef }}" onChange="{{ onHdFile }}" type="file" accept="image/png,image/jpeg,image/gif,image/webp" aria-label="Choose a banner" tabIndex="-1" style="display:none">
+                  <sc-if value="{{ v.picErr }}"><div data-picture-problem role="alert" style="padding:0 4px;font-size:14px;font-weight:500;color:var(--sys-red,#C0392B)">{{ v.picErr }}</div></sc-if>
                   <div style="display:flex;flex-direction:column;align-items:center;gap:8px;padding-bottom:6px">
                     <div style="position:relative;width:100%;height:112px;border-radius:20px;overflow:hidden;background:var(--bg-recess);box-shadow:inset 0 0 0 1px var(--line)">
                       <sc-if value="{{ v.hasBanner }}"><img src="{{ v.banner }}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></sc-if>
@@ -417,11 +420,15 @@ button:focus-visible,a:focus-visible,[data-focus-msg]:focus-visible{outline:2px 
                   <div style="height:56px;border-radius:16px;background:var(--bg-recess);box-shadow:inset 0 0 0 1px var(--line);display:flex;align-items:center;gap:12px;padding:0 16px">
                     <input value="{{ name }}" onChange="{{ setName }}" onKeyDown="{{ keyNext }}" type="text" autoComplete="name" aria-label="Display name" placeholder="Display name" style="flex:1;min-width:0;height:100%;border:0;outline:none;background:transparent;font-family:inherit;font-size:17px;color:var(--fg1)">
                   </div>
+                  <sc-if value="{{ v.pfProblem }}"><div data-profile-problem role="alert" style="padding:0 4px;font-size:14px;font-weight:500;color:var(--sys-red,#C0392B)">{{ v.pfProblem }}</div></sc-if>
+                  <sc-if value="{{ v.pfHandle }}"><div style="padding:0 4px;font-size:14px;color:var(--fg3)">Your username is {{ v.pfHandle }}. It is set on qwerty.social.</div></sc-if>
+                  <sc-if value="{{ v.showHandle }}">
                   <div style="height:56px;border-radius:16px;background:var(--bg-recess);box-shadow:inset 0 0 0 1px var(--line);display:flex;align-items:center;gap:2px;padding:0 16px">
                     <span style="flex:none;font-size:17px;color:var(--fg3)">@</span>
                     <input value="{{ handle }}" onChange="{{ setHandle }}" onKeyDown="{{ keyNext }}" type="text" autoCapitalize="none" autoComplete="username" spellCheck="false" aria-label="Username" placeholder="username" style="flex:1;min-width:0;height:100%;border:0;outline:none;background:transparent;font-family:inherit;font-size:17px;color:var(--fg1)">
                     <span style="flex:none;font-size:15px;color:var(--fg3);white-space:nowrap">@{{ v.srvName }}</span>
                   </div>
+                  </sc-if>
                   <sc-if value="{{ v.hStatus }}">
                     <div style="display:flex;align-items:center;gap:8px;padding:0 4px;font-size:14px;font-weight:500;color:var(--fg2)"><i class="{{ v.hIcon }}" style="{{ v.hIconStyle }}"></i><span>{{ v.hText }}</span></div>
                   </sc-if>
@@ -435,7 +442,7 @@ button:focus-visible,a:focus-visible,[data-focus-msg]:focus-visible{outline:2px 
 
               <!-- BIO -->
               <sc-if value="{{ v.show.bio }}">
-                <div style="display:flex;flex-direction:column;gap:8px">
+                <div data-profile style="display:flex;flex-direction:column;gap:8px">
                   <sc-if value="{{ v.heads }}"><div style="font-size:13px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--fg3)">Bio · optional</div></sc-if>
                   <textarea value="{{ bio }}" onChange="{{ setBio }}" rows="3" aria-label="Bio" placeholder="A line or two about what you read or write" style="width:100%;box-sizing:border-box;border:0;outline:none;resize:none;border-radius:16px;background:var(--bg-recess);box-shadow:inset 0 0 0 1px var(--line);padding:14px 16px;font-family:inherit;font-size:17px;line-height:1.4;color:var(--fg1)"></textarea>
                   <div style="display:flex;align-items:flex-start;gap:12px"><p style="flex:1;margin:0;font-size:13px;line-height:1.45;color:var(--fg3);text-wrap:pretty">Add a few #hashtags. They help people find your account, what you write and what you’re into.</p><span style="flex:none;font-size:13px;color:var(--fg3);font-variant-numeric:tabular-nums">{{ v.bioCount }}</span></div>
@@ -1235,6 +1242,7 @@ class Component extends DCLogic {
     if (!lv) return { on: true, dev: true, title: 'Live: not connected', needToken: false, needConfirm: false, host: 'not connected', lines: [{ text: 'The live address must be https, or http for a server on this machine. Showing demo data.', retry: false }] };
     const lines = [], dev = this.dev, line = (text, go, label) => lines.push({ text, retry: !!go, go, label: label || 'Retry' });
     if (lv.lost) line('Your sign-in ended. Sign in again.', this.handoff, 'Sign in');
+    if (lv.pf) line(lv.pf.text, lv.pf.go, lv.pf.label);
     if (!dev) { /* production: no token field and no server address to confirm */ }
     else if (!lv.ok) line('Your access token will be sent to ' + lv.origin + '. Only go on if you know this server and trust it, and you opened this link yourself. Showing demo data until then.');
     else if (!lv.token) line('Paste an access token to read live data. Showing demo data until then.');
@@ -1716,18 +1724,19 @@ class Component extends DCLogic {
   BLOCKS = { server: ['server'], rules: ['rules'], account: ['account'], verify: ['verify'], profile: ['profile'], about: ['bio', 'writer'], topics: ['topics'], packs: ['packs'], creators: ['creators'], safety: ['safety'], people: ['people'], notify: ['notify'], appearance: ['appearance'], signin: ['signin'], back: ['back'], done: ['done'], home: ['server', 'rules'], you: ['profile', 'bio', 'writer'], interests: ['topics'], feed: ['packs', 'creators', 'people'], touches: ['notify', 'appearance'] };
   BSTEPS = { new: [['interests', 'Interests'], ['home', 'Server'], ['account', 'Account'], ['verify', 'Verify email'], ['you', 'About you'], ['feed', 'Your feed'], ['safety', 'Curation & safety'], ['touches', 'Finishing touches']], signin: [['signin', 'Sign in'], ['back', 'Your account']], link: [['signin', 'Sign in'], ['back', 'Your account'], ['interests', 'Interests'], ['feed', 'Your feed'], ['safety', 'Curation & safety'], ['touches', 'Finishing touches']] };
   // Production (the default page): qwerty.social is the only server and the account is made or signed in to there, so the design's
-  // account, email code and profile steps are left out. The person leaves for qwerty.social at 'connect' (or 'signin') and comes back.
+  // account and email code steps are left out, and the profile step comes after the return. The person leaves for qwerty.social at 'connect' (or 'signin') and comes back.
   PFLOW = {
-    b: { new: ['welcome', 'interests', 'home', 'connect', 'feed', 'safety', 'touches', 'done'], signin: ['welcome', 'signin', 'back'], link: ['welcome', 'signin', 'back', 'interests', 'feed', 'safety', 'touches', 'done'] }
+    b: { new: ['welcome', 'interests', 'home', 'connect', 'you', 'feed', 'safety', 'touches', 'done'], signin: ['welcome', 'signin', 'back'], link: ['welcome', 'signin', 'back', 'interests', 'feed', 'safety', 'touches', 'done'] }
   };
-  PBSTEPS = { new: [['interests', 'Interests'], ['home', 'Your instance'], ['connect', 'Account'], ['feed', 'Your feed'], ['safety', 'Curation & safety'], ['touches', 'Finishing touches']], signin: [['signin', 'Sign in'], ['back', 'Your account']], link: [['signin', 'Sign in'], ['back', 'Your account'], ['interests', 'Interests'], ['feed', 'Your feed'], ['safety', 'Curation & safety'], ['touches', 'Finishing touches']] };
-  PBLOCKS = { connect: ['handoff'], signin: ['handoff'] };
+  PBSTEPS = { new: [['interests', 'Interests'], ['home', 'Your instance'], ['connect', 'Account'], ['you', 'About you'], ['feed', 'Your feed'], ['safety', 'Curation & safety'], ['touches', 'Finishing touches']], signin: [['signin', 'Sign in'], ['back', 'Your account']], link: [['signin', 'Sign in'], ['back', 'Your account'], ['interests', 'Interests'], ['feed', 'Your feed'], ['safety', 'Curation & safety'], ['touches', 'Finishing touches']] };
+  // About you keeps the design's name, picture and bio. The username is chosen on qwerty.social, and the writer options are not saved by this step.
+  PBLOCKS = { connect: ['handoff'], signin: ['handoff'], you: ['profile', 'bio'] };
   OPTIONAL = ['about', 'interests', 'topics', 'packs', 'creators', 'people', 'safety'];
   TINT = { connect: 'var(--slate-500,#33456E)', server: 'var(--slate-500,#33456E)', home: 'var(--slate-500,#33456E)', rules: 'var(--spine-500,#8E2F2F)', account: 'var(--ochre-500,#9A5410)', verify: 'var(--sage-500,#3F6B4C)', profile: 'var(--slate-500,#33456E)', you: 'var(--slate-500,#33456E)', about: 'var(--spine-500,#8E2F2F)', topics: 'var(--ochre-500,#9A5410)', interests: 'var(--ochre-500,#9A5410)', feed: 'var(--ochre-500,#9A5410)', packs: 'var(--sage-500,#3F6B4C)', creators: 'var(--spine-500,#8E2F2F)', people: 'var(--sage-500,#3F6B4C)', safety: 'var(--spine-500,#8E2F2F)', notify: 'var(--sys-orange,#C9622A)', touches: 'var(--slate-500,#33456E)', appearance: 'var(--slate-500,#33456E)', signin: 'var(--slate-500,#33456E)', done: 'var(--sage-500,#3F6B4C)', back: 'var(--sage-500,#3F6B4C)' };
   ACC = { purple: { l: ['#5865F2', '#FFFFFF', '#5865F2'], d: ['#5865F2', '#FFFFFF', '#949CF7'] }, music: { l: ['#FA243C', '#FFFFFF', '#D61F33'], d: ['#FA243C', '#FFFFFF', '#FF6B7A'] }, ink: { l: ['#14141A', '#F5F4F1', '#3D5A99'], d: ['#EAEAEE', '#101013', '#9DB2E6'] }, claret: { l: ['#8E2F2F', '#FFFFFF', '#8E2F2F'], d: ['#E27C72', '#1A0E0D', '#E9948B'] }, ochre: { l: ['#9A5410', '#FFFFFF', '#9A5410'], d: ['#E8A75A', '#1E1408', '#EDB676'] }, sage: { l: ['#3F6B4C', '#FFFFFF', '#3F6B4C'], d: ['#86BC95', '#0D1A11', '#9CCAA9'] }, slate: { l: ['#33456E', '#FFFFFF', '#33456E'], d: ['#93A6D9', '#0E1322', '#A9B9E3'] }, blue: { l: ['#0060DF', '#FFFFFF', '#0060DF'], d: ['#4C9DFF', '#06101F', '#6AAEFF'] } };
 
   state = { page: 'welcome', path: 'new', hist: [], w: (typeof window !== 'undefined' && window.innerWidth) || 390, server: 'qwerty.social', srvOpen: false, srvQ: '', srvCat: 'All', what: false, agree: false,
-    email: '', pw: '', pwShow: false, code: '', resent: false, name: '', handle: '', bio: '', avatar: -1, banner: -1, writer: false, pub: '', pubPaid: false, creator: false, makes: {}, org: false, bot: false, botShow: 'none', botOp: '', botContact: '', packOpen: {}, follows: {}, tagSheet: false, tagAsked: false, tagConsent: null, sens: 'blur', cwMode: 'collapse', filt: { Spoilers: { sem: true, act: 'warn', dur: 'forever', scope: 'all', whole: false, exFollow: true, ctx: { home: true, notif: true, public: true, thread: true, profile: false }, off: {} } }, filtOpen: 'Spoilers', filtQ: '', safe: { newAccts: true, dmFollow: true, quotes: true }, orgName: '', orgKind: 'Newsroom',
+    email: '', pw: '', pwShow: false, code: '', resent: false, name: '', handle: '', bio: '', avatar: -1, banner: -1, avUrl: '', hdUrl: '', picErr: '', writer: false, pub: '', pubPaid: false, creator: false, makes: {}, org: false, bot: false, botShow: 'none', botOp: '', botContact: '', packOpen: {}, follows: {}, tagSheet: false, tagAsked: false, tagConsent: null, sens: 'blur', cwMode: 'collapse', filt: { Spoilers: { sem: true, act: 'warn', dur: 'forever', scope: 'all', whole: false, exFollow: true, ctx: { home: true, notif: true, public: true, thread: true, profile: false }, off: {} } }, filtOpen: 'Spoilers', filtQ: '', safe: { newAccts: true, dmFollow: true, quotes: true }, orgName: '', orgKind: 'Newsroom',
     topics: {}, langs: { [({ es: 'Spanish', fr: 'French', de: 'German', it: 'Italian', pt: 'Portuguese', nl: 'Dutch', ja: 'Japanese', cy: 'Welsh', ar: 'Arabic', hi: 'Hindi' })[(navigator.language || 'en').slice(0, 2)] || 'English']: true }, regions: {}, packs: {}, subs: {}, notif: null, nrows: { replies: true, posts: true, follows: false }, look: 'light',
     si: '', siFocus: false, siPw: '', siStage: 'id', auth: null, authBusy: false, perm: false, acct: null };
 
@@ -1886,7 +1895,9 @@ class Component extends DCLogic {
       case 'connect': return !s.hoBusy;
       case 'account': return /^[^@\s]+@[^@\s]+\.[a-z]{2,}$/i.test(s.email) && s.pw.length >= 8;
       case 'verify': return s.code.replace(/\D/g, '').length === 6;
-      case 'profile': case 'you': return !!s.name.trim() && /^[a-z0-9_.]{2,30}$/.test(s.handle) && !this.TAKEN.includes(s.handle);
+      case 'you': if (this.prod) return !this.pfCheck().problem;
+      // falls through to the design's own check
+      case 'profile': return !!s.name.trim() && /^[a-z0-9_.]{2,30}$/.test(s.handle) && !this.TAKEN.includes(s.handle);
       case 'signin': if (this.prod) return !s.hoBusy; return !!d.kind && (d.kind !== 'qwerty' || s.siStage === 'id' || s.siPw.length > 0);
       default: return true;
     }
@@ -1902,6 +1913,7 @@ class Component extends DCLogic {
   primary = () => {
     const s = this.state; if (!this.canGo()) return;
     if (this.prod && (s.page === 'connect' || s.page === 'signin')) { this.handoff(); return; }
+    if (this.prod && s.page === 'you') this.pfSave();
     if (s.page === 'notify' && s.notif !== 'on') { this.setState({ perm: true }); return; }
     if ((s.page === 'topics' || s.page === 'interests') && !s.tagAsked && Object.values(s.topics).some(Boolean)) { this.setState({ tagSheet: true }); return; }
     if (s.page === 'signin') {
@@ -1914,6 +1926,85 @@ class Component extends DCLogic {
     }
     this.nextPage();
   };
+  // ---- About you: saving the profile on qwerty.social (production only) ----
+  // `pf` holds what cannot live in state: the picked pictures (File objects, kept until they are saved) and the request in flight.
+  avFileRef = React.createRef();
+  hdFileRef = React.createRef();
+  pf = { avatar: null, header: null, run: null, sig: '' };
+  // The name and bio as they would be sent, and the first thing wrong with them (if anything).
+  pfCheck() {
+    const s = this.state, name = QwertyLive.cleanName(s.name), note = QwertyLive.cleanNote(s.bio);
+    return { name, note, problem: name.problem || note.problem };
+  }
+  pickPicture(kind) { const r = kind === 'avatar' ? this.avFileRef : this.hdFileRef; if (r.current) r.current.click(); }
+  // A picture chosen from the device: its first bytes must be a real PNG, JPEG, GIF or WebP of an allowed size. It is shown from a
+  // data: address made here, and kept (as a File) until the profile is saved.
+  async onPicture(kind, e) {
+    const input = e.target, f = input.files && input.files[0];
+    input.value = '';
+    if (!f) return;
+    const bad = await QwertyLive.pictureProblem(f);
+    if (this.gone) return;
+    if (bad) { this.setState({ picErr: bad }); return; }
+    const url = await new Promise(res => { const r = new FileReader(); r.onload = () => res(typeof r.result === 'string' && /^data:image\/(png|jpeg|gif|webp);base64,/.test(r.result) ? r.result : ''); r.onerror = () => res(''); r.readAsDataURL(f); });
+    if (this.gone) return;
+    if (!url) { this.setState({ picErr: 'That picture could not be shown. Try another one.' }); return; }
+    this.pf[kind] = f;
+    this.setState(kind === 'avatar' ? { avUrl: url, picErr: '' } : { hdUrl: url, picErr: '' });
+  }
+  pfSet(o) { if (this.lv && !this.gone) { this.lv.pf = o; this.forceUpdate(); } }
+  // Sends what changed since the account was last read from the server, and nothing when nothing changed. The page moves on at once
+  // and the strip at the top says how it went. The same change asked for twice (a double click) is one request.
+  pfSave() {
+    const lv = this.lv, s = this.state, none = Promise.resolve();
+    if (!this.prod || this.guarded || !lv || !s.acct) return none;
+    const chk = this.pfCheck();
+    if (chk.problem) return none;
+    const base = s.acct.profile || { name: '', note: '' }, want = {};
+    if (chk.name.value && chk.name.value !== base.name) want.display_name = chk.name.value;
+    if (chk.note.value !== base.note) want.note = chk.note.value;
+    if (this.pf.avatar) want.avatar = this.pf.avatar;
+    if (this.pf.header) want.header = this.pf.header;
+    if (!Object.keys(want).length) return none;
+    const sig = JSON.stringify([want.display_name, want.note, [want.avatar, want.header].map(f => f ? [f.name, f.size, f.lastModified] : 0)]);
+    if (this.pf.run) return this.pf.sig === sig ? this.pf.run : this.pf.run.then(() => this.pfSave());
+    const prev = s.acct.name;
+    this.pf.sig = sig;
+    this.pfSet({ st: 'saving', text: 'Saving your profile…' });
+    if (want.display_name) this.setState(st => ({ acct: { ...st.acct, name: want.display_name } }));
+    const run = QwertyLive.updateProfile(lv, want, { gone: () => this.gone, onAuthFail: (st, tok) => this.lvForget(st, tok) }).then(r => {
+      if (this.gone) return;
+      const j = r.json || {}, av = QwertyLive.url(j.avatar), name = QwertyLive.text(j.display_name, 100) || want.display_name || base.name;
+      if (want.avatar) this.pf.avatar = null;
+      if (want.header) this.pf.header = null;
+      this.setState(st => ({ acct: { ...st.acct, name: name || st.acct.name, avatar: av || st.acct.avatar, profile: { name, note: want.note !== undefined ? want.note : base.note } } }));
+      this.pfSet({ st: 'ok', text: 'Your profile is saved.' });
+    }, err => {
+      if (this.gone) return;
+      if (want.display_name) this.setState(st => ({ acct: { ...st.acct, name: prev } }));
+      this.pfFail(err);
+    }).finally(() => { if (this.pf.run === run) this.pf.run = null; });
+    this.pf.run = run;
+    return run;
+  }
+  // What the person is told when the save did not happen. A 401 or 403 has already removed the token (lvForget), so the strip also
+  // offers Sign in. A 422 shows the server's own words as text. Only a network failure, 429 or 5xx offers Retry, since nothing else
+  // gets better by asking again.
+  pfFail(err) {
+    const status = err && err.status, edit = () => { if (this.state.page !== 'you') this.go('you'); }, retry = () => this.pfSave();
+    let o;
+    if (err && err.local && status === 403) { this.lvForget(403); o = { text: 'qwerty.social did not give this app permission to change your profile, so nothing was saved. Sign in again and allow read and write.' }; }
+    else if (err && err.local) o = { text: 'Your profile was not saved because you are not signed in.' };
+    else if (err && err.crossOrigin) o = { text: err.message, go: retry, label: 'Retry' };
+    else if (status === 401) o = { text: 'Your profile was not saved because your sign-in ended. Sign in again, then fill it in once more.' };
+    else if (status === 403) o = { text: 'qwerty.social did not give this app permission to change your profile, so nothing was saved. Sign in again and allow read and write.' };
+    else if (status === 422) o = { text: 'qwerty.social would not save your profile' + (err.detail ? ': ' + err.detail : '.') + ' Nothing was changed.', go: edit, label: 'Edit profile' };
+    else if (status === 400 || status === 413) o = { text: 'qwerty.social could not use that picture. Nothing was changed.', go: edit, label: 'Edit profile' };
+    else if (status >= 400 && status < 500 && status !== 429) o = { text: 'qwerty.social refused to save your profile (' + status + '). Nothing was changed.', go: edit, label: 'Edit profile' };
+    else o = { text: 'Your profile was not saved. ' + QwertyLive.words(status || 0), go: retry, label: 'Retry' };
+    this.pfSet({ st: 'error', ...o });
+  }
+
   // ---- Sign in and create account on qwerty.social (production) ----
   choiceKey = 'qwerty-ob-choices';
   gateOf(path) { return this.FLOW.b[path].includes('connect') ? 'connect' : 'signin'; }
@@ -1974,9 +2065,11 @@ class Component extends DCLogic {
     let raw;
     try { raw = await this.lvFetch('/api/v1/accounts/verify_credentials', { tries: 2 }); } catch (e) { return { error: e.message }; }
     const who = this.lvAcct(raw), n = x => Number.isSafeInteger(x) && x >= 0 ? x : undefined;
+    // What the server holds now, so only a real change is sent later. The plain-text bio comes from `source.note`; without it the baseline is empty.
+    const profile = { name: QwertyLive.text(raw && raw.display_name, 100), note: QwertyLive.cleanNote(raw && raw.source && raw.source.note).value };
     if (!who || this.gone) return { error: 'qwerty.social sent an account this page cannot read. Try again.' };
-    const acct = { name: who.name, handle: who.handle, host: 'qwerty.social', via: 'qwerty', avatar: who.avatar, following: n(raw.following_count), followers: n(raw.followers_count), posts: n(raw.statuses_count) };
-    this.setState({ acct });
+    const acct = { name: who.name, handle: who.handle, host: 'qwerty.social', via: 'qwerty', avatar: who.avatar, profile, following: n(raw.following_count), followers: n(raw.followers_count), posts: n(raw.statuses_count) };
+    this.setState(st => ({ acct, name: st.name || profile.name, bio: st.bio || profile.note }));
     return { acct };
   }
   // Leaves for qwerty.social. The page only ever goes to the one address QwertyAuth builds for that server.
@@ -1995,20 +2088,22 @@ class Component extends DCLogic {
   useGuest = () => {
     const l = this.list(), st = this.state;
     if (st.path === 'signin') { this.setState({ path: 'new', page: 'interests', hist: ['welcome'], ho: null, notice: { text: 'You’re browsing without an account. Nothing you choose here is saved.', pos: 'new/interests' } }); this.focusMsg = true; return; }
-    const next = l[l.indexOf(st.page) + 1];
+    // About you needs an account, so someone without one goes past it.
+    const at = l.indexOf(st.page), skip = l[at + 1] === 'you', next = l[at + (skip ? 2 : 1)];
     this.focusMsg = true;
     this.setState({ ho: null, notice: { text: 'You’re browsing without an account. Nothing you choose here is saved.', pos: st.path + '/' + next } });
-    this.nextPage();
+    if (skip) this.go(next); else this.nextPage();
   };
   signOut = async () => {
     const lv = this.lv;
     if (!this.prod || !lv) return;
     await QwertyAuth.signOut(lv);
     if (this.gone) return;
+    this.pf = { avatar: null, header: null, run: null, sig: '' };
     try { sessionStorage.removeItem(this.choiceKey); localStorage.removeItem(this.posKey); } catch (e) { /* nothing stored */ }
     this.lvAdopt({ ...QwertyAuth.session(), ok: true });
     this.focusMsg = true;
-    this.setState({ page: 'welcome', path: 'new', hist: [], acct: null, topics: {}, follows: {}, subs: {}, packs: {}, tagConsent: null, tagAsked: false, ho: null, hoBusy: '', notice: { text: 'You’re signed out.', pos: 'new/welcome' } });
+    this.setState({ page: 'welcome', path: 'new', hist: [], acct: null, topics: {}, follows: {}, subs: {}, packs: {}, tagConsent: null, tagAsked: false, ho: null, hoBusy: '', name: '', bio: '', avUrl: '', hdUrl: '', picErr: '', notice: { text: 'You’re signed out.', pos: 'new/welcome' } });
   };
   secondary = () => {
     const p = this.state.page;
@@ -2057,9 +2152,10 @@ class Component extends DCLogic {
     const steps = this.BSTEPS[s.path], cur = page === 'done' ? steps.length : steps.findIndex(x => x[0] === page);
     const prog = steps.map((x, i) => ({ s: S('flex:1;height:4px;border-radius:999px;transition:background 220ms cubic-bezier(0.4,0,0.2,1);background:' + (i <= cur ? 'var(--ani-accent)' : 'var(--line-strong)')) }));
 
+    const avOn = s.avatar >= 0 || !!s.avUrl, hdOn = s.banner >= 0 || !!s.hdUrl;
     const handoffPage = prod && (page === 'connect' || page === 'signin');
     const optional = this.OPTIONAL.includes(page) || page === 'notify';
-    const secondaryLabel = page === 'rules' && isA ? 'Disagree' : page === 'notify' && isA ? 'Not now' : (optional && isA) || (isB && ['interests', 'feed', 'safety', 'touches'].includes(page)) ? (ios ? 'Set Up Later' : 'Skip') : '';
+    const secondaryLabel = page === 'rules' && isA ? 'Disagree' : page === 'notify' && isA ? 'Not now' : (optional && isA) || (isB && ['interests', 'feed', 'safety', 'touches'].includes(page)) || (prod && page === 'you') ? (ios ? 'Set Up Later' : 'Skip') : '';
     const primaryLabel = handoffPage ? (s.hoBusy ? 'Opening qwerty.social…' : s.path === 'new' ? 'Continue to qwerty.social to create your account' : 'Continue to qwerty.social to sign in') : page === 'rules' && isA ? 'Agree' : page === 'notify' && s.notif !== 'on' ? 'Turn on notifications' : page === 'verify' ? 'Verify' : page === 'done' || (page === 'back' && s.path === 'signin') ? 'Start reading'
       : page === 'signin' ? (d.kind === 'qwerty' ? (s.siStage === 'pw' ? 'Sign in' : 'Continue') : d.kind === 'bsky' ? 'Continue with Bluesky' : d.kind === 'fedi' ? 'Continue with ' + d.domain : 'Continue') : (md && compact ? 'Next' : 'Continue');
     const dis = !this.canGo();
@@ -2185,11 +2281,11 @@ class Component extends DCLogic {
       pwType: s.pwShow ? 'text' : 'password', pwEye: s.pwShow ? 'ph ph-eye-slash' : 'ph ph-eye', pwEyeLabel: s.pwShow ? 'Hide password' : 'Show password',
       hasPw: !!s.pw, noPw: !s.pw, strength: [1, 2, 3].map(i => ({ s: S('flex:1;height:4px;border-radius:999px;background:' + (i <= sc ? scCol : 'var(--line-strong)')) })), strengthLabel: ['', 'Weak', 'Fair', 'Strong'][sc],
       codeEmpty: !s.code, resendLabel: s.resent ? 'Sent again' : 'Resend code',
-      hasBanner: s.banner >= 0, banner: s.banner >= 0 ? this.BAN(s.banner) : '', bannerLabel: s.banner >= 0 ? 'Change banner' : 'Add banner',
-      hasAvatar: s.avatar >= 0, noAvatar: s.avatar < 0, avatar: s.avatar >= 0 ? this.AVA(this.AVATARS[s.avatar]) : '', initials: (s.name.trim().split(/\s+/).map(x => x[0]).join('').slice(0, 2) || '?').toUpperCase(), avatarLabel: s.avatar >= 0 ? 'Change photo' : 'Add photo',
-      hStatus: !!s.handle, hIcon: hTaken ? 'ph-fill ph-x-circle' : hValid ? 'ph-fill ph-check-circle' : 'ph-fill ph-warning-circle', hIconStyle: S('font-size:18px;color:' + (hTaken ? 'var(--sys-red,#C0392B)' : hValid ? 'var(--ani-ok)' : 'var(--sys-orange,#C9622A)')),
+      hasBanner: hdOn, banner: s.hdUrl || (s.banner >= 0 ? this.BAN(s.banner) : ''), bannerLabel: hdOn ? 'Change banner' : 'Add banner',
+      hasAvatar: avOn, noAvatar: !avOn, avatar: s.avUrl || (s.avatar >= 0 ? this.AVA(this.AVATARS[s.avatar]) : ''), initials: (s.name.trim().split(/\s+/).map(x => x[0]).join('').slice(0, 2) || '?').toUpperCase(), avatarLabel: avOn ? 'Change photo' : 'Add photo', picErr: s.picErr, showHandle: !prod, pfHandle: prod && s.acct ? s.acct.handle : '', pfProblem: prod && page === 'you' ? this.pfCheck().problem : '',
+      hStatus: !!s.handle && !prod, hIcon: hTaken ? 'ph-fill ph-x-circle' : hValid ? 'ph-fill ph-check-circle' : 'ph-fill ph-warning-circle', hIconStyle: S('font-size:18px;color:' + (hTaken ? 'var(--sys-red,#C0392B)' : hValid ? 'var(--ani-ok)' : 'var(--sys-orange,#C9622A)')),
       hText: hTaken ? '@' + s.handle + ' is taken on ' + srv.d + '. Try one of these:' : hValid ? '@' + s.handle + '@' + srv.d + ' is available' : 'Use 2–30 letters, numbers, dots or underscores',
-      hasHSugg: hSugg.length > 0, hSugg,
+      hasHSugg: hSugg.length > 0 && !prod, hSugg,
       bioCount: s.bio.length + (s.bio.length === 1 ? ' character' : ' characters'),
       writerAria: s.writer ? 'true' : 'false', swTrack: wsw[0], swKnob: wsw[1],
       lockOk: !s.org, lockAria: s.locked ? 'true' : 'false', lockTrack: lsw[0], lockKnob: lsw[1],
@@ -2263,8 +2359,8 @@ class Component extends DCLogic {
       useCustom: () => this.setState(st => ({ server: st.srvQ.trim().toLowerCase(), srvQ: '', agree: false })), toggleWhat: () => this.setState(st => ({ what: !st.what })), toggleAgree: () => this.setState(st => ({ agree: !st.agree })),
       setEmail: e => this.setState({ email: e.target.value }), setPw: e => this.setState({ pw: e.target.value }), togglePw: () => this.setState(st => ({ pwShow: !st.pwShow })), suggestPw: () => this.setState({ pw: 'tide-Maple-41-ledger', pwShow: true }),
       setCode: e => this.setState({ code: e.target.value.replace(/\D/g, '').slice(0, 6) }), fillCode: () => this.setState({ code: '482913' }), resend: () => this.setState({ resent: true }),
-      cycleBanner: () => this.setState(st => ({ banner: (st.banner + 1) % this.BANNERS.length })), clearBanner: e => { e.stopPropagation(); this.setState({ banner: -1 }); },
-      cycleAvatar: () => this.setState(st => ({ avatar: (st.avatar + 1) % this.AVATARS.length })), setName: e => this.setState({ name: e.target.value }), setHandle: e => this.setState({ handle: e.target.value.toLowerCase().replace(/^@/, '').replace(/[^a-z0-9_.]/g, '') }),
+      cycleBanner: () => this.prod ? this.pickPicture('header') : this.setState(st => ({ banner: (st.banner + 1) % this.BANNERS.length })), clearBanner: e => { e.stopPropagation(); if (this.pf) this.pf.header = null; this.setState({ banner: -1, hdUrl: '' }); },
+      cycleAvatar: () => this.prod ? this.pickPicture('avatar') : this.setState(st => ({ avatar: (st.avatar + 1) % this.AVATARS.length })), avFileRef: this.avFileRef, hdFileRef: this.hdFileRef, onAvFile: e => this.onPicture('avatar', e), onHdFile: e => this.onPicture('header', e), setName: e => this.setState({ name: e.target.value }), setHandle: e => this.setState({ handle: e.target.value.toLowerCase().replace(/^@/, '').replace(/[^a-z0-9_.]/g, '') }),
       filtQ: s.filtQ, setFiltQ: e => this.setState({ filtQ: e.target.value }),
       addFilt: () => { const q = this.state.filtQ.trim(); if (!q) return; const k = q.length > 1 ? q[0].toUpperCase() + q.slice(1) : q; this.setState(st => ({ filt: st.filt[k] ? st.filt : { ...st.filt, [k]: this.newFilt() }, filtOpen: k, filtQ: '' })); },
       filtKey: e => { if (e.key === 'Enter') { e.preventDefault(); const q = this.state.filtQ.trim(); if (!q) return; const k = q[0].toUpperCase() + q.slice(1); this.setState(st => ({ filt: st.filt[k] ? st.filt : { ...st.filt, [k]: this.newFilt() }, filtOpen: k, filtQ: '' })); } },
