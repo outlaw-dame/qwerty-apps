@@ -1903,7 +1903,10 @@ class Component extends DCLogic {
     }).join('') + '</ul></div>';
   }
   fillSaved() { document.querySelectorAll('[data-saved-list]').forEach(el => { el.innerHTML = this.savedHtml(); }); }
-  esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+  // The id in a route comes from the address bar, so it only counts when the data has it as its own key.
+  has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  missingHtml() { return '<div class="page" data-name="missing">' + this.navbar('Not found', '') + '<div class="page-content"><div data-empty style="max-width:340px;margin:0 auto;padding:64px 24px;text-align:center;font-size:16px;color:var(--fg2)">That page isn’t here.</div></div></div>'; }
   EMO = { books: '1f4da', sparkles: '2728', tea: '1f375', coffee: '2615', heart: '2764', fire: '1f525', tada: '1f389', pencil: '270f', moon: '1f319' };
   ST = {
     a: 'color:var(--ani-link);font-weight:500',
@@ -2417,7 +2420,7 @@ class Component extends DCLogic {
     return '<div style="padding:0 0 22px"><div style="max-width:680px;margin:0 auto;padding:0 20px 10px;font-size:17px;font-weight:700;color:var(--fg1)">Recommends</div><div style="padding:0 20px"><a href="/recs/' + k + '/" style="display:flex;align-items:center;gap:12px;padding:14px;border-radius:20px;background:var(--bg-recess);color:inherit">' + this.recIcon(r, 44) + '<span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:16px;font-weight:600;color:var(--fg1)">' + this.esc(r.name) + '</span><span style="font-size:13px;color:var(--fg3)">' + items.length + (items.length === 1 ? ' publication' : ' publications') + '</span></span>' + this.acolStack(items.map(x => x[0]), 'var(--bg-recess)') + '<i class="ph ph-caret-right" style="font-size:18px;color:var(--fg3)"></i></a></div></div>';
   }
   recHtml(k) {
-    return '<div class="page" data-name="recs">' + this.navbar('Recommendations', '<a href="#" class="link icon-only" data-act="acol-share" aria-label="Share recommendations"><i class="icon ph ph-export" style="font-size:24px"></i></a>') + '<div class="page-content"><div data-recs-body="' + k + '" style="max-width:680px;margin:0 auto;padding-bottom:40px">' + this.recBody(k) + '</div></div></div>';
+    return '<div class="page" data-name="recs">' + this.navbar('Recommendations', '<a href="#" class="link icon-only" data-act="acol-share" aria-label="Share recommendations"><i class="icon ph ph-export" style="font-size:24px"></i></a>') + '<div class="page-content"><div data-recs-body="' + this.esc(k) + '" style="max-width:680px;margin:0 auto;padding-bottom:40px">' + this.recBody(k) + '</div></div></div>';
   }
   recBody(k) {
     const r = this.RECS[k], w = this.W[k], own = !!w.me, items = this.recItems(k, own);
@@ -2453,8 +2456,8 @@ class Component extends DCLogic {
   }
   acolHtml(id) {
     const c = this.acol(id), own = c && this.W[c.by].me;
-    const right = !c ? '' : own ? '<a href="/collection/' + id + '/edit/" class="link" style="font-weight:600">Edit</a>' : '<a href="#" class="link icon-only" data-act="acol-share" aria-label="Share collection"><i class="icon ph ph-export" style="font-size:24px"></i></a>';
-    return '<div class="page" data-name="acol">' + this.navbar('Collection', right) + '<div class="page-content"><div data-acol-body="' + id + '" style="max-width:680px;margin:0 auto;padding-bottom:40px">' + this.acolBody(id) + '</div></div></div>';
+    const right = !c ? '' : own ? '<a href="/collection/' + encodeURIComponent(id) + '/edit/" class="link" style="font-weight:600">Edit</a>' : '<a href="#" class="link icon-only" data-act="acol-share" aria-label="Share collection"><i class="icon ph ph-export" style="font-size:24px"></i></a>';
+    return '<div class="page" data-name="acol">' + this.navbar('Collection', right) + '<div class="page-content"><div data-acol-body="' + this.esc(id) + '" style="max-width:680px;margin:0 auto;padding-bottom:40px">' + this.acolBody(id) + '</div></div></div>';
   }
   acolBody(id) {
     const c = this.acol(id);
@@ -3955,19 +3958,19 @@ class Component extends DCLogic {
   }
   tagBtn(t) {
     const on = this.followedTags().includes(t);
-    return '<button data-act="tag-follow" data-tag="' + t + '" style="flex:none;width:auto;white-space:nowrap;height:36px;padding:0 18px;border:0;border-radius:999px;display:flex;align-items:center;gap:6px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;background:' + (on ? 'var(--bg-recess)' : 'var(--ani-accent)') + ';color:' + (on ? 'var(--fg1)' : 'var(--ani-on-accent)') + '">' + (on ? '<i class="ph ph-check" style="font-size:16px"></i>Following' : 'Follow') + '</button>';
+    return '<button data-act="tag-follow" data-tag="' + this.esc(t) + '" style="flex:none;width:auto;white-space:nowrap;height:36px;padding:0 18px;border:0;border-radius:999px;display:flex;align-items:center;gap:6px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;background:' + (on ? 'var(--bg-recess)' : 'var(--ani-accent)') + ';color:' + (on ? 'var(--fg1)' : 'var(--ani-on-accent)') + '">' + (on ? '<i class="ph ph-check" style="font-size:16px"></i>Following' : 'Follow') + '</button>';
   }
   tagHtml(raw) {
-    const t = decodeURIComponent(raw).toLowerCase().replace(/^#/, ''), re = new RegExp('#' + t.replace(/[^\w]/g, '') + '(?![\\w])', 'i'), seen = {};
+    let t = String(raw); try { t = decodeURIComponent(t); } catch (e) { /* keep the raw text */ } t = t.toLowerCase().replace(/^#/, ''); const et = this.esc(t), re = new RegExp('#' + t.replace(/[^\w]/g, '') + '(?![\\w])', 'i'), seen = {};
     const all = [...this.N.subs, ...this.N.popular, ...this.replies].filter(n => n.text && !seen[n.id] && (seen[n.id] = 1) && re.test(this.plain(n)));
     const shown = all.filter(n => !this.modHidden(n) && this.canSee(n)), hidden = all.length - shown.length, people = new Set(shown.map(n => n.w)).size;
     const meta = shown.length ? shown.length + (shown.length === 1 ? ' post' : ' posts') + ' · ' + people + (people === 1 ? ' person' : ' people') : 'Public posts';
     const body = shown.length ? shown.map(n => this.postHtml(n, 'public')).join('')
-      : '<div data-empty style="display:flex;flex-direction:column;align-items:center;gap:12px;max-width:340px;margin:0 auto;padding:40px 24px 64px;text-align:center"><span style="width:64px;height:64px;border-radius:999px;display:grid;place-items:center;background:var(--bg-recess);color:var(--fg1)"><i class="ph ph-hash" style="font-size:30px"></i></span><span style="font-size:20px;font-weight:700;line-height:1.25;color:var(--fg1)">Nothing tagged yet.</span><span style="font-size:15px;line-height:1.45;color:var(--fg2);text-wrap:pretty">Public posts tagged #' + t + ' show up here as they’re published. Follow the tag to see them in For You.</span></div>';
-    return `<div class="page" data-name="tag" data-tag="${this.esc(t)}">${this.navbar('#' + t, '<a href="#" class="link icon-only" data-act="share"><i class="icon ph ph-export" style="font-size:24px"></i></a>')}
+      : '<div data-empty style="display:flex;flex-direction:column;align-items:center;gap:12px;max-width:340px;margin:0 auto;padding:40px 24px 64px;text-align:center"><span style="width:64px;height:64px;border-radius:999px;display:grid;place-items:center;background:var(--bg-recess);color:var(--fg1)"><i class="ph ph-hash" style="font-size:30px"></i></span><span style="font-size:20px;font-weight:700;line-height:1.25;color:var(--fg1)">Nothing tagged yet.</span><span style="font-size:15px;line-height:1.45;color:var(--fg2);text-wrap:pretty">Public posts tagged #' + et + ' show up here as they’re published. Follow the tag to see them in For You.</span></div>';
+    return `<div class="page" data-name="tag" data-tag="${et}">${this.navbar('#' + t, '<a href="#" class="link icon-only" data-act="share"><i class="icon ph ph-export" style="font-size:24px"></i></a>')}
       <div class="page-content"><div style="max-width:680px;margin:0 auto">
         <div style="display:flex;align-items:center;gap:14px;padding:20px 20px 12px">
-          <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:28px;font-weight:700;letter-spacing:-0.02em;line-height:1.15;color:var(--fg1);overflow-wrap:anywhere">#${t}</span><span style="font-size:14px;color:var(--fg3)">${meta}</span></span>
+          <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:28px;font-weight:700;letter-spacing:-0.02em;line-height:1.15;color:var(--fg1);overflow-wrap:anywhere">#${et}</span><span style="font-size:14px;color:var(--fg3)">${meta}</span></span>
           ${this.tagBtn(t)}
         </div>
         ${hidden ? '<div style="display:flex;align-items:center;gap:10px;margin:0 16px 8px;padding:10px 14px;border-radius:16px;background:var(--bg-recess);font-size:14px;line-height:1.35;color:var(--fg2)"><i class="ph ph-funnel-simple" style="flex:none;font-size:18px;color:var(--fg1)"></i><span style="flex:1">' + hidden + (hidden === 1 ? ' post is' : ' posts are') + ' hidden by your mutes and filters.</span><a href="#" data-act="mod-settings" style="flex:none;font-weight:600;color:var(--ani-link)">Manage</a></div>' : ''}
@@ -3990,7 +3993,7 @@ class Component extends DCLogic {
   navbar(title, right) {
     return `<div class="navbar"><div class="navbar-bg"></div><div class="navbar-inner sliding">
       <div class="left"><a href="#" class="link back"><i class="icon icon-back"></i><span class="if-not-md">Back</span></a></div>
-      <div class="title">${title}</div><div class="right">${right}</div></div></div>`;
+      <div class="title">${this.esc(title)}</div><div class="right">${right}</div></div></div>`;
   }
 
   authors(id) { const a = this.A[id]; return [a.w].concat(a.co || []).map(k => this.creator(k)); }
@@ -4374,7 +4377,7 @@ class Component extends DCLogic {
     if (bl) actions = '<button data-act="unblock" data-w="' + k + '" style="flex:none;width:auto;white-space:nowrap;height:36px;padding:0 18px;border:0;border-radius:999px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;background:var(--bg-elevated);color:var(--sys-red);box-shadow:inset 0 0 0 1px var(--line)">Unblock</button>';
     if (mu) actions += '<button data-act="unmute" data-w="' + k + '" aria-label="Unmute ' + w.name + '" style="flex:none;width:auto;white-space:nowrap;height:36px;padding:0 16px;border:0;border-radius:999px;display:flex;align-items:center;gap:6px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;background:var(--bg-recess);color:var(--fg1)"><i class="ph ph-speaker-simple-slash" style="font-size:17px"></i>Muted</button>';
     if (bl || mu) actions += '<div style="flex-basis:100%;display:flex;gap:12px;align-items:flex-start;margin-top:6px;padding:14px 16px;border-radius:20px;background:var(--bg-recess);text-align:left"><i class="ph ' + (bl ? 'ph-prohibit' : 'ph-speaker-simple-slash') + '" style="flex:none;font-size:22px;color:var(--fg1);margin-top:1px"></i><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><span style="font-size:15px;font-weight:600;color:var(--fg1)">' + (bl ? 'You blocked ' + w.name : 'Muted ' + this.muteLeft(k)) + '</span><span style="font-size:14px;line-height:1.45;color:var(--fg2);text-wrap:pretty">' + (bl ? 'Their posts are hidden and they can’t follow you or see yours.' : 'Their posts stay out of your feeds and threads. They don’t know.' + (this.mutes[k].notif ? ' Notifications from them are hidden too.' : '')) + '</span></span></div>';
-    return `<div class="page" data-name="writer" data-w="${k}">${this.navbar(w.name, right)}
+    return `<div class="page" data-name="writer" data-w="${this.esc(k)}">${this.navbar(w.name, right)}
       <div class="page-content">
         <div style="padding:24px 24px 0;display:flex;flex-direction:column;align-items:center;text-align:center">
           <div style="position:relative;align-self:stretch;display:flex;flex-direction:column;align-items:center">${this.bannerHtml(k)}<div style="position:relative;z-index:1;width:100%;display:flex;flex-direction:column;align-items:center">
@@ -5938,12 +5941,12 @@ class Component extends DCLogic {
       colors: { primary: this.ACC[this.accent][darkInit ? 'd' : 'l'][0] },
       routes: [
         { path: '/', async({ router, resolve, reject }) { const el = self.rootPages[router.view.el.id]; if (el) resolve({ el }); else reject(); } },
-        { path: '/article/:id/', async({ to, resolve }) { resolve({ content: self.articleHtml(to.params.id) }); } },
-        { path: '/writer/:id/', async({ to, resolve }) { resolve({ content: self.writerHtml(to.params.id) }); } },
-        { path: '/note/:id/', async({ to, resolve }) { resolve({ content: self.noteDetailHtml(to.params.id) }); } },
+        { path: '/article/:id/', async({ to, resolve }) { resolve({ content: self.has(self.A, to.params.id) ? self.articleHtml(to.params.id) : self.missingHtml() }); } },
+        { path: '/writer/:id/', async({ to, resolve }) { resolve({ content: self.has(self.W, to.params.id) ? self.writerHtml(to.params.id) : self.missingHtml() }); } },
+        { path: '/note/:id/', async({ to, resolve }) { resolve({ content: self.find(to.params.id) ? self.noteDetailHtml(to.params.id) : self.missingHtml() }); } },
         { path: '/tag/:t/', async({ to, resolve }) { resolve({ content: self.tagHtml(to.params.t) }); } },
-        { path: '/bio/:id/', async({ to, resolve }) { resolve({ content: self.bioPageHtml(to.params.id) }); } },
-        { path: '/edits/:id/', async({ to, resolve }) { resolve({ content: self.editsHtml(to.params.id) }); } },
+        { path: '/bio/:id/', async({ to, resolve }) { resolve({ content: self.has(self.W, to.params.id) && self.has(self.CX, to.params.id) ? self.bioPageHtml(to.params.id) : self.missingHtml() }); } },
+        { path: '/edits/:id/', async({ to, resolve }) { resolve({ content: self.find(to.params.id) ? self.editsHtml(to.params.id) : self.missingHtml() }); } },
         { path: '/search/', async({ to, resolve }) { resolve({ content: self.searchHtml(to.query.q || self.qp().get('q') || '') }); }, on: { pageInit(e, p) { const i = p.el.querySelector('[data-search]'), r = p.el.querySelector('[data-results]'); i.addEventListener('input', () => { r.innerHTML = self.searchResults(i.value); self.convertAll && self.convertAll(r); self.aiSearch(i.value, r); }); if (i.value) self.aiSearch(i.value, r); } } },
         { path: '/settings/account/', async({ resolve }) { resolve({ content: self.accountHtml() }); }, on: { pageInit(e, p) {
           const lt = p.el.querySelector('[data-lock-toggle]'), lr = p.el.querySelector('[data-lock-reqs]');
@@ -5969,7 +5972,7 @@ class Component extends DCLogic {
         { path: '/collection/new/', async({ to, resolve }) { resolve({ content: self.acolEditHtml(null, to.query.with) }); }, on: { pageInit(e, p) { self.cdBind(p); } } },
         { path: '/collection/:id/edit/', async({ to, resolve }) { resolve({ content: self.acolEditHtml(to.params.id) }); }, on: { pageInit(e, p) { self.cdBind(p); } } },
         { path: '/collection/:id/', async({ to, resolve }) { resolve({ content: self.acolHtml(to.params.id) }); }, on: { pageInit(e, p) { self.lfSlots(p.el); } } },
-        { path: '/recs/:k/', async({ to, resolve }) { resolve({ content: self.recHtml(to.params.k) }); } },
+        { path: '/recs/:k/', async({ to, resolve }) { resolve({ content: self.has(self.W, to.params.k) ? self.recHtml(to.params.k) : self.missingHtml() }); } },
         { path: '/settings/attribution/', async({ resolve }) { resolve({ content: self.attributionHtml() }); } }
       ]
     });
