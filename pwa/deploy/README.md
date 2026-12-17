@@ -20,6 +20,10 @@ Both files hold placeholders that start with `REPLACE_`. They are not valid unti
 - With no redirect on the way. Apple and Google both refuse a redirected file.
 - Emissary has no route for these two names, so the reverse proxy or CDN in front of it has to answer them. It has to serve `/app/*` as well. See `NOTES.md`, "Where the app is served".
 
+## Before you publish the Android app
+
+`assetlinks.json` uses `delegate_permission/common.handle_all_urls`, and Digital Asset Links work for a whole domain, not a folder. Once it is live, Android can offer to open any `https://qwerty.social/...` link in the Play app, not only links under `/app`. The TWA starts at `/app/AniF7v4.dc.html`, so links to member pages and the Emissary web UI could end up in the app too. Test a profile link and a `/signin` link on a device with the release build before you publish, and tell the owner if the app takes them. The Apple file does not have this problem: it claims only `/app/oauth/callback.html`.
+
 ## Checking
 
 After the files are live, `curl -sI https://qwerty.social/.well-known/apple-app-site-association` should show 200 and `application/json`. Apple caches the file through its CDN, so a change can take a day to reach phones. For Android, the Digital Asset Links tester in Google's documentation reads `assetlinks.json` for you.

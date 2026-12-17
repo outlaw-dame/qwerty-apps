@@ -182,6 +182,30 @@ test('a sign-up comes back in the tab the email opened, hours later, and works o
   expect((await take(page)).kind).toBe('invalid');
 });
 
+test('starting a sign-in does not cancel a sign-up that is waiting for its email, and each finishes on its own', async ({ page, context }) => {
+  const o = mockOAuth(context);
+  await page.goto(BLANK);
+  const up = new URL(await page.evaluate(() => window.QwertyAuth.begin({ create: true })));
+  const inAddr = await begin(page);
+  // Both are kept, one in each store
+  expect(await page.evaluate(() => localStorage.getItem('qwerty-oauth-signup'))).not.toBeNull();
+  expect(await page.evaluate(() => sessionStorage.getItem('qwerty-oauth-attempt'))).not.toBeNull();
+  // Finishing the sign-in leaves the sign-up for its own email link
+  await page.goto(o.authorize(inAddr));
+  expect((await take(page)).code).toMatch(/^code_/);
+  expect(await page.evaluate(() => sessionStorage.getItem('qwerty-oauth-attempt'))).toBeNull();
+  expect(await page.evaluate(() => localStorage.getItem('qwerty-oauth-signup'))).not.toBeNull();
+  // A second sign-up replaces the first, so the older state no longer works
+  const again = new URL(await page.evaluate(() => window.QwertyAuth.begin({ create: true })));
+  await page.goto(o.authorize(QWERTY + up.searchParams.get('next')));
+  expect((await take(page)).kind).toBe('invalid');
+  // A stray answer with an unknown state does not wipe the pending sign-up either
+  expect(await page.evaluate(() => localStorage.getItem('qwerty-oauth-signup'))).not.toBeNull();
+  await page.goto(o.authorize(QWERTY + again.searchParams.get('next')));
+  expect((await take(page)).code).toMatch(/^code_/);
+  expect(await page.evaluate(() => localStorage.getItem('qwerty-oauth-signup'))).toBeNull();
+});
+
 test('a plain sign-in still gets ten minutes, and only in its own tab', async ({ page, context }) => {
   const o = mockOAuth(page);
   await page.goto(BLANK);

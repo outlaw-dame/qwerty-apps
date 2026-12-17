@@ -41,7 +41,7 @@
   Permissions-Policy: accelerometer=(), bluetooth=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), serial=(), usb=()
 
 /oauth/callback.html
-  Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qwerty.social; font-src 'self' data:; connect-src 'self' https://qwerty.social; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://qwerty.social; object-src 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qwerty.social; font-src 'self' data:; connect-src 'self' https://qwerty.social; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://qwerty.social; object-src 'none'
   X-Frame-Options: DENY
   Cache-Control: no-cache
   X-Content-Type-Options: nosniff
@@ -49,7 +49,7 @@
   Permissions-Policy: accelerometer=(), bluetooth=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), serial=(), usb=()
 
 /oauth/callback.js
-  Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qwerty.social; font-src 'self' data:; connect-src 'self' https://qwerty.social; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://qwerty.social; object-src 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qwerty.social; font-src 'self' data:; connect-src 'self' https://qwerty.social; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://qwerty.social; object-src 'none'
   X-Frame-Options: DENY
   Cache-Control: no-cache
   X-Content-Type-Options: nosniff
@@ -57,7 +57,7 @@
   Permissions-Policy: accelerometer=(), bluetooth=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), serial=(), usb=()
 
 /oauth/client.json
-  Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qwerty.social; font-src 'self' data:; connect-src 'self' https://qwerty.social; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://qwerty.social; object-src 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qwerty.social; font-src 'self' data:; connect-src 'self' https://qwerty.social; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://qwerty.social; object-src 'none'
   X-Frame-Options: DENY
   Cache-Control: public, max-age=300
   X-Content-Type-Options: nosniff
@@ -65,7 +65,7 @@
   Permissions-Policy: accelerometer=(), bluetooth=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), serial=(), usb=()
 
 /manifest.webmanifest
-  Content-Security-Policy: default-src 'none'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qwerty.social; font-src 'self' data:; connect-src 'self' https://qwerty.social; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://qwerty.social; object-src 'none'
+  Content-Security-Policy: default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qwerty.social; font-src 'self' data:; connect-src 'self' https://qwerty.social; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://qwerty.social; object-src 'none'
   X-Frame-Options: DENY
   Cache-Control: public, max-age=300
   X-Content-Type-Options: nosniff

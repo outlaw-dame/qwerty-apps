@@ -93,7 +93,8 @@ test.describe('what the policy allows', () => {
   test('scripts come from this site only, and nothing inline or from a CDN', () => {
     for (const p of PATHS) {
       const d = directives(headersFor(p)['Content-Security-Policy']);
-      expect(d['script-src']).toEqual(["'self'", "'unsafe-eval'"]);
+      // Only pages that build code at run time keep 'unsafe-eval'. The callback page and the two documents do not.
+      expect(d['script-src']).toEqual(['/oauth/callback.html', '/oauth/callback.js', '/oauth/client.json'].includes(p) ? ["'self'"] : ["'self'", "'unsafe-eval'"]);
       expect(d['default-src']).toEqual(["'none'"]);
       expect(d['object-src']).toEqual(["'none'"]);
       expect(d['base-uri']).toEqual(["'none'"]);

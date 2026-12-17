@@ -6,10 +6,11 @@ handle_path /app/* {
 
 	@r0 path "/Onboarding.dc.html"
 	@r1 path "/AniF7v4.dc.html" "/AniF7v4 Newsfeed.dc.html"
-	@r2 path "/support.js" "/live-core.js" "/oauth/callback.html" "/oauth/callback.js"
-	@r3 path "/oauth/client.json" "/manifest.webmanifest"
-	@r4 path "/vendor/*"
-	@r5 path "/_ds/*" "/media/*"
+	@r2 path "/support.js" "/live-core.js"
+	@r3 path "/oauth/callback.html" "/oauth/callback.js"
+	@r4 path "/oauth/client.json" "/manifest.webmanifest"
+	@r5 path "/vendor/*"
+	@r6 path "/_ds/*" "/media/*"
 
 	header @r0 {
 		Content-Security-Policy "default-src 'none'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qwerty.social; font-src 'self' data:; connect-src 'self' https://qwerty.social; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self' https://qwerty.social; object-src 'none'"
@@ -39,7 +40,16 @@ handle_path /app/* {
 	}
 
 	header @r3 {
-		Content-Security-Policy "default-src 'none'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qwerty.social; font-src 'self' data:; connect-src 'self' https://qwerty.social; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://qwerty.social; object-src 'none'"
+		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qwerty.social; font-src 'self' data:; connect-src 'self' https://qwerty.social; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://qwerty.social; object-src 'none'"
+		X-Frame-Options "DENY"
+		Cache-Control "no-cache"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "accelerometer=(), bluetooth=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), serial=(), usb=()"
+	}
+
+	header @r4 {
+		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qwerty.social; font-src 'self' data:; connect-src 'self' https://qwerty.social; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://qwerty.social; object-src 'none'"
 		X-Frame-Options "DENY"
 		Cache-Control "public, max-age=300"
 		X-Content-Type-Options "nosniff"
@@ -47,7 +57,7 @@ handle_path /app/* {
 		Permissions-Policy "accelerometer=(), bluetooth=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), serial=(), usb=()"
 	}
 
-	header @r4 {
+	header @r5 {
 		Content-Security-Policy "default-src 'none'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qwerty.social; font-src 'self' data:; connect-src 'self' https://qwerty.social; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://qwerty.social; object-src 'none'"
 		X-Frame-Options "DENY"
 		Cache-Control "public, max-age=31536000, immutable"
@@ -56,7 +66,7 @@ handle_path /app/* {
 		Permissions-Policy "accelerometer=(), bluetooth=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), serial=(), usb=()"
 	}
 
-	header @r5 {
+	header @r6 {
 		Content-Security-Policy "default-src 'none'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qwerty.social; font-src 'self' data:; connect-src 'self' https://qwerty.social; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://qwerty.social; object-src 'none'"
 		X-Frame-Options "DENY"
 		Cache-Control "public, max-age=86400"

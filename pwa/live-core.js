@@ -328,13 +328,15 @@
   const here = () => location.origin + location.pathname;
   const clientId = () => canOAuth(location) ? new URL(QWERTY_CONFIG.clientDocument, here()).href : QWERTY_CONFIG.appClientId;
 
-  const readOne = (store, key, maxAge) => { try { const a = JSON.parse(store().getItem(key) || 'null'); return a && typeof a === 'object' ? { ...a, maxAge } : null; } catch (e) { return null; } };
+  const readOne = (store, key, maxAge, kind) => { try { const a = JSON.parse(store().getItem(key) || 'null'); return a && typeof a === 'object' ? { ...a, maxAge, kind } : null; } catch (e) { return null; } };
   // The attempt whose state the server sent back: this tab's sign-in, else the browser's sign-up. Its age limit comes from where it
   // was kept, never from what is stored in it.
-  const readAttempt = state => [readOne(() => sessionStorage, ATTEMPT_KEY, QWERTY_CONFIG.attemptMs), readOne(() => localStorage, SIGNUP_KEY, QWERTY_CONFIG.signUpAttemptMs)].find(a => a && a.s === state) || null;
-  const dropAttempt = () => {
-    try { sessionStorage.removeItem(ATTEMPT_KEY); } catch (e) { /* nothing stored */ }
-    try { localStorage.removeItem(SIGNUP_KEY); } catch (e) { /* nothing stored */ }
+  const readAttempt = state => [readOne(() => sessionStorage, ATTEMPT_KEY, QWERTY_CONFIG.attemptMs, 'signin'), readOne(() => localStorage, SIGNUP_KEY, QWERTY_CONFIG.signUpAttemptMs, 'signup')].find(a => a && a.s === state) || null;
+  // Removes one kind of attempt (sign-in lives in sessionStorage, sign-up in localStorage), or both with no argument. A flow only
+  // clears the kind it replaces or finishes, so starting a sign-in does not cancel a sign-up whose email is still unopened.
+  const dropAttempt = kind => {
+    if (kind !== 'signup') { try { sessionStorage.removeItem(ATTEMPT_KEY); } catch (e) { /* nothing stored */ } }
+    if (kind !== 'signin') { try { localStorage.removeItem(SIGNUP_KEY); } catch (e) { /* nothing stored */ } }
   };
 
   // True when `redirect` is an address this page may ask the server to return to. On the production origin that is one of the
@@ -362,7 +364,7 @@
     if (mode() === 'production' && framed()) throw new Error('Sign-in cannot start inside another page. Open qwerty. in its own tab.');
     const verifier = randomB64(32), state = randomB64(16), redirect = here(), id = clientId();
     if (!redirectOk(redirect)) throw new Error('Sign-in cannot start from this address. Open qwerty. from qwerty.social/app.');
-    try { dropAttempt(); (create ? localStorage : sessionStorage).setItem(create ? SIGNUP_KEY : ATTEMPT_KEY, JSON.stringify({ v: verifier, s: state, r: redirect, c: id, t: Date.now() })); } catch (e) { throw new Error('This browser will not keep the sign-in step. Turn off private storage limits and try again.'); }
+    try { dropAttempt(create ? 'signup' : 'signin'); (create ? localStorage : sessionStorage).setItem(create ? SIGNUP_KEY : ATTEMPT_KEY, JSON.stringify({ v: verifier, s: state, r: redirect, c: id, t: Date.now() })); } catch (e) { throw new Error('This browser will not keep the sign-in step. Turn off private storage limits and try again.'); }
     const q = new URLSearchParams({ response_type: 'code', client_id: id, redirect_uri: redirect, scope: QWERTY_CONFIG.scope, state, code_challenge: await challenge(verifier), code_challenge_method: 'S256' });
     const authorize = QWERTY_CONFIG.instance + '/oauth/authorize?' + q;
     return create ? signUpAddress(authorize) : authorize;
@@ -384,7 +386,8 @@
       history.replaceState(history.state, '', u.pathname + u.search + u.hash);
     } catch (e) { return null; }
     const a = readAttempt(got.state);
-    dropAttempt();
+    // Only the attempt this answer belongs to is consumed. A different pending attempt stays for its own return.
+    dropAttempt(a ? a.kind : 'signin');
     // `kind` lets a page word the result its own way: 'invalid' (not checked, so not used), 'cancelled', 'unavailable' or 'failed'.
     const fail = { error: 'That sign-in did not check out, so it was ignored. Start again.', kind: 'invalid' };
     if (!a || typeof a.s !== 'string' || typeof a.v !== 'string') return fail;

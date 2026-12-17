@@ -41,6 +41,10 @@ const STRICT = {
   'object-src': ["'none'"]
 };
 
+// The callback page and the two small documents never build code at run time, so they do not get 'unsafe-eval'. They sit on the
+// same origin as Emissary's session cookie, so anything they can do without eval is worth keeping off the table.
+const NO_EVAL = { ...STRICT, 'script-src': ["'self'"] };
+
 // The Onboarding page is shown inside the AniF7v4 app (an iframe overlay with embed=1), so it may be framed by pages of this site, and by nobody else.
 const ONBOARDING = { ...STRICT, 'frame-ancestors': ["'self'"] };
 
@@ -74,8 +78,9 @@ export const CACHE = {
 export const RULES = [
   { paths: ['/Onboarding.dc.html'], csp: ONBOARDING, frame: 'SAMEORIGIN', cache: CACHE.noCache },
   { paths: ['/AniF7v4.dc.html', '/AniF7v4 Newsfeed.dc.html'], csp: APP, frame: 'DENY', cache: CACHE.noCache },
-  { paths: ['/support.js', '/live-core.js', '/oauth/callback.html', '/oauth/callback.js'], csp: STRICT, frame: 'DENY', cache: CACHE.noCache },
-  { paths: ['/oauth/client.json', '/manifest.webmanifest'], csp: STRICT, frame: 'DENY', cache: CACHE.short },
+  { paths: ['/support.js', '/live-core.js'], csp: STRICT, frame: 'DENY', cache: CACHE.noCache },
+  { paths: ['/oauth/callback.html', '/oauth/callback.js'], csp: NO_EVAL, frame: 'DENY', cache: CACHE.noCache },
+  { paths: ['/oauth/client.json', '/manifest.webmanifest'], csp: NO_EVAL, frame: 'DENY', cache: CACHE.short },
   { paths: ['/vendor/*'], csp: STRICT, frame: 'DENY', cache: CACHE.immutable },
   { paths: ['/_ds/*', '/media/*'], csp: STRICT, frame: 'DENY', cache: CACHE.day }
 ];
