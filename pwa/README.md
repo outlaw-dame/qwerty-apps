@@ -11,7 +11,7 @@ This folder is the source of truth for Qwerty's apps. The native app in [`../ios
 | `Onboarding.dc.html` | The first-run flow: sign up or sign in (Mastodon / Bluesky), pick topics and accounts to follow, then hand over to the app. |
 | `support.js` | The page runtime that renders `.dc.html` pages (see below). |
 | `NOTES.md` | The project's design notes: decisions, what is built, platform rules and where assets live. Read it before changing anything. |
-| `vendor/` | Third-party libraries with their licences: Framework7 9.2.0, Framework7 Icons 5.0.5, Phosphor 2.1.1, Newsreader 5.3.0 (OFL), nav icons (Iconoir, Phosphor), onnxruntime-web 1.31.1, plus Qwerty's own `qwerty-ai/` (bring-your-own-key AI clients) and `qwerty-topics/` (on-device topic filters; the model loads only when topic filters are turned on). |
+| `vendor/` | Third-party libraries with their licences: Framework7 9.4.0, Framework7 Icons 5.0.5, Phosphor 2.1.1, Newsreader 5.3.0 (OFL), nav icons (Iconoir, Phosphor), onnxruntime-web 1.31.1, plus Qwerty's own `qwerty-ai/` (bring-your-own-key AI clients) and `qwerty-topics/` (on-device topic filters; the model loads only when topic filters are turned on). |
 | `media/` | Every photo, avatar, emoji, GIF, video and audio clip the pages use, with their format siblings. `media/README.md` explains the formats, `media/media-sources.js` and `media/audio/audio-sources.js` pick one per device, and `media/CREDITS.md` and `media/photos/credits.tsv` credit them. |
 | `_ds/bookwyrm-pwa-design-system-…/` | The design system the pages link: `colors_and_type.css` (colour and type tokens), `_ds_bundle.js`, its manifest and README. |
 

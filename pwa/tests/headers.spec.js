@@ -10,7 +10,7 @@ const deploy = new URL('../deploy/', import.meta.url);
 const pwa = fileURLToPath(new URL('../', import.meta.url));
 const read = name => readFileSync(new URL(name, deploy), 'utf8');
 
-const PATHS = ['/Onboarding.dc.html', '/AniF7v4.dc.html', '/AniF7v4 Newsfeed.dc.html', '/support.js', '/live-core.js', '/oauth/callback.html', '/oauth/callback.js', '/oauth/client.json', '/vendor/react-18.3.1/react.production.min.js', '/vendor/framework7-9.2.0/framework7-bundle.min.js', '/_ds/x/colors_and_type.css', '/media/logo.png'];
+const PATHS = ['/Onboarding.dc.html', '/AniF7v4.dc.html', '/AniF7v4 Newsfeed.dc.html', '/support.js', '/live-core.js', '/oauth/callback.html', '/oauth/callback.js', '/oauth/client.json', '/vendor/react-18.3.1/react.production.min.js', '/vendor/framework7-9.4.0/framework7-bundle.min.js', '/_ds/x/colors_and_type.css', '/media/logo.png'];
 const WATCHED = ['Content-Security-Policy', 'X-Frame-Options', 'Cache-Control', ...Object.keys(SECURITY)];
 
 // Every file a host would publish, as a path inside pwa/. Documentation, the tests and this folder are not published.

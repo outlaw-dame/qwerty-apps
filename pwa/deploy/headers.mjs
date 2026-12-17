@@ -75,7 +75,7 @@ export const RULES = [
   { paths: ['/Onboarding.dc.html'], csp: ONBOARDING, frame: 'SAMEORIGIN', cache: CACHE.noCache },
   { paths: ['/AniF7v4.dc.html', '/AniF7v4 Newsfeed.dc.html'], csp: APP, frame: 'DENY', cache: CACHE.noCache },
   { paths: ['/support.js', '/live-core.js', '/oauth/callback.html', '/oauth/callback.js'], csp: STRICT, frame: 'DENY', cache: CACHE.noCache },
-  { paths: ['/oauth/client.json'], csp: STRICT, frame: 'DENY', cache: CACHE.short },
+  { paths: ['/oauth/client.json', '/manifest.webmanifest'], csp: STRICT, frame: 'DENY', cache: CACHE.short },
   { paths: ['/vendor/*'], csp: STRICT, frame: 'DENY', cache: CACHE.immutable },
   { paths: ['/_ds/*', '/media/*'], csp: STRICT, frame: 'DENY', cache: CACHE.day }
 ];
