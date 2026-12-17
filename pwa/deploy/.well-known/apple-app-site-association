@@ -1,0 +1,15 @@
+{
+  "applinks": {
+    "details": [
+      {
+        "appIDs": ["REPLACE_APPLE_TEAM_ID.social.qwerty.app"],
+        "components": [
+          { "/": "/app/oauth/callback.html", "comment": "The sign-in return address. Nothing else is claimed." }
+        ]
+      }
+    ]
+  },
+  "webcredentials": {
+    "apps": ["REPLACE_APPLE_TEAM_ID.social.qwerty.app"]
+  }
+}

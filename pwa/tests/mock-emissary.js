@@ -88,5 +88,16 @@ export function mockOAuth(page, { tokenStatus = 0, tokenType = 'Bearer', routes 
     }
     return back.href;
   };
-  return { calls, authorize, authorizes, tokens, revokes, codes };
+  // GET /register?next=... as Emissary answers it once the person has made an account: it returns to `next` only when that is a
+  // path on its own host (handler/signin.go registrationReturnPath), so this does the same and then plays the authorize request.
+  // Returns where the browser ends up, or null when `next` would have been dropped. `registers` lists every `next` that arrived.
+  const registers = [];
+  const register = (url, how = 'ok') => {
+    const u = new URL(url), next = u.searchParams.get('next') || '';
+    registers.push(next);
+    if (u.origin + u.pathname !== QWERTY + '/register') throw new Error('not the register address');
+    if (!/^\/oauth\/authorize\?/.test(next) || /\\|#/.test(next) || next.length > 2000) return null;
+    return authorize(QWERTY + next, how);
+  };
+  return { calls, authorize, register, authorizes, registers, tokens, revokes, codes };
 }

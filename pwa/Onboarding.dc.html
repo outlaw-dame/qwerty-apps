@@ -72,7 +72,7 @@ button:focus-visible,a:focus-visible,[data-focus-msg]:focus-visible{outline:2px 
     <div data-screen-label="Welcome A" style="flex:1;min-height:0;display:flex;flex-direction:column;align-items:center;padding:24px 28px 20px;box-sizing:border-box;overflow-y:auto">
       <div style="flex:1;min-height:24px"></div>
       <div style="display:flex;flex-direction:column;align-items:center;gap:16px;text-align:center;max-width:440px">
-        <div style="font-family:var(--font-display);font-size:64px;font-weight:800;letter-spacing:-0.05em;line-height:1;color:var(--fg1)">qwerty.</div>
+        <span style="display:block;padding:12px 18px;border-radius:22px;background:#FFFFFF;box-shadow:inset 0 0 0 1px var(--line)"><img src="media/logo.svg" alt="qwerty." width="196" height="60" style="display:block"></span>
         <p style="margin:0;font-family:var(--font-serif);font-style:italic;font-size:22px;line-height:1.35;color:var(--fg2);text-wrap:balance">Read, write and subscribe across the open web.</p>
         <div style="display:flex;flex-wrap:wrap;justify-content:center;gap:8px;margin-top:8px">
           <span style="display:flex;align-items:center;gap:6px;height:30px;padding:0 12px;border-radius:999px;background:var(--bg-recess);font-size:13px;font-weight:500;color:var(--fg2)"><i class="ph ph-mastodon-logo" style="font-size:16px"></i>Mastodon</span>
@@ -103,7 +103,7 @@ button:focus-visible,a:focus-visible,[data-focus-msg]:focus-visible{outline:2px 
         </div>
       </div>
       <div style="{{ v.sWelBText }}">
-        <div style="font-family:var(--font-display);font-size:22px;font-weight:800;letter-spacing:-0.04em;color:var(--fg1)">qwerty.</div>
+        <span style="display:block;align-self:flex-start;padding:6px 10px;border-radius:12px;background:#FFFFFF;box-shadow:inset 0 0 0 1px var(--line)"><img src="media/logo.svg" alt="qwerty." width="82" height="25" style="display:block"></span>
         <h1 style="margin:0;font-family:var(--font-display);font-size:34px;font-weight:800;letter-spacing:-0.03em;line-height:1.1;text-wrap:balance">Content and writing worth subscribing to.</h1>
         <p style="margin:0;font-size:17px;line-height:1.45;color:var(--fg2);text-wrap:pretty">Follow creators, publications and writers across Mastodon, Bluesky and the Open Social Web. Support the ones you enjoy.</p>
         <div style="display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:10px">
@@ -1985,8 +1985,9 @@ class Component extends DCLogic {
     this.setState({ hoBusy: 'Opening qwerty.social…', ho: null });
     try {
       this.saveChoices();
-      const url = await QwertyAuth.begin();
-      if (url.indexOf(QWERTY_CONFIG.instance + '/oauth/authorize?') !== 0) throw new Error('Sign-in could not start. Try again.');
+      // A new person goes to the sign-up page first and comes back to the same sign-in request afterwards.
+      const create = this.state.path === 'new', url = await QwertyAuth.begin({ create });
+      if (url.indexOf(QWERTY_CONFIG.instance + (create ? QWERTY_CONFIG.registerPath + '?next=' : '/oauth/authorize?')) !== 0) throw new Error('Sign-in could not start. Try again.');
       location.assign(url);
     } catch (e) { this.focusMsg = true; this.setState({ hoBusy: '', ho: { kind: 'failed', text: e && e.message ? e.message : 'Sign-in could not start. Try again.' } }); }
   };

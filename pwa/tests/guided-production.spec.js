@@ -19,7 +19,13 @@ test.beforeEach(async ({ page }) => { await isolate(page); });
 async function server(page, { how = 'ok', routes = {}, ...opts } = {}) {
   const ctl = { how }, o = mockOAuth(page, { ...opts, routes: { ...API, ...routes } });
   await page.route(/^https:\/\/qwerty\.social\/oauth\/authorize/, route => route.fulfill({ status: 302, headers: { Location: o.authorize(route.request().url(), ctl.how) } }));
-  return { o, ctl };
+  // Sign-up on qwerty.social. A browser follows a fulfilled redirect without asking page.route again, so the sign-up page and the
+  // authorize request it returns to are answered in one hop.
+  await page.route(/^https:\/\/qwerty\.social\/register(\?|$)/, route => {
+    const to = o.register(route.request().url(), ctl.how);
+    return to ? route.fulfill({ status: 302, headers: { Location: to } }) : route.fulfill({ status: 400, contentType: 'text/plain', body: 'next dropped' });
+  });
+  return { o, ctl, registers: o.registers };
 }
 
 const button = (page, name) => page.getByRole('button', { name, exact: typeof name === 'string' });
@@ -41,8 +47,8 @@ async function expectNoTokenUi(page) {
 }
 
 // Welcome, Get started, skip the interests (or pick some), accept the rules, and stand on the hand-off step.
-async function toConnect(page, topics = []) {
-  await page.goto(OB);
+async function toConnect(page, topics = [], url = OB) {
+  await page.goto(url);
   await button(page, 'Get started').click();
   for (const t of topics) await page.getByRole('button', { name: new RegExp('\\s' + t + '$') }).click();
   if (topics.length) {
@@ -161,9 +167,19 @@ test.describe('no token field in production', () => {
   });
 });
 
+test.describe('the logo', () => {
+  test('the welcome screen shows the qwerty. logo from this repo, and it loads', async ({ page }) => {
+    await page.goto(OB);
+    const img = page.getByRole('img', { name: 'qwerty.' });
+    await expect(img).toBeVisible();
+    expect(await img.getAttribute('src')).toBe('media/logo.svg');
+    await expect.poll(() => img.evaluate(i => i.complete && i.naturalWidth)).toBeGreaterThan(0);
+  });
+});
+
 test.describe('the hand-off', () => {
   test('Get started sends the person to qwerty.social with code, S256, state, read write and this page as the client', async ({ page }) => {
-    const { o } = await server(page);
+    const { o, registers } = await server(page);
     await toConnect(page);
     await expect(heading(page)).toHaveText('Continue on qwerty.social');
     await expect(page.getByText('You’ll create your account on qwerty.social. It is run by the qwerty. team.')).toBeVisible();
@@ -172,6 +188,8 @@ test.describe('the hand-off', () => {
     await expect(page.getByText(/resume|automatically/i)).toHaveCount(0);
     await button(page, CREATE).click();
     await expect(page.getByText(SIGNED)).toBeVisible();
+    // Create account lands on sign-up first, which hands back to the same authorize request
+    expect(registers).toHaveLength(1);
     expect(o.authorizes).toHaveLength(1);
     const q = o.authorizes[0];
     expect(Object.keys(q).sort()).toEqual(['client_id', 'code_challenge', 'code_challenge_method', 'redirect_uri', 'response_type', 'scope', 'state']);
@@ -184,6 +202,32 @@ test.describe('the hand-off', () => {
     expect(q.client_id).toBe('http://127.0.0.1:8099/oauth/client.json');
     expect(o.tokens).toHaveLength(1);
     expect(o.tokens[0].redirect_uri).toBe(OB);
+  });
+
+  test('Create account goes to sign-up with only the authorize request as next, and nothing else', async ({ page }) => {
+    const { o, registers } = await server(page);
+    // Whatever the page's own address carries, the sign-up address is built from the authorize request alone
+    await toConnect(page, [], OB + '?next=%2F%2Fevil.example&redirect_uri=https%3A%2F%2Fevil.example#next=//evil.example');
+    await button(page, CREATE).click();
+    await expect(page.getByText(SIGNED)).toBeVisible();
+    expect(registers).toHaveLength(1);
+    expect(registers[0]).toMatch(/^\/oauth\/authorize\?/);
+    expect(registers[0]).not.toMatch(/evil/);
+    // The authorize request the server saw after sign-up is the one the page made, with its own state and challenge
+    expect(o.authorizes).toHaveLength(1);
+    expect(new URLSearchParams(registers[0].split('?')[1]).get('state')).toBe(o.authorizes[0].state);
+    // And the code it got back worked: the verifier from before the detour was still there
+    expect(o.tokens).toHaveLength(1);
+  });
+
+  test('Sign in goes straight to authorize and never to sign-up', async ({ page }) => {
+    const { o, registers } = await server(page);
+    await page.goto(OB);
+    await button(page, /I already have an account/).click();
+    await button(page, SIGNIN).click();
+    await expect(page.getByText(SIGNED)).toBeVisible();
+    expect(registers).toEqual([]);
+    expect(o.authorizes).toHaveLength(1);
   });
 
   test('Sign in uses the same hand-off with its own words', async ({ page }) => {
@@ -489,12 +533,13 @@ test.describe('keyboard and motion', () => {
 });
 
 // ---- Flags, framing and the embed message in production ----
-const PROD_ORIGIN = 'https://app.qwerty.social';
-// Serves the real files under the production origin, so the page runs exactly as it would there.
+const PROD_ORIGIN = 'https://qwerty.social/app';
+// Serves the real files under the production origin, so the page runs exactly as it would there. Call it after server(), so
+// that it is asked before the mock of the rest of qwerty.social.
 async function asProductionOrigin(page) {
   await page.route(PROD_ORIGIN + '/**', async route => {
     const u = new URL(route.request().url());
-    const r = await fetch('http://127.0.0.1:8099' + u.pathname);
+    const r = await fetch('http://127.0.0.1:8099' + u.pathname.slice('/app'.length));
     await route.fulfill({ status: r.status, contentType: r.headers.get('content-type') || 'text/plain', body: Buffer.from(await r.arrayBuffer()) });
   });
 }
@@ -525,8 +570,8 @@ test.describe('production ignores the demo flags', () => {
   }
 
   test('on the production origin the same flags in the query do nothing either', async ({ page }) => {
-    await asProductionOrigin(page);
     await server(page);
+    await asProductionOrigin(page);
     await page.goto(PROD_ORIGIN + '/Onboarding.dc.html?embed=1&frame=1&step=done&si=1&demo=1');
     await expect(button(page, 'Get started')).toBeVisible();
     await expect(page.getByText(/You’re all set/)).toHaveCount(0);

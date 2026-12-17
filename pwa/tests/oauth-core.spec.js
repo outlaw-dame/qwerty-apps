@@ -56,27 +56,168 @@ test('the client document names this page as the client and the redirect', async
   expect(r.status()).toBe(200);
   const j = await r.json();
   expect(j.client_name).toBe('qwerty.');
-  expect(new URL(j.client_id).pathname).toBe('/oauth/client.json');
+  expect(new URL(j.client_id).pathname).toBe('/app/oauth/client.json');
   expect(j.redirect_uris.length).toBeGreaterThan(0);
-  // The iOS app's custom scheme is the one redirect that is not https (see ios/README.md).
-  const web = j.redirect_uris.filter(u => u !== 'qwerty://oauth');
-  expect(j.redirect_uris.length - web.length).toBeLessThanOrEqual(1);
-  for (const u of [j.client_id, j.client_uri, ...web]) expect(new URL(u).protocol).toBe('https:');
+  // No custom scheme: another app could claim it. The iOS app returns through the https callback page.
+  for (const u of [j.client_id, j.client_uri, j.logo_uri, ...j.redirect_uris]) expect(new URL(u).protocol).toBe('https:');
 });
 
-// Every address in the client document either is a file in this repo (served from the placeholder host) or is the placeholder host's
-// own root. A field pointing at a file that does not exist (the old logo_uri) makes the consent screen show a broken image.
-test('every address in client.json resolves to a file here or is the placeholder host', async () => {
+// One origin, one client id and one redirect set: the document the server fetches, QWERTY_CONFIG and the production origin list
+// must say the same thing, or sign-in fails at the consent screen with a message nobody can act on.
+test('client.json, QWERTY_CONFIG and the production origin agree', async ({ page }) => {
+  await page.goto(BLANK);
+  const cfg = await page.evaluate(() => JSON.parse(JSON.stringify(QWERTY_CONFIG)));
+  const j = JSON.parse(readFileSync(fileURLToPath(new URL('..', import.meta.url)) + 'oauth/client.json', 'utf8'));
+  expect(j.client_id).toBe(cfg.appClientId);
+  expect(cfg.productionOrigins).toEqual([cfg.instance]);
+  for (const u of [j.client_id, j.client_uri, j.logo_uri, ...cfg.redirectUris]) expect(new URL(u).origin, u).toBe(cfg.instance);
+  expect([...j.redirect_uris].sort()).toEqual([...cfg.redirectUris].sort());
+  expect(j.redirect_uris.every(u => /^https:\/\/qwerty\.social\/app\/[^?#]+$/.test(u))).toBe(true);
+});
+
+// Every address in the client document is a file in this repo, served under /app/. A field pointing at a file that does not
+// exist makes the consent screen show a broken image or a dead link.
+test('every address in client.json resolves to a file here', async () => {
   const root = fileURLToPath(new URL('..', import.meta.url));
   const j = JSON.parse(readFileSync(root + 'oauth/client.json', 'utf8'));
   const urls = Object.entries(j).filter(([k]) => k === 'client_id' || k.endsWith('_uri') || k.endsWith('_uris')).flatMap(([, v]) => [].concat(v));
-  expect(urls.length).toBeGreaterThan(2);
+  expect(urls.length).toBeGreaterThan(4);
+  expect(j.logo_uri).toBeTruthy();
   for (const u of urls) {
-    if (u === 'qwerty://oauth') continue;
     const x = new URL(u);
-    expect(x.host, u).toBe('app.qwerty.social');
-    if (x.pathname !== '/') expect(existsSync(root + decodeURIComponent(x.pathname.slice(1))), u).toBe(true);
+    expect(x.host, u).toBe('qwerty.social');
+    expect(x.pathname.startsWith('/app/'), u).toBe(true);
+    const rel = decodeURIComponent(x.pathname.slice('/app/'.length));
+    expect(rel && !rel.split('/').includes('..') && existsSync(root + rel), u).toBe(true);
   }
+  // The logo is a real PNG, which is what consent screens can show everywhere
+  expect(readFileSync(root + 'media/logo.png').subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
+});
+
+// The page under test is served from the production origin at the given path, as the proxy in front of Emissary would.
+async function onProduction(page, path) {
+  await page.route(QWERTY + '/app/**', async route => {
+    const u = new URL(route.request().url());
+    if (u.pathname === BLANK_PROD) return route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><script src="/app/live-core.js"></script>' });
+    const r = await fetch('http://127.0.0.1:8099/' + u.pathname.slice('/app/'.length));
+    await route.fulfill({ status: r.status, contentType: r.headers.get('content-type') || 'text/plain', body: Buffer.from(await r.arrayBuffer()) });
+  });
+  await page.goto(QWERTY + path);
+}
+const BLANK_PROD = '/app/Onboarding.dc.html';
+
+test('on the production origin begin() asks for the registered client and redirect, and takes no other address', async ({ page }) => {
+  await onProduction(page, BLANK_PROD);
+  const q = new URL(await begin(page)).searchParams;
+  expect(q.get('client_id')).toBe('https://qwerty.social/app/oauth/client.json');
+  expect(q.get('redirect_uri')).toBe('https://qwerty.social/app/Onboarding.dc.html');
+  // Another path on the same origin is not a registered redirect, so no sign-in starts from it and nothing is stored
+  await page.evaluate(() => sessionStorage.clear());
+  await page.route(QWERTY + '/app/other.html', r => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><script src="/app/live-core.js"></script>' }));
+  await page.goto(QWERTY + '/app/other.html');
+  expect(await page.evaluate(() => window.QwertyAuth.begin().then(() => 'started', e => e.message))).toMatch(/cannot start from this address/);
+  expect(await page.evaluate(() => sessionStorage.getItem('qwerty-oauth-attempt'))).toBeNull();
+});
+
+test('a return whose stored redirect is not a registered address is refused before any token request', async ({ page }) => {
+  const o = mockOAuth(page);
+  await onProduction(page, BLANK_PROD);
+  await begin(page);
+  await page.evaluate(() => { const a = JSON.parse(sessionStorage.getItem('qwerty-oauth-attempt')); a.r = 'https://qwerty.social/app/evil.html'; sessionStorage.setItem('qwerty-oauth-attempt', JSON.stringify(a)); });
+  const state = await page.evaluate(() => JSON.parse(sessionStorage.getItem('qwerty-oauth-attempt')).s);
+  await page.evaluate(([s, iss]) => history.replaceState(null, '', location.pathname + '?code=abc123&state=' + s + '&iss=' + encodeURIComponent(iss)), [state, QWERTY]);
+  const got = await take(page);
+  expect(got.error).toBeTruthy();
+  expect(got.kind).toBe('invalid');
+  expect(o.tokens).toHaveLength(0);
+});
+
+test('the sign-up address is /register with the authorize request as its only next, and nothing else can be made', async ({ page }) => {
+  await page.goto(BLANK);
+  const url = new URL(await page.evaluate(() => window.QwertyAuth.begin({ create: true })));
+  expect(url.origin + url.pathname).toBe(QWERTY + '/register');
+  expect([...url.searchParams.keys()]).toEqual(['next']);
+  const next = url.searchParams.get('next');
+  // The shape the server accepts: one path starting with a single slash, no backslash, no fragment, within its length cap
+  expect(next.startsWith('/oauth/authorize?')).toBe(true);
+  expect(next).not.toMatch(/^\/[\\/]|\\|#/);
+  expect(next.length).toBeLessThan(2000);
+  const inner = new URL(QWERTY + next).searchParams;
+  expect(inner.get('redirect_uri')).toBe(HERE);
+  expect(inner.get('state')).toBe(JSON.parse(await page.evaluate(() => localStorage.getItem('qwerty-oauth-signup'))).s);
+  // A hostile address bar does not reach it
+  await page.goto(BLANK + '?next=%2F%2Fevil.example&redirect_uri=https%3A%2F%2Fevil.example#next=//evil.example');
+  const hostile = new URL(await page.evaluate(() => window.QwertyAuth.begin({ create: true })));
+  expect(hostile.searchParams.get('next')).not.toMatch(/evil/);
+  // The builder itself refuses any other target
+  const bad = ['https://evil.example/oauth/authorize?a=1', QWERTY + '/signin?x=1', QWERTY + '/oauth/authorize/../x', QWERTY + '/oauth/authorize?a=1#frag', QWERTY + '/oauth/authorize?a=\\evil', QWERTY + '/oauth/authorize?a=' + 'x'.repeat(1900), 'http://qwerty.social/oauth/authorize?a=1', 'https://user@qwerty.social/oauth/authorize?a=1', 'javascript:alert(1)', ''];
+  for (const b of bad) expect(await page.evaluate(x => { try { return window.QwertyAuth.signUpAddress(x); } catch (e) { return 'refused'; } }, b), b).toBe('refused');
+  expect(await page.evaluate(x => window.QwertyAuth.signUpAddress(x), QWERTY + '/oauth/authorize?a=1')).toBe(QWERTY + '/register?next=' + encodeURIComponent('/oauth/authorize?a=1'));
+});
+
+test('a sign-up comes back in the tab the email opened, hours later, and works once', async ({ page, context }) => {
+  // On the context, so the new tab reaches the same mock server (and the same single-use codes)
+  const o = mockOAuth(context);
+  await page.goto(BLANK);
+  const url = new URL(await page.evaluate(() => window.QwertyAuth.begin({ create: true })));
+  // Only the sign-up attempt is kept, and in localStorage, so another tab of this browser can finish it
+  expect(await page.evaluate(() => sessionStorage.getItem('qwerty-oauth-attempt'))).toBeNull();
+  await page.evaluate(() => { const a = JSON.parse(localStorage.getItem('qwerty-oauth-signup')); a.t -= 3 * 60 * 60 * 1000; localStorage.setItem('qwerty-oauth-signup', JSON.stringify(a)); });
+  const back = o.authorize(QWERTY + url.searchParams.get('next'));
+  const tab = await context.newPage();
+  await tab.route('**' + BLANK + '*', r => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><script src="/live-core.js"></script>' }));
+  await tab.goto(back);
+  expect((await tab.evaluate(() => window.QwertyAuth.takeCallback())).code).toMatch(/^code_/);
+  expect(await tab.evaluate(() => localStorage.getItem('qwerty-oauth-signup'))).toBeNull();
+  const r = await tab.evaluate(async () => { const x = await window.QwertyAuth.exchange(); return x.error || x.session.token; });
+  expect(r).toMatch(/^at_/);
+  // The same address again finds nothing to finish
+  await tab.goto(back);
+  expect((await tab.evaluate(() => window.QwertyAuth.takeCallback())).kind).toBe('invalid');
+  // Past a day it is refused too
+  await page.goto(BLANK);
+  const late = new URL(await page.evaluate(() => window.QwertyAuth.begin({ create: true })));
+  await page.evaluate(() => { const a = JSON.parse(localStorage.getItem('qwerty-oauth-signup')); a.t -= 25 * 60 * 60 * 1000; localStorage.setItem('qwerty-oauth-signup', JSON.stringify(a)); });
+  await page.goto(o.authorize(QWERTY + late.searchParams.get('next')));
+  expect((await take(page)).kind).toBe('invalid');
+});
+
+test('a plain sign-in still gets ten minutes, and only in its own tab', async ({ page, context }) => {
+  const o = mockOAuth(page);
+  await page.goto(BLANK);
+  const plain = await begin(page);
+  expect(await page.evaluate(() => localStorage.getItem('qwerty-oauth-signup'))).toBeNull();
+  const tab = await context.newPage();
+  await tab.route('**' + BLANK + '*', r => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><script src="/live-core.js"></script>' }));
+  await tab.goto(o.authorize(plain));
+  expect((await tab.evaluate(() => window.QwertyAuth.takeCallback())).kind).toBe('invalid');
+  await page.goto(BLANK);
+  const old = await begin(page);
+  await page.evaluate(() => { const a = JSON.parse(sessionStorage.getItem('qwerty-oauth-attempt')); a.t -= 11 * 60 * 1000; sessionStorage.setItem('qwerty-oauth-attempt', JSON.stringify(a)); });
+  await page.goto(o.authorize(old));
+  expect((await take(page)).kind).toBe('invalid');
+});
+
+test('the callback page for the installed apps exists, removes the code from the address and sends nothing', async ({ page }) => {
+  const sent = [];
+  page.on('request', r => { if (!r.url().startsWith('http://127.0.0.1:8099/')) sent.push(r.url()); });
+  await page.goto('http://127.0.0.1:8099/oauth/callback.html?code=secret123&state=s&iss=https%3A%2F%2Fqwerty.social');
+  await expect(page.getByRole('heading', { name: 'You can go back to qwerty.' })).toBeVisible();
+  await expect.poll(() => page.evaluate(() => location.search)).toBe('');
+  expect(await page.evaluate(() => document.documentElement.outerHTML)).not.toContain('secret123');
+  expect(await page.evaluate(() => document.querySelector('meta[name=referrer]').content)).toBe('no-referrer');
+  expect(sent).toEqual([]);
+});
+
+test('the link-rule templates are valid JSON, keep their placeholders and claim only the callback address', async () => {
+  const dir = fileURLToPath(new URL('../deploy/.well-known/', import.meta.url));
+  const aasa = readFileSync(dir + 'apple-app-site-association', 'utf8'), links = readFileSync(dir + 'assetlinks.json', 'utf8');
+  const a = JSON.parse(aasa), l = JSON.parse(links);
+  expect(aasa).toContain('REPLACE_APPLE_TEAM_ID');
+  expect(links).toContain('REPLACE_SHA256_CERT_FINGERPRINT');
+  expect(links).toContain('REPLACE_ANDROID_PACKAGE_NAME');
+  expect(a.applinks.details[0].components.map(c => c['/'])).toEqual(['/app/oauth/callback.html']);
+  expect(l[0].relation).toEqual(['delegate_permission/common.handle_all_urls']);
 });
 
 test('a good sign-in trades the code for a token that lives only in sessionStorage, and is not logged', async ({ page }) => {
@@ -295,7 +436,7 @@ test('mode(): production is the default, demo for design review, dev only with ?
   expect(await f('file:///x/Onboarding.dc.html')).toBe('demo');
   expect(await f('http://example.com/Onboarding.dc.html')).toBe('demo');
   expect(await f('capacitor://localhost/onboarding.html')).toBe('demo');
-  expect(await f('https://app.qwerty.social/Onboarding.dc.html')).toBe('production');
+  expect(await f('https://qwerty.social/app/Onboarding.dc.html')).toBe('production');
 });
 
 // On the real origins the demo flags mean nothing, in any form. This is the one check (QWERTY_CONFIG.productionOrigins).
@@ -304,13 +445,13 @@ test('on a production origin no demo flag works, and the fragment is never read'
   const r = await page.evaluate(() => {
     const out = {};
     for (const o of QWERTY_CONFIG.productionOrigins) for (const q of ['?embed=1', '?frame=1', '?demo=1', '?step=done', '?si=1', '#embed=1&frame=1&step=done&si=1&demo=1'])
-      out[o + q] = [QwertyAuth.mode(new URL(o + '/Onboarding.dc.html' + q)), QwertyAuth.params(new URL(o + '/Onboarding.dc.html' + q + '&theme=md')).toString()];
+      out[o + q] = [QwertyAuth.mode(new URL(o + '/app/Onboarding.dc.html' + q)), QwertyAuth.params(new URL(o + '/app/Onboarding.dc.html' + q + '&theme=md')).toString()];
     return out;
   });
   for (const [k, v] of Object.entries(r)) { expect(v[0], k).toBe('production'); expect(v[1], k).not.toMatch(/embed|frame|demo|step|si=/); }
-  expect(Object.keys(r).length).toBe(12);
-  const lone = await page.evaluate(() => [QwertyAuth.isProductionOrigin(new URL('https://app.qwerty.social/x')), QwertyAuth.isProductionOrigin(new URL('https://app.qwerty.social.evil.example/x')), QwertyAuth.isProductionOrigin(new URL('http://127.0.0.1:8099/x'))]);
-  expect(lone).toEqual([true, false, false]);
+  expect(Object.keys(r).length).toBe(6);
+  const lone = await page.evaluate(() => ['https://qwerty.social/app/x', 'https://qwerty.social.evil.example/x', 'https://app.qwerty.social/x', 'http://qwerty.social/x', 'http://127.0.0.1:8099/x'].map(u => QwertyAuth.isProductionOrigin(new URL(u))));
+  expect(lone).toEqual([true, false, false, false, false]);
   // Elsewhere the fragment is not a source of flags either
   const hash = await page.evaluate(() => ['', '?live=https%3A%2F%2Femissary.test'].map(q => QwertyAuth.mode(new URL('http://127.0.0.1:8099/Onboarding.dc.html' + q + '#embed=1&step=done&si=1&frame=1'))));
   expect(hash).toEqual(['production', 'dev']);

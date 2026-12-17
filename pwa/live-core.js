@@ -189,20 +189,32 @@
   const QWERTY_CONFIG = Object.freeze({
     instance: 'https://qwerty.social',
     scope: 'read write',
-    // Used by the store wrappers, whose page address is not one the server could fetch a client document from.
-    appClientId: 'https://app.qwerty.social/oauth/client.json',
+    // The app is served from https://qwerty.social/app/, the same origin as the server, because Emissary refuses cross-origin
+    // writes (follow, unfollow, profile changes). This is also the client_id of the store wrappers, whose own page address is not
+    // one the server could fetch a client document from.
+    appClientId: 'https://qwerty.social/app/oauth/client.json',
+    // Exactly the redirect_uris in oauth/client.json. The server matches them exactly, and so does begin(), so a page at any
+    // other address on the production origin cannot start a sign-in. The callback page is the return address of the iOS app.
+    redirectUris: Object.freeze(['https://qwerty.social/app/Onboarding.dc.html', 'https://qwerty.social/app/oauth/callback.html']),
+    // Where a new person registers. 'next' brings them back to the authorize request once the account exists.
+    registerPath: '/register',
     clientDocument: 'oauth/client.json',
-    // The addresses the real app is served from. Demo, frame, embed, step and si flags are for design review hosts and mean
+    // The address the real app is served from. Demo, frame, embed, step and si flags are for design review hosts and mean
     // nothing here. This list is the only place that says which hosts those are.
-    productionOrigins: Object.freeze(['https://app.qwerty.social', 'https://qwerty.social']),
+    productionOrigins: Object.freeze(['https://qwerty.social']),
     // Other origins that may receive the embed message (exact origins, https only). Empty: only a parent on this page's own origin.
     embedParents: Object.freeze([]),
     attemptMs: 10 * 60 * 1000,
+    // Creating an account goes through an emailed link, which lasts 24 hours on the server and usually opens in a new tab, so a
+    // sign-up attempt waits that long and in localStorage (see begin).
+    signUpAttemptMs: 24 * 60 * 60 * 1000,
     tokenTimeout: 15000,
     revokeTimeout: 5000
   });
 
   const ATTEMPT_KEY = 'qwerty-oauth-attempt';
+  // The sign-up attempt, in localStorage. Same contents, read and deleted the same way.
+  const SIGNUP_KEY = 'qwerty-oauth-signup';
   // Set by takeCallback, used once by exchange. It lives in memory only, so a reload during sign-in just starts over.
   let waiting = null;
 
@@ -254,16 +266,44 @@
   const here = () => location.origin + location.pathname;
   const clientId = () => canOAuth(location) ? new URL(QWERTY_CONFIG.clientDocument, here()).href : QWERTY_CONFIG.appClientId;
 
-  const readAttempt = () => { try { const a = JSON.parse(sessionStorage.getItem(ATTEMPT_KEY) || 'null'); return a && typeof a === 'object' ? a : null; } catch (e) { return null; } };
-  const dropAttempt = () => { try { sessionStorage.removeItem(ATTEMPT_KEY); } catch (e) { /* nothing stored */ } };
+  const readOne = (store, key, maxAge) => { try { const a = JSON.parse(store().getItem(key) || 'null'); return a && typeof a === 'object' ? { ...a, maxAge } : null; } catch (e) { return null; } };
+  // The attempt whose state the server sent back: this tab's sign-in, else the browser's sign-up. Its age limit comes from where it
+  // was kept, never from what is stored in it.
+  const readAttempt = state => [readOne(() => sessionStorage, ATTEMPT_KEY, QWERTY_CONFIG.attemptMs), readOne(() => localStorage, SIGNUP_KEY, QWERTY_CONFIG.signUpAttemptMs)].find(a => a && a.s === state) || null;
+  const dropAttempt = () => {
+    try { sessionStorage.removeItem(ATTEMPT_KEY); } catch (e) { /* nothing stored */ }
+    try { localStorage.removeItem(SIGNUP_KEY); } catch (e) { /* nothing stored */ }
+  };
+
+  // True when `redirect` is an address this page may ask the server to return to. On the production origin that is one of the
+  // registered redirect_uris and nothing else. Elsewhere (a developer machine) it is this page, since the client document is
+  // served next to it.
+  const redirectOk = redirect => isProductionOrigin(location) ? QWERTY_CONFIG.redirectUris.includes(redirect) : redirect === here();
+
+  // The sign-up address for an authorize address this file built: /register with the authorize path and query as `next`.
+  // Emissary only follows a `next` that is a path on its own host, so this refuses anything that is not exactly the authorize
+  // endpoint of the one server, or that has a backslash, a fragment or a length the server would drop.
+  function signUpAddress(authorize) {
+    let u;
+    try { u = new URL(String(authorize)); } catch (e) { throw new Error('Sign-up could not start. Try again.'); }
+    const next = u.pathname + u.search;
+    if (u.origin !== QWERTY_CONFIG.instance || u.pathname !== '/oauth/authorize' || u.hash || u.username || u.password || next.indexOf('\\') >= 0 || next.length > 1800) throw new Error('Sign-up could not start. Try again.');
+    return QWERTY_CONFIG.instance + QWERTY_CONFIG.registerPath + '?next=' + encodeURIComponent(next);
+  }
 
   // Makes the address to send the person to. The caller navigates (location.assign). The verifier and state wait in sessionStorage.
-  async function begin() {
+  // With `create: true` the address is the server's sign-up page, which returns to the same authorize request afterwards. That
+  // return usually arrives in the tab the confirmation email opened, so then the attempt waits in localStorage instead, for at most
+  // a day, and is deleted on first read like the other. The verifier is useless without the code, which only qwerty.social hands
+  // out, to a registered address.
+  async function begin({ create = false } = {}) {
     if (mode() === 'production' && framed()) throw new Error('Sign-in cannot start inside another page. Open qwerty. in its own tab.');
     const verifier = randomB64(32), state = randomB64(16), redirect = here(), id = clientId();
-    try { sessionStorage.setItem(ATTEMPT_KEY, JSON.stringify({ v: verifier, s: state, r: redirect, c: id, t: Date.now() })); } catch (e) { throw new Error('This browser will not keep the sign-in step. Turn off private storage limits and try again.'); }
+    if (!redirectOk(redirect)) throw new Error('Sign-in cannot start from this address. Open qwerty. from qwerty.social/app.');
+    try { dropAttempt(); (create ? localStorage : sessionStorage).setItem(create ? SIGNUP_KEY : ATTEMPT_KEY, JSON.stringify({ v: verifier, s: state, r: redirect, c: id, t: Date.now() })); } catch (e) { throw new Error('This browser will not keep the sign-in step. Turn off private storage limits and try again.'); }
     const q = new URLSearchParams({ response_type: 'code', client_id: id, redirect_uri: redirect, scope: QWERTY_CONFIG.scope, state, code_challenge: await challenge(verifier), code_challenge_method: 'S256' });
-    return QWERTY_CONFIG.instance + '/oauth/authorize?' + q;
+    const authorize = QWERTY_CONFIG.instance + '/oauth/authorize?' + q;
+    return create ? signUpAddress(authorize) : authorize;
   }
 
   const DENIED = { access_denied: 'Sign-in was cancelled. You can try again whenever you like.', temporarily_unavailable: 'qwerty.social is busy right now. Try again in a moment.', server_error: 'qwerty.social had a problem. Try again in a moment.' };
@@ -281,12 +321,12 @@
       for (const k of keys) u.searchParams.delete(k);
       history.replaceState(history.state, '', u.pathname + u.search + u.hash);
     } catch (e) { return null; }
-    const a = readAttempt();
+    const a = readAttempt(got.state);
     dropAttempt();
     // `kind` lets a page word the result its own way: 'invalid' (not checked, so not used), 'cancelled', 'unavailable' or 'failed'.
     const fail = { error: 'That sign-in did not check out, so it was ignored. Start again.', kind: 'invalid' };
     if (!a || typeof a.s !== 'string' || typeof a.v !== 'string') return fail;
-    if (!(Date.now() - a.t < QWERTY_CONFIG.attemptMs) || a.t > Date.now() + 60000) return { error: 'That sign-in took too long. Start again.', kind: 'invalid' };
+    if (!(Date.now() - a.t < a.maxAge) || a.t > Date.now() + 60000) return { error: 'That sign-in took too long. Start again.', kind: 'invalid' };
     // Compared as plain strings; both are short random values this page made.
     if (typeof got.state !== 'string' || got.state !== a.s) return fail;
     // An error answer may arrive without iss (RFC 9207 only needs it to tell servers apart, and no code is in it), but one that
@@ -297,6 +337,7 @@
     }
     if (got.iss !== QWERTY_CONFIG.instance) return fail;
     if (typeof got.code !== 'string' || !/^[\x21-\x7E]{1,512}$/.test(got.code)) return fail;
+    if (!redirectOk(a.r)) return fail;
     waiting = { code: got.code, verifier: a.v, redirect: a.r, id: a.c };
     return { code: got.code };
   }
@@ -346,7 +387,7 @@
     waiting = null;
   }
 
-  root.QwertyAuth = Object.freeze({ mode, params, framed, embedTargets, isProductionOrigin, begin, takeCallback, exchange, session, signOut, challenge });
+  root.QwertyAuth = Object.freeze({ mode, params, framed, embedTargets, isProductionOrigin, begin, signUpAddress, takeCallback, exchange, session, signOut, challenge });
   root.QWERTY_CONFIG = QWERTY_CONFIG;
 
   root.QwertyLive = Object.freeze({ origin, tokenOk, open, confirm, setToken, forget, words, request, nextPath, text, plain, url, list });
