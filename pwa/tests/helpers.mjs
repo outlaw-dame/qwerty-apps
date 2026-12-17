@@ -1,22 +1,6 @@
-import { readFileSync } from 'node:fs';
-import { fileURLToPath } from 'node:url';
-
-const read = p => readFileSync(fileURLToPath(new URL('./node_modules/' + p, import.meta.url)));
-
-// The page loads React and Babel from unpkg. The tests serve the same pinned files from node_modules, so they run offline.
-const LIBS = {
-  'https://unpkg.com/react@18.3.1/umd/react.production.min.js': 'react/umd/react.production.min.js',
-  'https://unpkg.com/react-dom@18.3.1/umd/react-dom.production.min.js': 'react-dom/umd/react-dom.production.min.js',
-  'https://unpkg.com/@babel/standalone@7.29.0/babel.min.js': '@babel/standalone/babel.min.js'
-};
-
-// Keeps the page on this machine: libraries come from node_modules and every other outside address is refused.
+// Keeps the page on this machine: the pages load nothing from outside, so any request to another host is refused (and would show up as a failed check).
 export async function isolate(page) {
-  await page.route(u => !/^(127\.0\.0\.1|localhost)$/.test(u.hostname), route => {
-    const lib = LIBS[route.request().url()];
-    if (lib) return route.fulfill({ status: 200, contentType: 'text/javascript', headers: { 'Access-Control-Allow-Origin': '*' }, body: read(lib) });
-    return route.abort();
-  });
+  await page.route(u => !/^(127\.0\.0\.1|localhost)$/.test(u.hostname), route => route.abort());
 }
 
 // The page component is not exposed, so reach its logic object through React's fiber on a rendered node and run `fn(logic, arg)` there.
@@ -26,3 +10,20 @@ export const logic = (page, fn, arg) => page.evaluate(([src, a]) => {
   while (f && !(f.stateNode && f.stateNode.logic)) f = f.return;
   return (0, eval)('(' + src + ')')(f.stateNode.logic, a);
 }, [fn.toString(), arg]);
+
+export const button = (page, name) => page.getByRole('button', { name, exact: typeof name === 'string' });
+// Before the page has rendered, its raw template (with {{ }} placeholders) is in the document too, so skip that.
+export const heading = page => page.locator('[data-step-heading]').filter({ hasNotText: '{{' });
+// Welcome, Get started, skip the interests (or pick some), accept the rules, and stand on the hand-off step.
+export async function toConnect(page, topics = [], url = '/Onboarding.dc.html') {
+  await page.goto(url);
+  await button(page, 'Get started').click();
+  for (const t of topics) await page.getByRole('button', { name: new RegExp('\\s' + t + '$') }).click();
+  if (topics.length) {
+    await button(page, 'Continue').click();
+    await page.getByText('I do not give consent to auto-follow relevant hashtags').click();
+    await button(page, 'Continue').last().click();
+  } else await button(page, 'Set Up Later').click();
+  await page.getByRole('button', { name: /I agree to these rules/ }).click();
+  await button(page, 'Continue').click();
+}

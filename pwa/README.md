@@ -11,7 +11,7 @@ This folder is the source of truth for Qwerty's apps. The native app in [`../ios
 | `Onboarding.dc.html` | The first-run flow: sign up or sign in (Mastodon / Bluesky), pick topics and accounts to follow, then hand over to the app. |
 | `support.js` | The page runtime that renders `.dc.html` pages (see below). |
 | `NOTES.md` | The project's design notes: decisions, what is built, platform rules and where assets live. Read it before changing anything. |
-| `vendor/` | Third-party libraries with their licences: Framework7 9.2.0, Framework7 Icons 5.0.5, Phosphor 2.1.1, Newsreader 5.3.0 (OFL), nav icons (Iconoir, Phosphor), onnxruntime-web 1.31.1, plus Qwerty's own `qwerty-ai/` (bring-your-own-key AI clients) and `qwerty-topics/` (on-device topic filters; the model loads only when topic filters are turned on). |
+| `vendor/` | Third-party libraries with their licences: Framework7 9.4.0, Framework7 Icons 5.0.5, Phosphor 2.1.1, Newsreader 5.3.0 (OFL), nav icons (Iconoir, Phosphor), onnxruntime-web 1.31.1, plus Qwerty's own `qwerty-ai/` (bring-your-own-key AI clients) and `qwerty-topics/` (on-device topic filters; the model loads only when topic filters are turned on). |
 | `media/` | Every photo, avatar, emoji, GIF, video and audio clip the pages use, with their format siblings. `media/README.md` explains the formats, `media/media-sources.js` and `media/audio/audio-sources.js` pick one per device, and `media/CREDITS.md` and `media/photos/credits.tsv` credit them. |
 | `_ds/bookwyrm-pwa-design-system-…/` | The design system the pages link: `colors_and_type.css` (colour and type tokens), `_ds_bundle.js`, its manifest and README. |
 
@@ -32,7 +32,7 @@ Opening the files straight from disk (`file://`) does not work reliably, because
 A `.dc.html` page is not plain HTML: its markup sits inside an `<x-dc>` element and its logic in a `<script data-dc-script>` block, and `support.js` (a generated runtime, "dc-runtime") parses that and renders it with React. So:
 
 - **`support.js` is required.** Every page loads it with `<script src="./support.js">`. Without it the page shows nothing useful.
-- **It needs the network the first time.** `support.js` loads React 18.3.1 and ReactDOM from unpkg.com (with subresource integrity), and Babel standalone too when a page uses JSX. The pages also link Google Fonts (Roboto Flex, Material Symbols), `colors_and_type.css` imports Newsreader from Google Fonts, and onboarding fetches the joinmastodon.org server list. Everything else (libraries, fonts, media) is local.
+- **It needs no outside host to load.** React, ReactDOM and the fonts are in `vendor/`. The one thing a page may still fetch on its own is a picture or video from a feed's server (AniF7v4 pages), and the AI settings call the provider the person types in. Host headers are in `NOTES.md`, "Host headers".
 - **With those, it runs standalone** from any static server; no build step and no claude.ai viewer are needed. Some behaviour that talks to the design tool's host (`parent.postMessage`) simply has no listener outside it. This was checked by reading `support.js`, not by running the pages in a browser here.
 
 ## Fonts

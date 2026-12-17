@@ -2,7 +2,12 @@
 <html>
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="media/icons/icon-192.png">
+<link rel="apple-touch-icon" href="media/icons/icon-192.png">
+<script src="vendor/react-18.3.1/react.production.min.js"></script>
+<script src="vendor/react-18.3.1/react-dom.production.min.js"></script>
 <script src="./support.js"></script>
 <script src="./live-core.js"></script>
 </head>
@@ -10,17 +15,17 @@
 <x-dc>
 <helmet>
 <template id="__bundler_thumbnail"><svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><rect width="100" height="100" fill="#FBF8F3"></rect><text x="50" y="64" text-anchor="middle" font-family="-apple-system,Helvetica,Arial,sans-serif" font-size="44" font-weight="700" fill="#1A1714">q.</text></svg></template>
-<link rel="stylesheet" href="vendor/framework7-9.2.0/framework7-bundle.min.css">
+<link rel="stylesheet" href="vendor/framework7-9.4.0/framework7-bundle.min.css">
 <link rel="stylesheet" href="_ds/bookwyrm-pwa-design-system-4274cb5b-5ff4-4a86-b1a0-d0270052e9cf/colors_and_type.css">
 <link rel="stylesheet" href="vendor/newsreader-5.3.0/newsreader.css">
 <link rel="stylesheet" href="vendor/framework7-icons-5.0.5/css/framework7-icons.css">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Roboto+Flex:opsz,wght@8..144,300..800&display=swap">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:opsz,wght,FILL,GRAD@20..48,400,0..1,0">
+<link rel="stylesheet" href="vendor/roboto-flex-5.3.2/roboto-flex.css">
+<link rel="stylesheet" href="vendor/material-symbols-rounded-5.3.13/material-symbols-rounded.css">
 <link rel="stylesheet" href="vendor/phosphor-2.1.1/regular/style.css">
 <link rel="stylesheet" href="vendor/phosphor-2.1.1/fill/style.css">
 <style>i.nfi{position:relative;display:inline-block;width:1em;height:1em;line-height:1}i.nfi::after{content:"";position:absolute;left:50%;top:50%;width:1em;height:1em;transform:translate(-50%,-50%);background:currentColor;-webkit-mask:var(--nfi-r) center/contain no-repeat;mask:var(--nfi-r) center/contain no-repeat;pointer-events:none}i.nfi.ph-fill::after{-webkit-mask-image:var(--nfi-f);mask-image:var(--nfi-f)}</style>
 <script src="_ds/bookwyrm-pwa-design-system-4274cb5b-5ff4-4a86-b1a0-d0270052e9cf/_ds_bundle.js"></script>
-<script src="vendor/framework7-9.2.0/framework7-bundle.min.js"></script>
+<script src="vendor/framework7-9.4.0/framework7-bundle.min.js"></script>
 <script src="media/audio/audio-sources.js"></script>
 <script src="media/media-sources.js"></script>
 <script src="vendor/qwerty-ai/qwerty-ai.js"></script>
@@ -806,7 +811,7 @@ class Component extends DCLogic {
     const isBot = n => { const w = this.W[n.w], o = n.repostOf && this.find(n.repostOf); return (w && w.bot && !w.me) || (o && this.W[o.w] && this.W[o.w].bot); };
     if (id === 'home-subs') return mode === 'full' ? this.N.subs.filter(n => !isBot(n)) : [];
     if (mode === 'empty') return [];
-    const fy = mode === 'full' ? this.N.popular : [...this.N.popular, ...this.N.subs].filter(n => n.text && tags.some(t => new RegExp('#' + t + '(?![\\w])', 'i').test(n.text)));
+    const fy = mode === 'full' ? this.N.popular : [...this.N.popular, ...this.N.subs].filter(n => n.text && tags.some(t => new RegExp('#' + QwertyUI.reEsc(t) + '(?![\\w])', 'i').test(n.text)));
     return this.botsFY() ? fy : fy.filter(n => !isBot(n));
   }
   emptyHtml(id, as) {
@@ -842,7 +847,8 @@ class Component extends DCLogic {
   // The session, or null when the page was not opened with ?live=. Opened once; QwertyLive.open also takes a token out of the address bar.
   lfOn() {
     if (this.lf === undefined) {
-      const s = QwertyLive.open(this.qp().get('live'));
+      // On the production origin `live` means nothing: the page never opens a session for another server there (see QwertyAuth.mode()).
+      const s = QwertyLive.open(QwertyAuth.isProductionOrigin(location) ? '' : this.qp().get('live'));
       const mk = (id, route) => ({ id, st: 'idle', err: '', items: [], next: '', job: null, kind: '', route, nodes: new Map(), more: '', moreErr: '', lastAt: 0, noSug: false, refreshing: false });
       this.lf = s && { sess: s, bad: !!s.bad, cols: {}, gen: 0, draft: '', watching: false, feeds: { subs: mk('subs', this.LF_HOME), foryou: mk('foryou', this.LF_FY) } };
     }
@@ -1897,7 +1903,10 @@ class Component extends DCLogic {
     }).join('') + '</ul></div>';
   }
   fillSaved() { document.querySelectorAll('[data-saved-list]').forEach(el => { el.innerHTML = this.savedHtml(); }); }
-  esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;'); }
+  esc(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;').replace(/'/g, '&#39;'); }
+  // The id in a route comes from the address bar, so it only counts when the data has it as its own key.
+  has(o, k) { return Object.prototype.hasOwnProperty.call(o, k); }
+  missingHtml() { return '<div class="page" data-name="missing">' + this.navbar('Not found', '') + '<div class="page-content"><div data-empty style="max-width:340px;margin:0 auto;padding:64px 24px;text-align:center;font-size:16px;color:var(--fg2)">That page isn’t here.</div></div></div>'; }
   EMO = { books: '1f4da', sparkles: '2728', tea: '1f375', coffee: '2615', heart: '2764', fire: '1f525', tada: '1f389', pencil: '270f', moon: '1f319' };
   ST = {
     a: 'color:var(--ani-link);font-weight:500',
@@ -2411,7 +2420,7 @@ class Component extends DCLogic {
     return '<div style="padding:0 0 22px"><div style="max-width:680px;margin:0 auto;padding:0 20px 10px;font-size:17px;font-weight:700;color:var(--fg1)">Recommends</div><div style="padding:0 20px"><a href="/recs/' + k + '/" style="display:flex;align-items:center;gap:12px;padding:14px;border-radius:20px;background:var(--bg-recess);color:inherit">' + this.recIcon(r, 44) + '<span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:16px;font-weight:600;color:var(--fg1)">' + this.esc(r.name) + '</span><span style="font-size:13px;color:var(--fg3)">' + items.length + (items.length === 1 ? ' publication' : ' publications') + '</span></span>' + this.acolStack(items.map(x => x[0]), 'var(--bg-recess)') + '<i class="ph ph-caret-right" style="font-size:18px;color:var(--fg3)"></i></a></div></div>';
   }
   recHtml(k) {
-    return '<div class="page" data-name="recs">' + this.navbar('Recommendations', '<a href="#" class="link icon-only" data-act="acol-share" aria-label="Share recommendations"><i class="icon ph ph-export" style="font-size:24px"></i></a>') + '<div class="page-content"><div data-recs-body="' + k + '" style="max-width:680px;margin:0 auto;padding-bottom:40px">' + this.recBody(k) + '</div></div></div>';
+    return '<div class="page" data-name="recs">' + this.navbar('Recommendations', '<a href="#" class="link icon-only" data-act="acol-share" aria-label="Share recommendations"><i class="icon ph ph-export" style="font-size:24px"></i></a>') + '<div class="page-content"><div data-recs-body="' + this.esc(k) + '" style="max-width:680px;margin:0 auto;padding-bottom:40px">' + this.recBody(k) + '</div></div></div>';
   }
   recBody(k) {
     const r = this.RECS[k], w = this.W[k], own = !!w.me, items = this.recItems(k, own);
@@ -2447,8 +2456,8 @@ class Component extends DCLogic {
   }
   acolHtml(id) {
     const c = this.acol(id), own = c && this.W[c.by].me;
-    const right = !c ? '' : own ? '<a href="/collection/' + id + '/edit/" class="link" style="font-weight:600">Edit</a>' : '<a href="#" class="link icon-only" data-act="acol-share" aria-label="Share collection"><i class="icon ph ph-export" style="font-size:24px"></i></a>';
-    return '<div class="page" data-name="acol">' + this.navbar('Collection', right) + '<div class="page-content"><div data-acol-body="' + id + '" style="max-width:680px;margin:0 auto;padding-bottom:40px">' + this.acolBody(id) + '</div></div></div>';
+    const right = !c ? '' : own ? '<a href="/collection/' + encodeURIComponent(id) + '/edit/" class="link" style="font-weight:600">Edit</a>' : '<a href="#" class="link icon-only" data-act="acol-share" aria-label="Share collection"><i class="icon ph ph-export" style="font-size:24px"></i></a>';
+    return '<div class="page" data-name="acol">' + this.navbar('Collection', right) + '<div class="page-content"><div data-acol-body="' + this.esc(id) + '" style="max-width:680px;margin:0 auto;padding-bottom:40px">' + this.acolBody(id) + '</div></div></div>';
   }
   acolBody(id) {
     const c = this.acol(id);
@@ -2482,7 +2491,7 @@ class Component extends DCLogic {
   addToColSheet(k) {
     const w = this.W[k], first = w.name.split(' ')[0], mine = this.ACOLS.filter(c => this.W[c.by].me), I = n => '<i class="ph ' + n + '" style="font-size:24px"></i>';
     this.app.actions.create({ buttons: [[{ text: 'Add ' + first + ' to a collection. They show up right away, and can remove themselves at any time.', label: true },
-      ...mine.map(c => { const it = c.items.find(x => x[0] === k); return { text: this.esc(c.name), icon: I(it ? 'ph-check-circle' : 'ph-circle'), onClick: () => {
+      ...mine.map(c => { const it = c.items.find(x => x[0] === k); return { text: c.name, icon: I(it ? 'ph-check-circle' : 'ph-circle'), onClick: () => {
         if (!it && c.disc && w.optOut) { this.toast(first + ' opted out of being featured. Add them to a private collection instead.'); return; }
         if (it) { c.items = c.items.filter(x => x[0] !== k); this.toast('Removed from “' + c.name + '”.'); }
         else if (c.items.length >= 150) { this.toast('That collection is full. 150 accounts at most.'); return; }
@@ -3056,7 +3065,7 @@ class Component extends DCLogic {
     const go = (label, how) => { this.toast(label + '…'); this.aiAsk('You edit social media drafts. ' + how + ' Keep the author’s voice, language, @mentions, #hashtags, links, emoji and any Markdown or MFM syntax. Reply with the edited draft only.', text, 1200)
       .then(out => { if (!out) return; put(out); const t = this.app.toast.create({ text: label + ' done.', closeButton: true, closeButtonText: 'Undo', closeTimeout: 6000, position: 'bottom' }); t.on('closeButtonClick', () => put(text)); t.open(); })
       .catch(err => this.toast(err && err.message ? err.message : 'That didn’t work.')); };
-    this.app.actions.create({ buttons: [[{ text: 'Writing help · ' + this.esc(this.aiLabel(this.ai.chat)), label: true },
+    this.app.actions.create({ buttons: [[{ text: 'Writing help · ' + this.aiLabel(this.ai.chat), label: true },
       { text: 'Fix spelling and grammar', onClick: () => go('Proofreading', 'Fix spelling, grammar and punctuation only; change nothing else.') },
       { text: 'Make it shorter', onClick: () => go('Shortening', 'Make it shorter and clearer without losing the point.') },
       { text: 'Make it friendlier', onClick: () => go('Rewriting', 'Make the tone warmer and friendlier.') },
@@ -3115,7 +3124,7 @@ class Component extends DCLogic {
       this.convertAll(box);
     });
   }
-  mentionsHidden(t) { if (!t) return false; return Object.keys(this.W).some(k => this.hides(k) && new RegExp('@' + this.W[k].handle.split('@')[1] + '(?![\\w])', 'i').test(t)); }
+  mentionsHidden(t) { if (!t) return false; return Object.keys(this.W).some(k => this.hides(k) && new RegExp('@' + QwertyUI.reEsc(this.W[k].handle.split('@')[1]) + '(?![\\w])', 'i').test(t)); }
   MUTE_D = [['Indefinitely', 0], ['5 minutes', 3e5], ['30 minutes', 18e5], ['1 hour', 36e5], ['6 hours', 216e5], ['1 day', 864e5], ['3 days', 2592e5], ['7 days', 6048e5]];
   muteLeft(k) {
     const m = this.mutes[k]; if (!m || !m.until) return 'indefinitely';
@@ -3949,19 +3958,19 @@ class Component extends DCLogic {
   }
   tagBtn(t) {
     const on = this.followedTags().includes(t);
-    return '<button data-act="tag-follow" data-tag="' + t + '" style="flex:none;width:auto;white-space:nowrap;height:36px;padding:0 18px;border:0;border-radius:999px;display:flex;align-items:center;gap:6px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;background:' + (on ? 'var(--bg-recess)' : 'var(--ani-accent)') + ';color:' + (on ? 'var(--fg1)' : 'var(--ani-on-accent)') + '">' + (on ? '<i class="ph ph-check" style="font-size:16px"></i>Following' : 'Follow') + '</button>';
+    return '<button data-act="tag-follow" data-tag="' + this.esc(t) + '" style="flex:none;width:auto;white-space:nowrap;height:36px;padding:0 18px;border:0;border-radius:999px;display:flex;align-items:center;gap:6px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;background:' + (on ? 'var(--bg-recess)' : 'var(--ani-accent)') + ';color:' + (on ? 'var(--fg1)' : 'var(--ani-on-accent)') + '">' + (on ? '<i class="ph ph-check" style="font-size:16px"></i>Following' : 'Follow') + '</button>';
   }
   tagHtml(raw) {
-    const t = decodeURIComponent(raw).toLowerCase().replace(/^#/, ''), re = new RegExp('#' + t.replace(/[^\w]/g, '') + '(?![\\w])', 'i'), seen = {};
+    let t = String(raw); try { t = decodeURIComponent(t); } catch (e) { /* keep the raw text */ } t = t.toLowerCase().replace(/^#/, ''); const et = this.esc(t), re = new RegExp('#' + t.replace(/[^\w]/g, '') + '(?![\\w])', 'i'), seen = {};
     const all = [...this.N.subs, ...this.N.popular, ...this.replies].filter(n => n.text && !seen[n.id] && (seen[n.id] = 1) && re.test(this.plain(n)));
     const shown = all.filter(n => !this.modHidden(n) && this.canSee(n)), hidden = all.length - shown.length, people = new Set(shown.map(n => n.w)).size;
     const meta = shown.length ? shown.length + (shown.length === 1 ? ' post' : ' posts') + ' · ' + people + (people === 1 ? ' person' : ' people') : 'Public posts';
     const body = shown.length ? shown.map(n => this.postHtml(n, 'public')).join('')
-      : '<div data-empty style="display:flex;flex-direction:column;align-items:center;gap:12px;max-width:340px;margin:0 auto;padding:40px 24px 64px;text-align:center"><span style="width:64px;height:64px;border-radius:999px;display:grid;place-items:center;background:var(--bg-recess);color:var(--fg1)"><i class="ph ph-hash" style="font-size:30px"></i></span><span style="font-size:20px;font-weight:700;line-height:1.25;color:var(--fg1)">Nothing tagged yet.</span><span style="font-size:15px;line-height:1.45;color:var(--fg2);text-wrap:pretty">Public posts tagged #' + t + ' show up here as they’re published. Follow the tag to see them in For You.</span></div>';
-    return `<div class="page" data-name="tag" data-tag="${this.esc(t)}">${this.navbar('#' + t, '<a href="#" class="link icon-only" data-act="share"><i class="icon ph ph-export" style="font-size:24px"></i></a>')}
+      : '<div data-empty style="display:flex;flex-direction:column;align-items:center;gap:12px;max-width:340px;margin:0 auto;padding:40px 24px 64px;text-align:center"><span style="width:64px;height:64px;border-radius:999px;display:grid;place-items:center;background:var(--bg-recess);color:var(--fg1)"><i class="ph ph-hash" style="font-size:30px"></i></span><span style="font-size:20px;font-weight:700;line-height:1.25;color:var(--fg1)">Nothing tagged yet.</span><span style="font-size:15px;line-height:1.45;color:var(--fg2);text-wrap:pretty">Public posts tagged #' + et + ' show up here as they’re published. Follow the tag to see them in For You.</span></div>';
+    return `<div class="page" data-name="tag" data-tag="${et}">${this.navbar('#' + t, '<a href="#" class="link icon-only" data-act="share"><i class="icon ph ph-export" style="font-size:24px"></i></a>')}
       <div class="page-content"><div style="max-width:680px;margin:0 auto">
         <div style="display:flex;align-items:center;gap:14px;padding:20px 20px 12px">
-          <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:28px;font-weight:700;letter-spacing:-0.02em;line-height:1.15;color:var(--fg1);overflow-wrap:anywhere">#${t}</span><span style="font-size:14px;color:var(--fg3)">${meta}</span></span>
+          <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:28px;font-weight:700;letter-spacing:-0.02em;line-height:1.15;color:var(--fg1);overflow-wrap:anywhere">#${et}</span><span style="font-size:14px;color:var(--fg3)">${meta}</span></span>
           ${this.tagBtn(t)}
         </div>
         ${hidden ? '<div style="display:flex;align-items:center;gap:10px;margin:0 16px 8px;padding:10px 14px;border-radius:16px;background:var(--bg-recess);font-size:14px;line-height:1.35;color:var(--fg2)"><i class="ph ph-funnel-simple" style="flex:none;font-size:18px;color:var(--fg1)"></i><span style="flex:1">' + hidden + (hidden === 1 ? ' post is' : ' posts are') + ' hidden by your mutes and filters.</span><a href="#" data-act="mod-settings" style="flex:none;font-weight:600;color:var(--ani-link)">Manage</a></div>' : ''}
@@ -3984,7 +3993,7 @@ class Component extends DCLogic {
   navbar(title, right) {
     return `<div class="navbar"><div class="navbar-bg"></div><div class="navbar-inner sliding">
       <div class="left"><a href="#" class="link back"><i class="icon icon-back"></i><span class="if-not-md">Back</span></a></div>
-      <div class="title">${title}</div><div class="right">${right}</div></div></div>`;
+      <div class="title">${this.esc(title)}</div><div class="right">${right}</div></div></div>`;
   }
 
   authors(id) { const a = this.A[id]; return [a.w].concat(a.co || []).map(k => this.creator(k)); }
@@ -4302,7 +4311,7 @@ class Component extends DCLogic {
     try { const p = JSON.parse(localStorage.getItem('qwerty-profile') || 'null'); if (p) { if (typeof p.banner === 'string') this.W.lina.banner = p.banner; if (Array.isArray(p.ftags)) this.W.lina.ftags = p.ftags; } } catch (e) {}
   }
   profSave() { const me = this.W.lina; try { localStorage.setItem('qwerty-profile', JSON.stringify({ banner: me.banner || '', ftags: me.ftags || [] })); } catch (e) { if (me.banner && me.banner.startsWith('data:')) this.toast('Couldn’t save the banner on this device.'); } }
-  tagUses(k, t) { const re = new RegExp('#' + t + '(?![\\w])', 'i'), seen = {}; return [...this.N.subs, ...this.N.popular, ...this.replies].filter(n => n.w === k && n.text && !seen[n.id] && (seen[n.id] = 1) && re.test(this.plain(n))).length; }
+  tagUses(k, t) { const re = new RegExp('#' + QwertyUI.reEsc(t) + '(?![\\w])', 'i'), seen = {}; return [...this.N.subs, ...this.N.popular, ...this.replies].filter(n => n.w === k && n.text && !seen[n.id] && (seen[n.id] = 1) && re.test(this.plain(n))).length; }
   bannerHtml(k) { const w = this.W[k]; return w.banner ? '<div aria-hidden="true" style="position:absolute;top:-24px;left:-24px;right:-24px;bottom:-14px;z-index:0;overflow:hidden;pointer-events:none;background:var(--bg-recess);border-radius:32px 32px 0 0"><img data-banner src="' + this.esc(w.banner) + '" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"><span style="position:absolute;inset:0;background:linear-gradient(to bottom,rgba(0,0,0,0.08) 0%,transparent 22%,color-mix(in srgb,var(--bg) 12%,transparent) 36%,color-mix(in srgb,var(--bg) 62%,transparent) 54%,color-mix(in srgb,var(--bg) 86%,transparent) 70%,var(--bg) 88%)"></span></div>' : ''; }
   ftagRow(k) {
     const w = this.W[k], tags = w.ftags || [];
@@ -4368,7 +4377,7 @@ class Component extends DCLogic {
     if (bl) actions = '<button data-act="unblock" data-w="' + k + '" style="flex:none;width:auto;white-space:nowrap;height:36px;padding:0 18px;border:0;border-radius:999px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;background:var(--bg-elevated);color:var(--sys-red);box-shadow:inset 0 0 0 1px var(--line)">Unblock</button>';
     if (mu) actions += '<button data-act="unmute" data-w="' + k + '" aria-label="Unmute ' + w.name + '" style="flex:none;width:auto;white-space:nowrap;height:36px;padding:0 16px;border:0;border-radius:999px;display:flex;align-items:center;gap:6px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer;background:var(--bg-recess);color:var(--fg1)"><i class="ph ph-speaker-simple-slash" style="font-size:17px"></i>Muted</button>';
     if (bl || mu) actions += '<div style="flex-basis:100%;display:flex;gap:12px;align-items:flex-start;margin-top:6px;padding:14px 16px;border-radius:20px;background:var(--bg-recess);text-align:left"><i class="ph ' + (bl ? 'ph-prohibit' : 'ph-speaker-simple-slash') + '" style="flex:none;font-size:22px;color:var(--fg1);margin-top:1px"></i><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:3px"><span style="font-size:15px;font-weight:600;color:var(--fg1)">' + (bl ? 'You blocked ' + w.name : 'Muted ' + this.muteLeft(k)) + '</span><span style="font-size:14px;line-height:1.45;color:var(--fg2);text-wrap:pretty">' + (bl ? 'Their posts are hidden and they can’t follow you or see yours.' : 'Their posts stay out of your feeds and threads. They don’t know.' + (this.mutes[k].notif ? ' Notifications from them are hidden too.' : '')) + '</span></span></div>';
-    return `<div class="page" data-name="writer" data-w="${k}">${this.navbar(w.name, right)}
+    return `<div class="page" data-name="writer" data-w="${this.esc(k)}">${this.navbar(w.name, right)}
       <div class="page-content">
         <div style="padding:24px 24px 0;display:flex;flex-direction:column;align-items:center;text-align:center">
           <div style="position:relative;align-self:stretch;display:flex;flex-direction:column;align-items:center">${this.bannerHtml(k)}<div style="position:relative;z-index:1;width:100%;display:flex;flex-direction:column;align-items:center">
@@ -4623,7 +4632,7 @@ class Component extends DCLogic {
       const t = this.app.toast.create({ text: 'Post added to “' + f.title + '”. ' + ({ warn: 'It’s covered by a warning.', hide: 'It’s hidden.', blur: 'Its media is blurred.' }[f.filter_action || 'warn']), closeButton: true, closeButtonText: 'Undo', closeTimeout: 5000, position: 'bottom' });
       t.on('closeButtonClick', () => { f.statuses = (f.statuses || []).filter(x => x.status_id !== pid); if (made) { const i = L.indexOf(f); if (i >= 0) L.splice(i, 1); } this.fRefresh(); }); t.open(); };
     const own = L.filter(f => f.kind !== 'topic' && !f.pack && !(f.statuses || []).some(x => x.status_id === pid));
-    const btns = [{ text: 'Add this post to a filter', label: true }].concat(own.map(f => ({ text: this.esc(f.title), icon: ic('funnel-simple'), onClick: () => add(f) })));
+    const btns = [{ text: 'Add this post to a filter', label: true }].concat(own.map(f => ({ text: f.title, icon: ic('funnel-simple'), onClick: () => add(f) })));
     if (!own.some(f => f.id === 'fposts')) btns.push({ text: 'Hide this post', icon: ic('eye-slash'), onClick: () => { let f = L.find(x => x.id === 'fposts'), made = false; if (!f) { f = { id: 'fposts', title: 'Posts you filtered', context: ['home', 'notifications', 'public', 'thread', 'account'], filter_action: 'hide', expires_at: null, keywords: [], statuses: [], sem: false, off: {}, q: {} }; L.push(f); made = true; } add(f, made); } });
     this.app.actions.create({ buttons: [btns, [{ text: 'Cancel', bold: true }]] }).open();
   }
@@ -5362,7 +5371,7 @@ class Component extends DCLogic {
   audEl() { if (!this._aud) { const a = this._aud = document.createElement('audio'); a.preload = 'auto'; a.addEventListener('error', () => { const Q = window.QwertyAudio, fb = Q && Q.fallback && Q.fallback(a.getAttribute('src')); if (fb) { a.src = fb; if (this.np && this.np.playing) a.play().catch(() => {}); } }); a.addEventListener('loadedmetadata', () => { if (a._seek != null) { a.currentTime = a._seek; a._seek = null; } }); } return this._aud; }
   audArm() {
     if (this._audArmed) return; this._audArmed = true;
-    const go = () => { const a = this.audEl(); if (a.dataset.base) return done(); a.muted = false; a.src = 'data:audio/wav;base64,UklGRiQAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQAAAAA=';
+    const go = () => { const a = this.audEl(); if (a.dataset.base) return done(); a.muted = false; a.src = 'media/silence.wav';
       const p = a.play(); if (p && p.then) p.then(() => { if (!a.dataset.base) { a.pause(); a.removeAttribute('src'); a.load(); } done(); }).catch(() => {}); };
     const done = () => { ['touchend', 'click', 'keydown'].forEach(t => document.removeEventListener(t, go, true)); };
     ['touchend', 'click', 'keydown'].forEach(t => document.addEventListener(t, go, true));
@@ -5932,12 +5941,12 @@ class Component extends DCLogic {
       colors: { primary: this.ACC[this.accent][darkInit ? 'd' : 'l'][0] },
       routes: [
         { path: '/', async({ router, resolve, reject }) { const el = self.rootPages[router.view.el.id]; if (el) resolve({ el }); else reject(); } },
-        { path: '/article/:id/', async({ to, resolve }) { resolve({ content: self.articleHtml(to.params.id) }); } },
-        { path: '/writer/:id/', async({ to, resolve }) { resolve({ content: self.writerHtml(to.params.id) }); } },
-        { path: '/note/:id/', async({ to, resolve }) { resolve({ content: self.noteDetailHtml(to.params.id) }); } },
+        { path: '/article/:id/', async({ to, resolve }) { resolve({ content: self.has(self.A, to.params.id) ? self.articleHtml(to.params.id) : self.missingHtml() }); } },
+        { path: '/writer/:id/', async({ to, resolve }) { resolve({ content: self.has(self.W, to.params.id) ? self.writerHtml(to.params.id) : self.missingHtml() }); } },
+        { path: '/note/:id/', async({ to, resolve }) { resolve({ content: self.find(to.params.id) ? self.noteDetailHtml(to.params.id) : self.missingHtml() }); } },
         { path: '/tag/:t/', async({ to, resolve }) { resolve({ content: self.tagHtml(to.params.t) }); } },
-        { path: '/bio/:id/', async({ to, resolve }) { resolve({ content: self.bioPageHtml(to.params.id) }); } },
-        { path: '/edits/:id/', async({ to, resolve }) { resolve({ content: self.editsHtml(to.params.id) }); } },
+        { path: '/bio/:id/', async({ to, resolve }) { resolve({ content: self.has(self.W, to.params.id) && self.has(self.CX, to.params.id) ? self.bioPageHtml(to.params.id) : self.missingHtml() }); } },
+        { path: '/edits/:id/', async({ to, resolve }) { resolve({ content: self.find(to.params.id) ? self.editsHtml(to.params.id) : self.missingHtml() }); } },
         { path: '/search/', async({ to, resolve }) { resolve({ content: self.searchHtml(to.query.q || self.qp().get('q') || '') }); }, on: { pageInit(e, p) { const i = p.el.querySelector('[data-search]'), r = p.el.querySelector('[data-results]'); i.addEventListener('input', () => { r.innerHTML = self.searchResults(i.value); self.convertAll && self.convertAll(r); self.aiSearch(i.value, r); }); if (i.value) self.aiSearch(i.value, r); } } },
         { path: '/settings/account/', async({ resolve }) { resolve({ content: self.accountHtml() }); }, on: { pageInit(e, p) {
           const lt = p.el.querySelector('[data-lock-toggle]'), lr = p.el.querySelector('[data-lock-reqs]');
@@ -5963,10 +5972,12 @@ class Component extends DCLogic {
         { path: '/collection/new/', async({ to, resolve }) { resolve({ content: self.acolEditHtml(null, to.query.with) }); }, on: { pageInit(e, p) { self.cdBind(p); } } },
         { path: '/collection/:id/edit/', async({ to, resolve }) { resolve({ content: self.acolEditHtml(to.params.id) }); }, on: { pageInit(e, p) { self.cdBind(p); } } },
         { path: '/collection/:id/', async({ to, resolve }) { resolve({ content: self.acolHtml(to.params.id) }); }, on: { pageInit(e, p) { self.lfSlots(p.el); } } },
-        { path: '/recs/:k/', async({ to, resolve }) { resolve({ content: self.recHtml(to.params.k) }); } },
+        { path: '/recs/:k/', async({ to, resolve }) { resolve({ content: self.has(self.W, to.params.k) ? self.recHtml(to.params.k) : self.missingHtml() }); } },
         { path: '/settings/attribution/', async({ resolve }) { resolve({ content: self.attributionHtml() }); } }
       ]
     });
+    // Toast, action sheet, dialog and notification text is HTML to Framework7: this makes it text (see QwertyUI in live-core.js).
+    window.QwertyUI.guardF7(this.app);
     this.app.on('tabShow', tabEl => {
       if (!tabEl || !tabEl.id) return;
       if (tabEl.classList.contains('view')) this.syncCapsule(tabEl.id);

@@ -8,12 +8,12 @@ import SwiftUI
 /// qwerty.social is the only server. The app is a public client, so there is no secret and no app registration call:
 /// the client_id is the address of the hosted client document (pwa/oauth/client.json), which the server fetches.
 ///
-/// redirect_uri is the custom scheme qwerty://oauth (registered in Info.plist). Emissary matches it exactly, so the
-/// hosted document has to list it next to the web page's own address. A universal link on qwerty.social
-/// (https://qwerty.social/oauth/callback, with the associated-domains entry the app already has) would be safer for
-/// production, because another app can register the same custom scheme and a universal link cannot be claimed that way.
-/// Until then the risk is accepted: PKCE keeps a code that another app catches useless without the verifier, which never
-/// leaves this process, and the return is checked for state and iss before anything is sent.
+/// redirect_uri is the https address https://qwerty.social/app/oauth/callback.html, taken by the sign-in sheet through
+/// `Callback.https(host:path:)` (iOS 17.4 and later; the app needs iOS 26, so there is no custom-scheme fallback). Emissary
+/// matches it exactly, and the hosted document lists it. Unlike a custom scheme, no other app can claim it: iOS only hands
+/// it to this app when https://qwerty.social/.well-known/apple-app-site-association names the app (see
+/// pwa/deploy/README.md) and the app has the webcredentials:qwerty.social entitlement. Until that file is live, sign-in
+/// does not come back to the app. The qwerty:// scheme in Info.plist is still used for links inside the app, not here.
 ///
 /// The browser session is the shared one (`.shared`) on purpose, so signing in to qwerty.social here reuses the Safari
 /// login and a person who is already signed in goes straight to the consent screen. Switch to `.ephemeral` if the app
@@ -26,10 +26,11 @@ enum QwertyOAuth {
     static let rulesURL = URL(string: "https://qwerty.social/about")!
     static let scope = "read write"
     /// One place for the client id. Same value as QWERTY_CONFIG.appClientId in pwa/live-core.js.
-    static let clientID = "https://app.qwerty.social/oauth/client.json"
-    static let callbackScheme = "qwerty"
-    static let callbackHost = "oauth"
-    static let redirectURI = "qwerty://oauth"
+    static let clientID = "https://qwerty.social/app/oauth/client.json"
+    /// Same as QWERTY_CONFIG.redirectUris in pwa/live-core.js and redirect_uris in pwa/oauth/client.json.
+    static let callbackHost = "qwerty.social"
+    static let callbackPath = "/app/oauth/callback.html"
+    static let redirectURI = "https://qwerty.social/app/oauth/callback.html"
     static let tokenTimeout: TimeInterval = 15
     static let revokeTimeout: TimeInterval = 5
 }
@@ -139,7 +140,7 @@ enum OAuthSession {
         let returned: URL
         do {
             // .shared on purpose: single sign-on with Safari (see the note at the top of this file).
-            returned = try await webAuth.authenticate(using: authorize, callback: .customScheme(QwertyOAuth.callbackScheme), preferredBrowserSession: .shared, additionalHeaderFields: [:])
+            returned = try await webAuth.authenticate(using: authorize, callback: .https(host: QwertyOAuth.callbackHost, path: QwertyOAuth.callbackPath), preferredBrowserSession: .shared, additionalHeaderFields: [:])
         } catch let e as ASWebAuthenticationSessionError where e.code == .canceledLogin {
             throw OAuthFailure.cancelled
         } catch is CancellationError {
@@ -156,7 +157,8 @@ enum OAuthSession {
     /// Checks the address the sheet came back with. Anything that is not exactly what was asked for is refused, and then
     /// nothing is sent to /oauth/token.
     static func checkReturn(_ url: URL, expectedState: String) throws -> String {
-        guard url.scheme?.lowercased() == QwertyOAuth.callbackScheme, url.host?.lowercased() == QwertyOAuth.callbackHost,
+        guard url.scheme?.lowercased() == "https", url.host?.lowercased() == QwertyOAuth.callbackHost, url.port == nil,
+              url.user == nil, url.password == nil, url.path == QwertyOAuth.callbackPath,
               let items = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems else { throw OAuthFailure.notChecked }
         func value(_ name: String) -> String? { items.first { $0.name == name }?.value }
         guard let got = value("state"), got == expectedState, value("iss") == QwertyOAuth.issuer else { throw OAuthFailure.notChecked }

@@ -32,7 +32,7 @@ export const page = (list, next) => ({ status: 200, json: list, headers: next ? 
 export function mockEmissary(page, routes = {}, base = LIVE) {
   const calls = [];
   page.route(base + '/**', async route => {
-    const req = route.request(), url = new URL(req.url()), cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET,POST,DELETE', 'Access-Control-Expose-Headers': 'Link' };
+    const req = route.request(), url = new URL(req.url()), cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET,POST,PATCH,DELETE', 'Access-Control-Expose-Headers': 'Link' };
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     const call = { method: req.method(), path: url.pathname, search: url.search, url: req.url(), auth: req.headers()['authorization'] || '', headers: req.headers(), body: req.postData() || '' };
     calls.push(call);
@@ -57,7 +57,7 @@ export function watchConsole(page) {
 // part of the sign-in page and returns the address the browser would be sent back to; how is 'ok', 'deny', 'wrong-state' or
 // 'wrong-iss'. `tokens` lists every /oauth/token body that arrived, `revokes` every /oauth/revoke body.
 export const QWERTY = 'https://qwerty.social';
-export function mockOAuth(page, { tokenStatus = 0, tokenType = 'Bearer', routes = {} } = {}) {
+export function mockOAuth(page, { tokenStatus = 0, tokenType = 'Bearer', grant = '', routes = {} } = {}) {
   const codes = new Map(), authorizes = [], tokens = [], revokes = [];
   let n = 0;
   const form = c => Object.fromEntries(new URLSearchParams(c.body));
@@ -70,7 +70,7 @@ export function mockOAuth(page, { tokenStatus = 0, tokenType = 'Bearer', routes 
       codes.delete(f.code); // single use, as in Emissary
       const bad = !rec || f.grant_type !== 'authorization_code' || f.client_id !== rec.client_id || f.redirect_uri !== rec.redirect_uri || !f.code_verifier || b64url(createHash('sha256').update(f.code_verifier).digest()) !== rec.challenge;
       if (bad) return { status: 400, json: { error: 'invalid_grant', error_description: 'secret detail that must not be shown' } };
-      return { json: { access_token: 'at_' + 'x'.repeat(24) + (++n), token_type: tokenType, scope: rec.scope, expires_in: 3600, refresh_token: 'rt_' + 'y'.repeat(24) } };
+      return { json: { access_token: 'at_' + 'x'.repeat(24) + (++n), token_type: tokenType, scope: grant || rec.scope, expires_in: 3600, refresh_token: 'rt_' + 'y'.repeat(24) } };
     },
     'POST /oauth/revoke': c => { revokes.push({ ...form(c), headers: c.headers }); return { status: revokes.length % 2 ? 200 : 404, json: {} }; },
     ...routes
@@ -88,5 +88,79 @@ export function mockOAuth(page, { tokenStatus = 0, tokenType = 'Bearer', routes 
     }
     return back.href;
   };
-  return { calls, authorize, authorizes, tokens, revokes, codes };
+  // GET /register?next=... as Emissary answers it once the person has made an account: it returns to `next` only when that is a
+  // path on its own host (handler/signin.go registrationReturnPath), so this does the same and then plays the authorize request.
+  // Returns where the browser ends up, or null when `next` would have been dropped. `registers` lists every `next` that arrived.
+  const registers = [];
+  const register = (url, how = 'ok') => {
+    const u = new URL(url), next = u.searchParams.get('next') || '';
+    registers.push(next);
+    if (u.origin + u.pathname !== QWERTY + '/register') throw new Error('not the register address');
+    if (!/^\/oauth\/authorize\?/.test(next) || /\\|#/.test(next) || next.length > 2000) return null;
+    return authorize(QWERTY + next, how);
+  };
+  return { calls, authorize, register, authorizes, registers, tokens, revokes, codes };
+}
+
+// What a request body held: JSON, or multipart as Emissary reads it (text fields, and the files with their name, type and size).
+export function readBody(call) {
+  const type = call.headers['content-type'] || '', out = { kind: 'other', fields: {}, files: {} };
+  if (type.startsWith('application/json')) return { ...out, kind: 'json', fields: JSON.parse(call.body || '{}') };
+  const m = /^multipart\/form-data;\s*boundary=(.+)$/.exec(type);
+  if (!m) return out;
+  out.kind = 'multipart';
+  for (const part of call.body.split('--' + m[1])) {
+    const cut = part.indexOf('\r\n\r\n'), head = part.slice(0, cut), body = part.slice(cut + 4).replace(/\r\n$/, '');
+    const name = /name="([^"]+)"/.exec(head), file = /filename="([^"]*)"/.exec(head), mime = /Content-Type:\s*(\S+)/i.exec(head);
+    if (!name || cut < 0) continue;
+    if (file) out.files[name[1]] = { filename: file[1], type: mime ? mime[1] : '', size: Buffer.byteLength(body, 'latin1') };
+    else out.fields[name[1]] = body;
+  }
+  return out;
+}
+
+// A stand-in for the account half of Emissary (handler/mastodon/accounts.go): verify_credentials, and update_credentials with the
+// same limits (display name 64 characters and no HTML, bio 8192, pictures must be images). `me` is the stored account, so a reload
+// sees what was saved. `plan` is a queue of answers for the next PATCH calls ({status, json} to refuse, anything else is the real
+// answer); `saves` lists every PATCH that arrived, parsed; `wait` slows each one down so two can overlap.
+export function accountApi(initial = {}, { wait = 0 } = {}) {
+  const me = { id: 'me1', username: 'mara', acct: 'mara', display_name: 'mara', avatar: '', header: '', following_count: 12, followers_count: 3, statuses_count: 40, source: { note: '' }, ...initial };
+  const plan = [], saves = [];
+  const routes = {
+    'GET /api/v1/accounts/verify_credentials': () => ({ json: me }),
+    'PATCH /api/v1/accounts/update_credentials': async c => {
+      const body = readBody(c);
+      saves.push({ ...body, auth: c.auth, headers: c.headers });
+      if (wait) await new Promise(r => setTimeout(r, wait));
+      if (plan.length) { const next = plan.shift(); if (next.status) return next; }
+      const f = body.fields;
+      if (typeof f.display_name === 'string' && (f.display_name.length > 64 || /[<>]/.test(f.display_name))) return { status: 422, json: { error: 'display_name is not valid' } };
+      if (typeof f.note === 'string' && f.note.length > 8192) return { status: 422, json: { error: 'note is too long' } };
+      for (const file of Object.values(body.files)) if (!/^image\/(png|jpeg|gif|webp)$/.test(file.type)) return { status: 400, json: { error: 'not an image' } };
+      if (typeof f.display_name === 'string') me.display_name = f.display_name || me.username;
+      if (typeof f.note === 'string') me.source = { ...me.source, note: f.note };
+      if (body.files.avatar) me.avatar = 'https://qwerty.social/avatars/mara.webp';
+      if (body.files.header) me.header = 'https://qwerty.social/headers/mara.webp';
+      return { json: me };
+    }
+  };
+  return { me, plan, saves, routes };
+}
+
+// What Emissary's sign-up page carries once it honors `next` (_embed/templates/registration-simple/view.html): the value comes back in a hidden field.
+export const SIGNUP_PAGE = '<!doctype html><title>Create your account</title><form method="post"><input type="hidden" name="next" value="/oauth/authorize"></form>';
+// qwerty.social's sign-in page: answers /oauth/authorize with the redirect back that `ctl.how` asks for.
+export async function qwertyServer(page, { how = 'ok', routes = {}, ...opts } = {}) {
+  const ctl = { how }, o = mockOAuth(page, { ...opts, routes });
+  await page.route(/^https:\/\/qwerty\.social\/oauth\/authorize/, route => route.fulfill({ status: 302, headers: { Location: o.authorize(route.request().url(), ctl.how) } }));
+  // Sign-up on qwerty.social. A browser follows a fulfilled redirect without asking page.route again, so the sign-up page and the
+  // authorize request it returns to are answered in one hop.
+  // The page's own look at /register?next=/oauth/authorize (live-core.js signUpReachable) is answered like Emissary with the
+  // signup-return change: a sign-up page with the hidden `next` field. It is not a sign-up, so it is not counted in `registers`.
+  await page.route(/^https:\/\/qwerty\.social\/register(\?|$)/, route => {
+    if (new URL(route.request().url()).searchParams.get('next') === '/oauth/authorize') return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: SIGNUP_PAGE });
+    const to = o.register(route.request().url(), ctl.how);
+    return to ? route.fulfill({ status: 302, headers: { Location: to } }) : route.fulfill({ status: 400, contentType: 'text/plain', body: 'next dropped' });
+  });
+  return { o, ctl, registers: o.registers };
 }

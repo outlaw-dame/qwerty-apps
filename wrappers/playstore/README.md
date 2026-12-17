@@ -12,7 +12,7 @@ Targets: Android phones, tablets, foldables (Pixel Fold, Galaxy Z Fold), ChromeO
 3. Open `android/` in Android Studio, build a signed App Bundle (.aab).
 
 ## Build (TWA)
-`npx @bubblewrap/cli init --manifest https://qwerty.social/manifest.json` then `bubblewrap build`. Needs Digital Asset Links at `/.well-known/assetlinks.json`.
+The hosted app lives at `https://qwerty.social/app/` (see `../../pwa/NOTES.md`, "Where the app is served"), and `twa-manifest.json` starts there. Run `npx @bubblewrap/cli init` with this manifest, then `bubblewrap build`. Android only opens it as a trusted app when `https://qwerty.social/.well-known/assetlinks.json` is live; the template and what to fill in are in `../../pwa/deploy/README.md`.
 
 ## Notes
 - `CapacitorHttp` is on in `capacitor.config.json`: the app’s `fetch` calls go through the native HTTP stack, so the bring-your-own-key AI providers and DeepL (which refuses requests from web pages) work in the app. Requests still go straight from the device to the provider the person chose (Settings → Intelligence; see [`../../pwa/NOTES.md`](../../pwa/NOTES.md), Intelligence).

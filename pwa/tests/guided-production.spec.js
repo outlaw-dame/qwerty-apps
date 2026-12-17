@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
-import { isolate, logic } from './helpers.mjs';
-import { LIVE, TOKEN, QWERTY, mockEmissary, mockOAuth, packs, suggestions, watchConsole } from './mock-emissary.js';
+import { isolate, logic, button, heading, toConnect } from './helpers.mjs';
+import { LIVE, TOKEN, QWERTY, SIGNUP_PAGE, accountApi, mockEmissary, mockOAuth, qwertyServer, packs, suggestions, watchConsole } from './mock-emissary.js';
 
 // The production page: no query at all, so it runs as the default (guided onboarding, qwerty.social only). qwerty.social is
 // played by page.route, so nothing leaves the machine and the page itself is exactly what ships.
@@ -15,44 +15,27 @@ const SIGNED = 'You’re signed in as @mara@qwerty.social.';
 
 test.beforeEach(async ({ page }) => { await isolate(page); });
 
-// qwerty.social's sign-in page: answers /oauth/authorize with the redirect back that `ctl.how` asks for.
-async function server(page, { how = 'ok', routes = {}, ...opts } = {}) {
-  const ctl = { how }, o = mockOAuth(page, { ...opts, routes: { ...API, ...routes } });
-  await page.route(/^https:\/\/qwerty\.social\/oauth\/authorize/, route => route.fulfill({ status: 302, headers: { Location: o.authorize(route.request().url(), ctl.how) } }));
-  return { o, ctl };
-}
+const server = (page, { routes = {}, ...opts } = {}) => qwertyServer(page, { ...opts, routes: { ...API, ...routes } });
 
-const button = (page, name) => page.getByRole('button', { name, exact: typeof name === 'string' });
-// Before the page has rendered, its raw template (with {{ }} placeholders) is in the document too, so skip that.
-const heading = page => page.locator('[data-step-heading]').filter({ hasNotText: '{{' });
+// Right after signing in the person is on About you. Leaving it alone sends nothing.
+const skipAbout = async page => { await expect(heading(page)).toHaveText('About you'); await button(page, 'Set Up Later').click(); };
 const apiCalls = o => o.calls.filter(c => c.path.startsWith('/api/'));
 
 // Everything the developer token paste puts on the page. None of it may exist in production, whatever the page is saying.
+// The About you step has a name, a bio and two picture pickers on purpose; they sit inside [data-profile] and are left out here.
 async function expectNoTokenUi(page) {
-  await expect(page.locator('input')).toHaveCount(0);
+  const outside = ':not([data-profile] *)';
+  await expect(page.locator('input' + outside)).toHaveCount(0);
   await expect(page.locator('input[type=password]')).toHaveCount(0);
   await expect(page.getByLabel('Access token')).toHaveCount(0);
   await expect(page.getByPlaceholder('Access token')).toHaveCount(0);
-  await expect(page.getByRole('textbox')).toHaveCount(0);
+  await expect(page.locator('textarea' + outside + ', input[type=text]' + outside)).toHaveCount(0);
   await expect(button(page, 'Connect')).toHaveCount(0);
   await expect(button(page, 'Yes, use this server')).toHaveCount(0);
   await expect(page.locator('[data-dev-note]')).toHaveCount(0);
   await expect(page.getByText(/Developer mode|Paste an access token|Your access token will be sent to/)).toHaveCount(0);
 }
 
-// Welcome, Get started, skip the interests (or pick some), accept the rules, and stand on the hand-off step.
-async function toConnect(page, topics = []) {
-  await page.goto(OB);
-  await button(page, 'Get started').click();
-  for (const t of topics) await page.getByRole('button', { name: new RegExp('\\s' + t + '$') }).click();
-  if (topics.length) {
-    await button(page, 'Continue').click();
-    await page.getByText('I do not give consent to auto-follow relevant hashtags').click();
-    await button(page, 'Continue').last().click();
-  } else await button(page, 'Set Up Later').click();
-  await page.getByRole('button', { name: /I agree to these rules/ }).click();
-  await button(page, 'Continue').click();
-}
 const CREATE = 'Continue to qwerty.social to create your account';
 const SIGNIN = 'Continue to qwerty.social to sign in';
 
@@ -89,7 +72,7 @@ test.describe('your instance', () => {
 
   test('never calls anyone but this machine while you read the first steps', async ({ page }) => {
     const out = [];
-    page.on('request', r => { const h = new URL(r.url()).hostname; if (!/^(127\.0\.0\.1|localhost)$/.test(h) && !/^(unpkg\.com|fonts\.googleapis\.com)$/.test(h)) out.push(r.url()); });
+    page.on('request', r => { const h = new URL(r.url()).hostname; if (!/^(127\.0\.0\.1|localhost)$/.test(h)) out.push(r.url()); });
     await toConnect(page);
     await expect(heading(page)).toHaveText('Continue on qwerty.social');
     expect(out).toEqual([]);
@@ -113,6 +96,7 @@ test.describe('no token field in production', () => {
     await server(page, { routes: { 'GET /api/v1/emissary/starter_packs': () => ({ status: 401, json: { error: 'The access token is invalid' } }) } });
     await toConnect(page);
     await button(page, CREATE).click();
+    await skipAbout(page);
     await expect(page.locator('[data-live-bar]')).toContainText('Your sign-in ended. Sign in again.');
     await expectNoTokenUi(page);
   });
@@ -121,6 +105,7 @@ test.describe('no token field in production', () => {
     await server(page, { routes: { ...API, 'GET /api/v1/emissary/starter_packs': () => ({ status: 404, json: { error: 'gone' } }), 'GET /api/v2/suggestions': () => ({ status: 404, json: { error: 'gone' } }) } });
     await toConnect(page);
     await button(page, CREATE).click();
+    await skipAbout(page);
     await expect(page.locator('[data-live-bar]')).toContainText('Demo data: collections');
     await expect(page.locator('[data-live-bar]')).toContainText('Demo data: people');
     await expectNoTokenUi(page);
@@ -161,9 +146,19 @@ test.describe('no token field in production', () => {
   });
 });
 
+test.describe('the logo', () => {
+  test('the welcome screen shows the qwerty. logo from this repo, and it loads', async ({ page }) => {
+    await page.goto(OB);
+    const img = page.getByRole('img', { name: 'qwerty.' });
+    await expect(img).toBeVisible();
+    expect(await img.getAttribute('src')).toBe('media/logo.svg');
+    await expect.poll(() => img.evaluate(i => i.complete && i.naturalWidth)).toBeGreaterThan(0);
+  });
+});
+
 test.describe('the hand-off', () => {
   test('Get started sends the person to qwerty.social with code, S256, state, read write and this page as the client', async ({ page }) => {
-    const { o } = await server(page);
+    const { o, registers } = await server(page);
     await toConnect(page);
     await expect(heading(page)).toHaveText('Continue on qwerty.social');
     await expect(page.getByText('You’ll create your account on qwerty.social. It is run by the qwerty. team.')).toBeVisible();
@@ -172,6 +167,8 @@ test.describe('the hand-off', () => {
     await expect(page.getByText(/resume|automatically/i)).toHaveCount(0);
     await button(page, CREATE).click();
     await expect(page.getByText(SIGNED)).toBeVisible();
+    // Create account lands on sign-up first, which hands back to the same authorize request
+    expect(registers).toHaveLength(1);
     expect(o.authorizes).toHaveLength(1);
     const q = o.authorizes[0];
     expect(Object.keys(q).sort()).toEqual(['client_id', 'code_challenge', 'code_challenge_method', 'redirect_uri', 'response_type', 'scope', 'state']);
@@ -184,6 +181,32 @@ test.describe('the hand-off', () => {
     expect(q.client_id).toBe('http://127.0.0.1:8099/oauth/client.json');
     expect(o.tokens).toHaveLength(1);
     expect(o.tokens[0].redirect_uri).toBe(OB);
+  });
+
+  test('Create account goes to sign-up with only the authorize request as next, and nothing else', async ({ page }) => {
+    const { o, registers } = await server(page);
+    // Whatever the page's own address carries, the sign-up address is built from the authorize request alone
+    await toConnect(page, [], OB + '?next=%2F%2Fevil.example&redirect_uri=https%3A%2F%2Fevil.example#next=//evil.example');
+    await button(page, CREATE).click();
+    await expect(page.getByText(SIGNED)).toBeVisible();
+    expect(registers).toHaveLength(1);
+    expect(registers[0]).toMatch(/^\/oauth\/authorize\?/);
+    expect(registers[0]).not.toMatch(/evil/);
+    // The authorize request the server saw after sign-up is the one the page made, with its own state and challenge
+    expect(o.authorizes).toHaveLength(1);
+    expect(new URLSearchParams(registers[0].split('?')[1]).get('state')).toBe(o.authorizes[0].state);
+    // And the code it got back worked: the verifier from before the detour was still there
+    expect(o.tokens).toHaveLength(1);
+  });
+
+  test('Sign in goes straight to authorize and never to sign-up', async ({ page }) => {
+    const { o, registers } = await server(page);
+    await page.goto(OB);
+    await button(page, /I already have an account/).click();
+    await button(page, SIGNIN).click();
+    await expect(page.getByText(SIGNED)).toBeVisible();
+    expect(registers).toEqual([]);
+    expect(o.authorizes).toHaveLength(1);
   });
 
   test('Sign in uses the same hand-off with its own words', async ({ page }) => {
@@ -208,6 +231,7 @@ test.describe('the hand-off', () => {
     await server(page);
     await toConnect(page, ['Essays', 'Books']);
     await button(page, CREATE).click();
+    await skipAbout(page);
     await expect(heading(page)).toHaveText('Build your feed');
     await expect(page.getByText('Collections, publications and people picked for your interests.')).toBeVisible();
     expect(await page.evaluate(() => sessionStorage.getItem('qwerty-ob-choices'))).toBe('{"t":["Essays","Books"],"c":false,"a":true}');
@@ -285,6 +309,7 @@ test.describe('the return', () => {
     await toConnect(page, ['Essays']);
     await button(page, CREATE).click();
     await expect(page.getByText(SIGNED)).toBeVisible();
+    await skipAbout(page);
     await expect(page.getByText('Slow reading').first()).toBeVisible();
     const token = await page.evaluate(() => JSON.parse(sessionStorage.getItem('qwerty-live-token')).t);
     expect(token).toMatch(/^at_/);
@@ -308,6 +333,7 @@ test.describe('the return', () => {
     const { o } = await server(page, { routes: { 'GET /api/v1/emissary/starter_packs': () => ({ status: 401, json: { error: 'The access token is invalid' } }) } });
     await toConnect(page);
     await button(page, CREATE).click();
+    await skipAbout(page);
     await expect(page.getByText('Your sign-in ended. Sign in again.')).toBeVisible();
     await expect(button(page, 'Sign in')).toBeVisible();
     await expect(page.locator('input')).toHaveCount(0);
@@ -375,6 +401,7 @@ test.describe('the return', () => {
     await toConnect(page);
     await button(page, CREATE).click();
     await expect(page.getByText(SIGNED)).toBeVisible();
+    await skipAbout(page);
     for (const n of [1, 2, 3]) { await button(page, /Set Up Later|Continue/).first().click(); if (n === 3) break; }
     await expect(heading(page)).toHaveText(/You’re all set, Mara\./);
     await expect(page.getByText('@mara@qwerty.social', { exact: true }).first()).toBeVisible();
@@ -391,6 +418,7 @@ test.describe('the return', () => {
     const { o } = await server(page);
     await toConnect(page);
     await button(page, CREATE).click();
+    await skipAbout(page);
     await expect(heading(page)).toHaveText('Build your feed');
     await page.reload();
     await expect(heading(page)).toHaveText('Build your feed');
@@ -489,12 +517,13 @@ test.describe('keyboard and motion', () => {
 });
 
 // ---- Flags, framing and the embed message in production ----
-const PROD_ORIGIN = 'https://app.qwerty.social';
-// Serves the real files under the production origin, so the page runs exactly as it would there.
+const PROD_ORIGIN = 'https://qwerty.social/app';
+// Serves the real files under the production origin, so the page runs exactly as it would there. Call it after server(), so
+// that it is asked before the mock of the rest of qwerty.social.
 async function asProductionOrigin(page) {
   await page.route(PROD_ORIGIN + '/**', async route => {
     const u = new URL(route.request().url());
-    const r = await fetch('http://127.0.0.1:8099' + u.pathname);
+    const r = await fetch('http://127.0.0.1:8099' + u.pathname.slice('/app'.length));
     await route.fulfill({ status: r.status, contentType: r.headers.get('content-type') || 'text/plain', body: Buffer.from(await r.arrayBuffer()) });
   });
 }
@@ -525,8 +554,8 @@ test.describe('production ignores the demo flags', () => {
   }
 
   test('on the production origin the same flags in the query do nothing either', async ({ page }) => {
-    await asProductionOrigin(page);
     await server(page);
+    await asProductionOrigin(page);
     await page.goto(PROD_ORIGIN + '/Onboarding.dc.html?embed=1&frame=1&step=done&si=1&demo=1');
     await expect(button(page, 'Get started')).toBeVisible();
     await expect(page.getByText(/You’re all set/)).toHaveCount(0);
@@ -596,5 +625,453 @@ test.describe('the embed message', () => {
     await fr.evaluate(() => { window.__posts = []; Object.defineProperty(window, 'parent', { get: () => ({ postMessage: (d, o) => window.__posts.push([o, d.type]) }), configurable: true }); });
     await logic(fr, l => l.finish());
     expect(await fr.evaluate(() => window.__posts)).toEqual([['http://127.0.0.1:8099', 'qwerty-onboarded']]);
+  });
+});
+
+// About you: the profile really is saved on qwerty.social (PATCH /api/v1/accounts/update_credentials, same origin as the page in
+// production). The account half of the server is accountApi in mock-emissary.js, with Emissary's limits.
+test.describe('about you', () => {
+  const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+  const BAR = '[data-live-bar]';
+  const patches = o => o.calls.filter(c => c.method === 'PATCH');
+  const nameBox = page => page.getByLabel('Display name');
+  const bioBox = page => page.getByLabel('Bio', { exact: true });
+  const photo = page => page.getByLabel('Choose a profile photo');
+  const SAVED = 'Your profile is saved.';
+  // Sign in through the mock, and stand on About you.
+  async function aboutYou(page, { account = {}, wait = 0, routes = {}, ...opts } = {}) {
+    const api = accountApi(account, { wait }), srv = await server(page, { routes: { ...API, ...api.routes, ...routes }, ...opts });
+    await toConnect(page);
+    await button(page, CREATE).click();
+    await expect(heading(page)).toHaveText('About you');
+    return { ...srv, api };
+  }
+  // Fills the form and presses Continue, which moves on to the next step while the save runs.
+  async function fillAndGo(page, { name, bio }) {
+    if (name !== undefined) await nameBox(page).fill(name);
+    if (bio !== undefined) await bioBox(page).fill(bio);
+    await button(page, 'Continue').click();
+  }
+  const finishFromFeed = async page => {
+    await button(page, 'Set Up Later').click();
+    await button(page, 'Set Up Later').click();
+    await button(page, /Continue|Set Up Later/).first().click();
+  };
+
+  test('a changed name and bio are sent as JSON with the Bearer token, and are still there after a reload', async ({ page }) => {
+    const lines = watchConsole(page), { o, api } = await aboutYou(page);
+    await expect(nameBox(page)).toHaveValue('mara');
+    await fillAndGo(page, { name: '  Marisol   Okafor ', bio: 'Reads slowly.\r\nWrites sometimes.  ' });
+    await expect(heading(page)).toHaveText('Build your feed');
+    await expect(page.locator(BAR)).toContainText(SAVED);
+    expect(patches(o)).toHaveLength(1);
+    const [save] = api.saves, token = await page.evaluate(() => JSON.parse(sessionStorage.getItem('qwerty-live-token')).t);
+    expect(save.kind).toBe('json');
+    expect(save.fields).toEqual({ display_name: 'Marisol Okafor', note: 'Reads slowly.\nWrites sometimes.' });
+    expect(save.auth).toBe('Bearer ' + token);
+    expect(patches(o)[0].search).toBe('');
+    expect(patches(o)[0].url).not.toContain(token);
+    expect(api.me.display_name).toBe('Marisol Okafor');
+    expect(lines.join('\n')).not.toContain(token);
+    await page.reload();
+    await expect(heading(page)).toHaveText('Build your feed');
+    await expect.poll(() => o.calls.filter(c => c.path === '/api/v1/accounts/verify_credentials').length).toBe(2);
+    await finishFromFeed(page);
+    await expect(heading(page)).toHaveText('You’re all set, Marisol.');
+    expect(patches(o)).toHaveLength(1);
+  });
+
+  test('only the fields that changed are sent', async ({ page }) => {
+    const { api } = await aboutYou(page, { account: { display_name: 'Mara Okafor', source: { note: 'Hello.' } } });
+    await expect(nameBox(page)).toHaveValue('Mara Okafor');
+    await expect(bioBox(page)).toHaveValue('Hello.');
+    await fillAndGo(page, { bio: 'Hello again.' });
+    await expect(page.locator(BAR)).toContainText(SAVED);
+    expect(api.saves.map(x => x.fields)).toEqual([{ note: 'Hello again.' }]);
+  });
+
+  test('leaving the form as it is, or skipping, sends nothing', async ({ page }) => {
+    const { o } = await aboutYou(page, { account: { display_name: 'Mara Okafor' } });
+    await button(page, 'Continue').click();
+    await expect(heading(page)).toHaveText('Build your feed');
+    expect(patches(o)).toHaveLength(0);
+    await page.reload();
+    await expect(heading(page)).toHaveText('Build your feed');
+    await expect.poll(() => o.calls.filter(c => c.path === '/api/v1/accounts/verify_credentials').length).toBe(2);
+    expect(patches(o)).toHaveLength(0);
+  });
+
+  test('Skip on this step sends nothing even when the form was filled in', async ({ page }) => {
+    const { o } = await aboutYou(page);
+    await nameBox(page).fill('Someone Else');
+    await button(page, 'Set Up Later').click();
+    await expect(heading(page)).toHaveText('Build your feed');
+    expect(patches(o)).toHaveLength(0);
+  });
+
+  test('a picture goes up as multipart with the other changes, and no more fields than that', async ({ page }) => {
+    const { o, api } = await aboutYou(page);
+    await photo(page).setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: PNG });
+    await expect(page.locator('img[src^="data:image/png;base64,"]')).toBeVisible();
+    await fillAndGo(page, { name: 'Marisol' });
+    await expect(page.locator(BAR)).toContainText(SAVED);
+    expect(patches(o)).toHaveLength(1);
+    const [save] = api.saves;
+    expect(save.kind).toBe('multipart');
+    expect(save.fields).toEqual({ display_name: 'Marisol' });
+    expect(Object.keys(save.files)).toEqual(['avatar']);
+    expect(save.files.avatar).toMatchObject({ filename: 'me.png', type: 'image/png' });
+    expect(api.me.avatar).toBe('https://qwerty.social/avatars/mara.webp');
+    // Saved once: the same picture is not sent again with the next change
+    await page.evaluate(() => 0);
+    await logic(page, l => l.pfSave());
+    expect(patches(o)).toHaveLength(1);
+  });
+
+  test('a name with HTML, or over 64 characters, or a bio over 8192, cannot be sent', async ({ page }) => {
+    const { o } = await aboutYou(page);
+    const problem = page.locator('[data-profile-problem]');
+    await nameBox(page).fill('<b>Mara</b>');
+    await expect(problem).toHaveText('A display name cannot contain < or >.');
+    await expect(button(page, 'Continue')).toBeDisabled();
+    await nameBox(page).press('Enter');
+    // Even a call that skips the button (a second code path, a double click) sends nothing while something is wrong
+    await logic(page, l => l.pfSave());
+    expect(patches(o)).toHaveLength(0);
+    await nameBox(page).fill('x'.repeat(65));
+    await expect(problem).toHaveText('A display name can be up to 64 characters.');
+    await expect(button(page, 'Continue')).toBeDisabled();
+    await nameBox(page).fill('x'.repeat(64));
+    await expect(problem).toHaveCount(0);
+    await expect(button(page, 'Continue')).toBeEnabled();
+    await bioBox(page).fill('y'.repeat(8193));
+    await expect(problem).toHaveText('A bio can be up to 8192 characters.');
+    await expect(button(page, 'Continue')).toBeDisabled();
+    await bioBox(page).press('Control+Enter');
+    await bioBox(page).fill('y'.repeat(8192));
+    await expect(problem).toHaveCount(0);
+    expect(patches(o)).toHaveLength(0);
+  });
+
+  test('control and direction-override characters are stripped before sending', async ({ page }) => {
+    const { api } = await aboutYou(page);
+    await fillAndGo(page, { name: 'Ma\u202Eri\u202Ca\u0007 Ok', bio: 'one\u202Etwo\u0000three\n\nfour' });
+    await expect(page.locator(BAR)).toContainText(SAVED);
+    expect(api.saves[0].fields.display_name).toBe('Ma ri a Ok');
+    expect(api.saves[0].fields.note).toBe('onetwothree\n\nfour');
+  });
+
+  test('a picture must really be a PNG, JPEG, GIF or WebP under 5 MB, whatever it is called', async ({ page }) => {
+    const { o } = await aboutYou(page);
+    const bad = page.locator('[data-picture-problem]');
+    await photo(page).setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"></svg>') });
+    await expect(bad).toHaveText('Use a PNG, JPEG, GIF or WebP picture.');
+    await photo(page).setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: Buffer.alloc(0) });
+    await expect(bad).toHaveText('That file is empty.');
+    await photo(page).setInputFiles({ name: 'big.png', mimeType: 'image/png', buffer: Buffer.concat([PNG, Buffer.alloc(5 * 1024 * 1024)]) });
+    await expect(bad).toHaveText('Pictures can be up to 5 MB.');
+    await expect(page.locator('img[src^="data:"]')).toHaveCount(0);
+    await page.getByLabel('Choose a banner').setInputFiles({ name: 'wide.png', mimeType: 'image/png', buffer: PNG });
+    await expect(bad).toHaveCount(0);
+    await expect(page.locator('img[src^="data:image/png"]')).toHaveCount(1);
+  });
+
+  test('a 401 removes the token, says so, is not retried, and puts the old name back', async ({ page }) => {
+    const { o, api } = await aboutYou(page);
+    api.plan.push({ status: 401, json: { error: 'The access token is invalid' } });
+    await fillAndGo(page, { name: 'Marisol' });
+    await expect(page.locator(BAR)).toContainText('your sign-in ended');
+    await expect(page.locator(BAR)).toContainText('Your sign-in ended. Sign in again.');
+    await expect(button(page, 'Sign in')).toBeVisible();
+    expect(await page.evaluate(() => sessionStorage.getItem('qwerty-live-token'))).toBeNull();
+    expect(patches(o)).toHaveLength(1);
+    expect(await logic(page, l => l.state.acct.name)).toBe('mara');
+    expect(api.me.display_name).toBe('mara');
+  });
+
+  test('a 403 from the server (no write scope) ends the sign-in, is not retried, and saves nothing', async ({ page }) => {
+    const { o, api } = await aboutYou(page);
+    api.plan.push({ status: 403, json: { error: 'This action is outside the authorized scopes' } });
+    await fillAndGo(page, { name: 'Marisol' });
+    await expect(page.locator(BAR)).toContainText('did not give this app permission to change your profile');
+    await expect(page.getByText('Your sign-in ended. Sign in again.')).toBeVisible();
+    expect(await page.evaluate(() => sessionStorage.getItem('qwerty-live-token'))).toBeNull();
+    expect(patches(o)).toHaveLength(1);
+    expect(api.me.display_name).toBe('mara');
+  });
+
+  test('a token that was granted only read is never used to write', async ({ page }) => {
+    const { o } = await aboutYou(page, { grant: 'read' });
+    await fillAndGo(page, { name: 'Marisol' });
+    await expect(page.locator(BAR)).toContainText('did not give this app permission to change your profile');
+    expect(patches(o)).toHaveLength(0);
+    expect(await page.evaluate(() => sessionStorage.getItem('qwerty-live-token'))).toBeNull();
+  });
+
+  test('a 403 that is only Emissary refusing a cross-origin write keeps the token and offers Retry', async ({ page }) => {
+    const { o, api } = await aboutYou(page);
+    api.plan.push({ status: 403, json: { error: 'Cross-origin request blocked' } });
+    await fillAndGo(page, { name: 'Marisol' });
+    await expect(page.locator(BAR)).toContainText('would not accept this from here');
+    await expect(page.getByText('Your sign-in ended. Sign in again.')).toHaveCount(0);
+    expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('qwerty-live-token')).t)).toMatch(/^at_/);
+    expect(patches(o)).toHaveLength(1);
+    await button(page, 'Retry').click();
+    await expect(page.locator(BAR)).toContainText(SAVED);
+    expect(patches(o)).toHaveLength(2);
+  });
+
+  test('a 422 shows the server’s words as plain text, is not retried, and Edit profile goes back to the form', async ({ page }) => {
+    const { o, api } = await aboutYou(page);
+    api.plan.push({ status: 422, json: { error: '<img src=x onerror=alert(1)> is not allowed' } });
+    await fillAndGo(page, { name: 'Marisol' });
+    await expect(page.locator(BAR)).toContainText('<img src=x onerror=alert(1)> is not allowed');
+    await expect(page.locator(BAR + ' img')).toHaveCount(0);
+    expect(patches(o)).toHaveLength(1);
+    await button(page, 'Edit profile').click();
+    await expect(heading(page)).toHaveText('About you');
+    await expect(nameBox(page)).toHaveValue('Marisol');
+    expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('qwerty-live-token')).t)).toMatch(/^at_/);
+  });
+
+  test('a 400 about a picture is not retried', async ({ page }) => {
+    const { o, api } = await aboutYou(page);
+    api.plan.push({ status: 400, json: { error: 'not an image' } });
+    await photo(page).setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: PNG });
+    await expect(page.locator('img[src^="data:image/png"]')).toBeVisible();
+    await button(page, 'Continue').click();
+    await expect(page.locator(BAR)).toContainText('could not use that picture');
+    expect(patches(o)).toHaveLength(1);
+  });
+
+  test('a 5xx twice and then success is one saved profile, tried again with the same body', async ({ page }) => {
+    const { o, api } = await aboutYou(page);
+    api.plan.push({ status: 503, json: {} }, { status: 502, json: {} });
+    await fillAndGo(page, { name: 'Marisol', bio: 'Hello' });
+    await expect(page.locator(BAR)).toContainText(SAVED);
+    expect(patches(o)).toHaveLength(3);
+    expect(new Set(api.saves.map(x => JSON.stringify(x.fields))).size).toBe(1);
+    expect(api.me.display_name).toBe('Marisol');
+  });
+
+  test('a 5xx every time stops after three tries and offers Retry, which sends it once more', async ({ page }) => {
+    const { o, api } = await aboutYou(page);
+    api.plan.push({ status: 500, json: {} }, { status: 500, json: {} }, { status: 500, json: {} });
+    await fillAndGo(page, { name: 'Marisol' });
+    await expect(page.locator(BAR)).toContainText('Your profile was not saved.');
+    expect(patches(o)).toHaveLength(3);
+    expect(await logic(page, l => l.state.acct.name)).toBe('mara');
+    await button(page, 'Retry').click();
+    await expect(page.locator(BAR)).toContainText(SAVED);
+    expect(patches(o)).toHaveLength(4);
+    expect(await logic(page, l => l.state.acct.name)).toBe('Marisol');
+  });
+
+  test('asking twice for the same change is one request, and a different change in between follows after it', async ({ page }) => {
+    const { o, api } = await aboutYou(page, { wait: 400 });
+    await nameBox(page).fill('Marisol');
+    await logic(page, async l => { await Promise.all([l.pfSave(), l.pfSave()]); });
+    expect(patches(o)).toHaveLength(1);
+    await logic(page, l => l.pfSave());
+    expect(patches(o)).toHaveLength(1);
+    await logic(page, async l => { const a = l.pfSave(); l.setState({ name: 'Marisol Two' }); await Promise.all([a, l.pfSave()]); });
+    expect(api.saves.map(x => x.fields.display_name)).toEqual(['Marisol', 'Marisol Two']);
+    expect(api.me.display_name).toBe('Marisol Two');
+  });
+
+  test('asking twice for a change the server refuses is still one request', async ({ page }) => {
+    const { o, api } = await aboutYou(page, { wait: 200 });
+    api.plan.push({ status: 422, json: { error: 'no' } });
+    await nameBox(page).fill('Marisol');
+    await logic(page, async l => { await Promise.all([l.pfSave(), l.pfSave()]); });
+    await expect(page.locator(BAR)).toContainText('would not save your profile: no');
+    expect(patches(o)).toHaveLength(1);
+  });
+
+  test('only the four profile fields are ever put in the request', async ({ page }) => {
+    const { api } = await aboutYou(page);
+    await logic(page, l => QwertyLive.updateProfile(l.lv, { display_name: 'X', locked: true, bot: true, discoverable: false, source: { privacy: 'private' }, fields_attributes: { 0: { name: 'a', value: 'b' } } }));
+    expect(api.saves).toHaveLength(1);
+    expect(Object.keys(api.saves[0].fields)).toEqual(['display_name']);
+  });
+
+  test('nothing is sent without a signed-in session of the production server, and nothing in demo mode', async ({ page }) => {
+    const seen = [];
+    page.on('request', r => { if (r.method() === 'PATCH') seen.push(r.url()); });
+    await server(page);
+    await page.goto(OB);
+    const tryIt = session => page.evaluate(async s => { try { await QwertyLive.updateProfile(s, { display_name: 'X' }); return 'sent'; } catch (e) { return e.local ? 'refused' : 'failed'; } }, session);
+    const good = { origin: 'https://qwerty.social', ok: true, token: 'tok_9f3a1c7e2b5d48a6' };
+    expect(await tryIt({ ...good, token: '' })).toBe('refused');
+    expect(await tryIt({ ...good, ok: false })).toBe('refused');
+    expect(await tryIt({ ...good, origin: 'https://evil.example' })).toBe('refused');
+    expect(await tryIt({ ...good, scope: 'read' })).toBe('refused');
+    expect(await tryIt(null)).toBe('refused');
+    expect(await logic(page, l => l.pfSave().then(() => 'done'))).toBe('done');
+    expect(seen).toEqual([]);
+    // The same session on a design review page (demo mode) is refused too
+    await page.goto(OB + '?demo=1&flow=b&step=you');
+    expect(await tryIt(good)).toBe('refused');
+    await nameBox(page).fill('Demo Person');
+    await page.getByLabel('Username').fill('demoperson');
+    await button(page, 'Continue').click();
+    await expect(heading(page)).not.toHaveText('About you');
+    expect(seen).toEqual([]);
+  });
+
+  test('the write scopes are read from what the server granted', async ({ page }) => {
+    await page.goto(OB);
+    const can = scope => page.evaluate(sc => QwertyLive.canWrite({ scope: sc }), scope);
+    expect(await can('')).toBe(true);
+    expect(await can('read write')).toBe(true);
+    expect(await can('write:accounts')).toBe(true);
+    expect(await can('read follow')).toBe(false);
+    expect(await can('read')).toBe(false);
+    expect(await can('overwrite')).toBe(false);
+  });
+});
+
+// ---- Sign-up depends on Emissary's /register?next=, which may not be deployed ----
+test.describe('sign-up when qwerty.social has no sign-up page', () => {
+  const REGISTER = /^https:\/\/qwerty\.social\/register(\?|$)/, AUTHORIZE = /^https:\/\/qwerty\.social\/oauth\/authorize/;
+  const NOTICE = /Creating an account is not available from here right now/;
+  // The probe is a GET of /register?next=/oauth/authorize (no query on the path). The navigation carries the whole authorize request
+  // as `next`. Both end on a plain page here, because a browser does not ask the test again once a fulfilled answer redirects it,
+  // so where the person was sent is read from the address.
+  const HTML = { status: 200, contentType: 'text/html; charset=utf-8' };
+  async function setUp(page, probe, probes = []) {
+    const sent = [];
+    await server(page);
+    await asProductionOrigin(page);
+    await page.route(REGISTER, route => { const u = new URL(route.request().url()); if (u.searchParams.get('next') === '/oauth/authorize') { probes.push(route.request().url()); return probe(route); } sent.push(u); return route.fulfill({ ...HTML, body: '<h1>Create your account</h1>' }); });
+    await page.route(AUTHORIZE, route => { sent.push(new URL(route.request().url())); return route.fulfill({ status: 200, contentType: 'text/html', body: '<h1>Allow qwerty.?</h1>' }); });
+    await toConnect(page, [], PROD_ORIGIN + '/Onboarding.dc.html');
+    return sent;
+  }
+
+  for (const [name, probe] of [
+    ['a 404', r => r.fulfill({ status: 404, contentType: 'text/html', body: '<h1>Not found</h1>' })],
+    ['a 500', r => r.fulfill({ status: 500, contentType: 'text/html', body: 'oops' })],
+    ['an answer that is not a page', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' })],
+    ['no answer at all', r => r.abort()],
+    // Emissary main: a sign-up page, but one that ignores `next`, so a new account would end on its profile
+    ['a sign-up page that does not carry next back (Emissary before the signup-return change)', r => r.fulfill({ ...HTML, body: '<h1>Create your account</h1><form method="post"><input name="emailAddress"></form>' })],
+    ['a sign-up page whose next field has another value', r => r.fulfill({ ...HTML, body: SIGNUP_PAGE.replace('value="/oauth/authorize"', 'value="/@me"') })],
+    ['a next field that is not hidden', r => r.fulfill({ ...HTML, body: SIGNUP_PAGE.replace('type="hidden"', 'type="text"') })]
+  ]) {
+    test('with ' + name + ' the person is told in plain words, stays on the page, and can sign in instead', async ({ page }) => {
+      const sent = await setUp(page, probe);
+      await button(page, CREATE).click();
+      await expect(page.getByText(NOTICE)).toBeVisible();
+      await expect(page.getByRole('alert')).toContainText('sign in instead');
+      expect(page.url().startsWith(PROD_ORIGIN + '/Onboarding.dc.html')).toBe(true);
+      // Nothing was started: no sign-up attempt is kept, and the person was sent nowhere
+      expect(await page.evaluate(() => localStorage.getItem('qwerty-oauth-signup'))).toBeNull();
+      expect(sent).toEqual([]);
+      // Sign in instead goes to the sign-in page, not sign-up
+      await page.locator('[data-signin-instead]').click();
+      await page.waitForURL(AUTHORIZE);
+      expect(sent.map(u => u.pathname)).toEqual(['/oauth/authorize']);
+      expect(await page.evaluate(() => [localStorage.getItem('qwerty-oauth-signup'), sessionStorage.getItem('qwerty-oauth-attempt') !== null])).toEqual([null, true]);
+    });
+  }
+
+  test('with a real sign-up page the person goes on to it, with the authorize request as next, and no notice shows', async ({ page }) => {
+    const probes = [];
+    const sent = await setUp(page, r => r.fulfill({ ...HTML, body: SIGNUP_PAGE }), probes);
+    await button(page, CREATE).click();
+    await page.waitForURL(/^https:\/\/qwerty\.social\/register\?next=/);
+    // The look asked for the page with next=/oauth/authorize, and nothing else
+    expect(probes).toEqual(['https://qwerty.social/register?next=%2Foauth%2Fauthorize']);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].searchParams.get('next')).toMatch(/^\/oauth\/authorize\?/);
+    expect(await page.evaluate(() => localStorage.getItem('qwerty-oauth-signup'))).not.toBeNull();
+  });
+
+  test('signing in never looks for the sign-up page', async ({ page }) => {
+    const looked = [];
+    await server(page);
+    await asProductionOrigin(page);
+    await page.route(REGISTER, r => { looked.push(r.request().url()); return r.fulfill({ status: 404, body: '' }); });
+    await page.route(AUTHORIZE, r => r.fulfill({ status: 200, contentType: 'text/html', body: 'Allow?' }));
+    await page.goto(PROD_ORIGIN + '/Onboarding.dc.html');
+    await button(page, /I already have an account/).click();
+    await button(page, SIGNIN).click();
+    await page.waitForURL(AUTHORIZE);
+    expect(looked).toEqual([]);
+  });
+
+  test('off the production origin the page does not look, and goes straight to sign-up as before', async ({ page }) => {
+    const { registers } = await server(page);
+    await toConnect(page);
+    await button(page, CREATE).click();
+    await expect(page.getByText(SIGNED)).toBeVisible();
+    expect(registers).toHaveLength(1);
+  });
+});
+
+// ---- Small things on About you ----
+test.describe('about you, details', () => {
+  const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+  async function aboutYou(page, opts = {}) {
+    const api = accountApi({}, opts), srv = await server(page, { routes: { ...API, ...api.routes } });
+    await toConnect(page);
+    await button(page, CREATE).click();
+    await expect(heading(page)).toHaveText('About you');
+    return { ...srv, api };
+  }
+  const photo = page => page.getByLabel('Choose a profile photo');
+
+  test('a picture picked while a save is in flight is kept, and goes up with the next save', async ({ page }) => {
+    const { api } = await aboutYou(page, { wait: 600 });
+    await photo(page).setInputFiles({ name: 'first.png', mimeType: 'image/png', buffer: PNG });
+    await page.getByLabel('Display name').fill('Marisol');
+    await logic(page, l => { window.__run = l.pfSave(); return 0; });
+    await expect.poll(() => api.saves.length).toBe(1);
+    // The first request is on its way; another picture is chosen now
+    await photo(page).setInputFiles({ name: 'second.png', mimeType: 'image/png', buffer: PNG });
+    await expect.poll(() => logic(page, l => l.pf.avatar && l.pf.avatar.name)).toBe('second.png');
+    await page.evaluate(() => window.__run);
+    // The save that finished only sent first.png, so second.png is still waiting
+    expect(api.saves[0].files.avatar.filename).toBe('first.png');
+    expect(await logic(page, l => l.pf.avatar && l.pf.avatar.name)).toBe('second.png');
+    await logic(page, l => l.pfSave());
+    expect(api.saves).toHaveLength(2);
+    expect(api.saves[1].files.avatar.filename).toBe('second.png');
+    // That one is gone now: nothing is left to send
+    expect(await logic(page, l => l.pf.avatar)).toBeNull();
+    await logic(page, l => l.pfSave());
+    expect(api.saves).toHaveLength(2);
+  });
+
+  test('the same goes for a banner picked while a save is in flight', async ({ page }) => {
+    const { api } = await aboutYou(page, { wait: 600 });
+    const banner = page.getByLabel('Choose a banner');
+    await banner.setInputFiles({ name: 'one.png', mimeType: 'image/png', buffer: PNG });
+    await expect(page.locator('img[src^="data:image/png"]')).toHaveCount(1);
+    await logic(page, l => { window.__run = l.pfSave(); return 0; });
+    await expect.poll(() => api.saves.length).toBe(1);
+    await banner.setInputFiles({ name: 'two.png', mimeType: 'image/png', buffer: PNG });
+    await expect.poll(() => logic(page, l => l.pf.header && l.pf.header.name)).toBe('two.png');
+    await page.evaluate(() => window.__run);
+    expect(await logic(page, l => l.pf.header && l.pf.header.name)).toBe('two.png');
+  });
+
+  test('the Remove banner button is at least 44 by 44 pixels', async ({ page }) => {
+    await aboutYou(page);
+    await page.getByLabel('Choose a banner').setInputFiles({ name: 'one.png', mimeType: 'image/png', buffer: PNG });
+    const box = await page.getByRole('button', { name: 'Remove banner' }).boundingBox();
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  });
+
+  test('zero-width characters in the name and bio are not sent', async ({ page }) => {
+    const { api } = await aboutYou(page);
+    await page.getByLabel('Display name').fill('Mar\u200Ba\uFEFF 👩\u200D👧');
+    await page.getByLabel('Bio', { exact: true }).fill('hi\u2060 there\u200B');
+    await button(page, 'Continue').click();
+    await expect.poll(() => api.saves.length).toBe(1);
+    expect(api.saves[0].fields.display_name).toBe('Mara 👩\u200D👧');
+    expect(api.saves[0].fields.note).toBe('hi there');
   });
 });
