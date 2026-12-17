@@ -32,7 +32,7 @@ After the files are live, `curl -sI https://qwerty.social/.well-known/apple-app-
 
 `Caddyfile.snippet`, `nginx.conf.snippet` and `_headers` set the Content-Security-Policy and the other security headers for the app. Do not edit them by hand. Change `headers.mjs`, run `node deploy/headers.mjs` from `pwa/`, and commit all four files; the tests fail if they disagree. `NOTES.md`, "Host headers", says what each rule is for and what is still permissive.
 
-- Caddy: paste the block into the qwerty.social site. It mounts `pwa/` at `/app`.
-- nginx: the three `map` blocks go in `http {}`, the commented `location` into the server.
-- Netlify or Cloudflare Pages: publish `pwa/` as the site root (without `deploy/`, `tests/` and the `.md` files) and put `_headers` in it. The proxy in front of qwerty.social then maps `/app/*` onto that site.
+- Caddy: paste the block into the qwerty.social site. It mounts `pwa/` at `/app`, gives files without a rule a default policy, and answers 404 for `tests/`, `deploy/`, dot files and file types the app does not use.
+- nginx: the four `map` blocks go in `http {}`, the commented `location` into the server (its `if ($qwerty_refused)` line is what returns the 404).
+- Netlify or Cloudflare Pages: publish `pwa/` as the site root (without `deploy/`, `tests/`, `node_modules/` and the `.md` files, because `_headers` can neither refuse a path nor set a default for unlisted ones) and put `_headers` in it. The proxy in front of qwerty.social then maps `/app/*` onto that site.
 

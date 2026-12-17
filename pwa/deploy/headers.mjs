@@ -37,7 +37,9 @@ const STRICT = {
   'frame-src': ["'self'"],
   'frame-ancestors': ["'none'"],
   'base-uri': ["'none'"],
-  'form-action': ["'self'", QWERTY],
+  // Nothing on any page posts a form anywhere: the few <form> elements are handled in script, and every request is a fetch. 'none'
+  // keeps a form that gets injected into the page from posting to qwerty.social with the visitor's session cookie.
+  'form-action': ["'none'"],
   'object-src': ["'none'"]
 };
 
@@ -85,6 +87,22 @@ export const RULES = [
   { paths: ['/_ds/*', '/media/*'], csp: STRICT, frame: 'DENY', cache: CACHE.day }
 ];
 
+// The kinds of file a host may hand out from pwa/. Everything else (notes, shell scripts, backups, lock files, a stray .map) is refused,
+// so a file dropped into the folder later is not published by accident. tests/headers.spec.js fails when a file in the published
+// folder has a type that is not listed here, so a new kind of media has to be added on purpose.
+export const SERVED_EXTENSIONS = ['avif', 'css', 'html', 'js', 'json', 'mjs', 'mp4', 'png', 'svg', 'tsv', 'ttf', 'txt', 'vtt', 'wasm', 'webm', 'webmanifest', 'webp', 'woff', 'woff2'];
+// Folders of this repository that are never published, and any path segment that starts with a dot.
+export const PRIVATE_DIRS = ['tests', 'deploy', 'node_modules'];
+export const privateRe = (prefix = '') => '^' + prefix + '/(?:' + PRIVATE_DIRS.join('|') + ')/|/\\.';
+export const EXTENSION_RE = '\\.(?:' + SERVED_EXTENSIONS.join('|') + ')$';
+
+// What a path nobody wrote a rule for gets from the Caddy and nginx files, which serve the whole folder: the same fixed headers
+// and a policy that lets nothing load. (Netlify-style hosts cannot do this, see deploy/README.md.)
+export const DEFAULT_RULE = { csp: { 'default-src': ["'none'"], 'frame-ancestors': ["'none'"], 'base-uri': ["'none'"], 'form-action': ["'none'"] }, frame: 'DENY', cache: CACHE.noCache };
+
+// True when the Caddy and nginx files serve `path` (decoded, inside pwa/) instead of answering 404.
+export const servable = path => !new RegExp(privateRe()).test(path) && new RegExp(EXTENSION_RE, 'i').test(path);
+
 const hit = (p, path) => (p.endsWith('*') ? path.startsWith(p.slice(0, -1)) : path === p);
 const head = (rule) => ({ ...SECURITY, 'Content-Security-Policy': csp(rule.csp), 'X-Frame-Options': rule.frame, 'Cache-Control': rule.cache });
 
@@ -107,7 +125,15 @@ const quote = v => '"' + v.replace(/\\/g, '\\\\').replace(/"/g, '\\"') + '"';
 
 // Caddy: paste the block into the site block for qwerty.social. handle_path strips /app, so the paths below are relative to pwa/.
 export function caddy() {
-  const out = [NOTE, '# Serves the pwa/ folder under ' + PREFIX + ' with the headers the pages are written for.', 'handle_path ' + PREFIX + '/* {', '\troot * /srv/qwerty-pwa', '\tfile_server', ''];
+  const out = [NOTE, '# Serves the pwa/ folder under ' + PREFIX + ' with the headers the pages are written for.', 'handle_path ' + PREFIX + '/* {', '\troot * /srv/qwerty-pwa', ''];
+  // Every response under the path that no rule below covers gets the default block, 404s included. It is tied to "not listed"
+  // instead of coming first, because Caddy does not promise which of two header directives for one field wins.
+  out.push('\t# Anything under ' + PREFIX + ' that is not listed below gets these headers.', '\t@unlisted {', '\t\tnot path ' + RULES.flatMap(r => r.paths).map(quote).join(' '), '\t}', '\theader @unlisted {');
+  const d = head(DEFAULT_RULE);
+  for (const n of NAMES) out.push('\t\t' + n + ' ' + quote(d[n]));
+  out.push('\t}', '');
+  out.push('\t# Private folders, dot files and file types that are not part of the app are not served.');
+  out.push('\t@private path_regexp `' + privateRe() + '`', '\t@unknown not path_regexp `(?i)' + EXTENSION_RE + '`', '\trespond @private 404', '\trespond @unknown 404', '');
   RULES.forEach((r, i) => out.push('\t@r' + i + ' path ' + r.paths.map(quote).join(' ')));
   RULES.forEach((r, i) => {
     out.push('', '\theader @r' + i + ' {');
@@ -115,7 +141,7 @@ export function caddy() {
     for (const n of NAMES) out.push('\t\t' + n + ' ' + quote(h[n]));
     out.push('\t}');
   });
-  out.push('}', '');
+  out.push('', '\tfile_server', '}', '');
   return out.join('\n');
 }
 
@@ -126,20 +152,28 @@ export function nginx() {
   const rx = r => '~^' + PREFIX + '(' + r.paths.map(p => (p.endsWith('*') ? esc(p.slice(0, -1)) + '.*' : esc(p))).join('|') + ')$';
   const map = (variable, pick) => {
     const rows = RULES.map(r => '    ' + quote(rx(r)) + ' ' + quote(pick(head(r))) + ';');
-    return ['map $uri ' + variable + ' {', '    default "";', ...rows, '}'].join('\n');
+    return ['map $uri ' + variable + ' {', '    default ' + quote(pick(head(DEFAULT_RULE))) + ';', ...rows, '}'].join('\n');
   };
   const fixed = Object.keys(SECURITY).map(n => '#       add_header ' + n + ' ' + quote(SECURITY[n]) + ' always;');
   return [
     NOTE,
-    '# Put the three map blocks in the http {} context.',
+    '# Put the four map blocks in the http {} context. The first three give a path its headers (the default row is for a file nobody',
+    '# wrote a rule for); the last one says which paths are refused outright.',
     map('$qwerty_csp', h => h['Content-Security-Policy']),
     '',
     map('$qwerty_xfo', h => h['X-Frame-Options']),
     '',
     map('$qwerty_cache', h => h['Cache-Control']),
     '',
+    'map $uri $qwerty_refused {',
+    '    default 1;',
+    '    ' + quote('~' + privateRe(PREFIX)) + ' 1;',
+    '    ' + quote('~*' + EXTENSION_RE) + ' 0;',
+    '}',
+    '',
     '# Then the location that serves ' + PREFIX + '/ from the pwa/ folder:',
     '#   location ' + PREFIX + '/ {',
+    '#       if ($qwerty_refused) { return 404; }',
     '#       alias /srv/qwerty-pwa/;',
     '#       add_header Content-Security-Policy $qwerty_csp always;',
     '#       add_header X-Frame-Options $qwerty_xfo always;',

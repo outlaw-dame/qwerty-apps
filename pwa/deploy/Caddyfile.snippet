@@ -2,7 +2,25 @@
 # Serves the pwa/ folder under /app with the headers the pages are written for.
 handle_path /app/* {
 	root * /srv/qwerty-pwa
-	file_server
+
+	# Anything under /app that is not listed below gets these headers.
+	@unlisted {
+		not path "/Onboarding.dc.html" "/AniF7v4.dc.html" "/AniF7v4 Newsfeed.dc.html" "/support.js" "/live-core.js" "/oauth/callback.html" "/oauth/callback.js" "/oauth/client.json" "/manifest.webmanifest" "/vendor/*" "/_ds/*" "/media/*"
+	}
+	header @unlisted {
+		Content-Security-Policy "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
+		X-Frame-Options "DENY"
+		Cache-Control "no-cache"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "no-referrer"
+		Permissions-Policy "accelerometer=(), bluetooth=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), serial=(), usb=()"
+	}
+
+	# Private folders, dot files and file types that are not part of the app are not served.
+	@private path_regexp `^/(?:tests|deploy|node_modules)/|/\.`
+	@unknown not path_regexp `(?i)\.(?:avif|css|html|js|json|mjs|mp4|png|svg|tsv|ttf|txt|vtt|wasm|webm|webmanifest|webp|woff|woff2)$`
+	respond @private 404
+	respond @unknown 404
 
 	@r0 path "/Onboarding.dc.html"
 	@r1 path "/AniF7v4.dc.html" "/AniF7v4 Newsfeed.dc.html"
@@ -13,7 +31,7 @@ handle_path /app/* {
 	@r6 path "/_ds/*" "/media/*"
 
 	header @r0 {
-		Content-Security-Policy "default-src 'none'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qwerty.social; font-src 'self' data:; connect-src 'self' https://qwerty.social; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'self' https://qwerty.social; object-src 'none'"
+		Content-Security-Policy "default-src 'none'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qwerty.social; font-src 'self' data:; connect-src 'self' https://qwerty.social; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; object-src 'none'"
 		X-Frame-Options "SAMEORIGIN"
 		Cache-Control "no-cache"
 		X-Content-Type-Options "nosniff"
@@ -22,7 +40,7 @@ handle_path /app/* {
 	}
 
 	header @r1 {
-		Content-Security-Policy "default-src 'none'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://qwerty.social https://api.openai.com https://api.anthropic.com https://generativelanguage.googleapis.com https://api.mistral.ai https://api.cloudflare.com https://api.x.ai https://api.llama.com https://api.voyageai.com https://api.deepl.com https://api-free.deepl.com https://libretranslate.com http://localhost:11434; media-src 'self' blob: https:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://qwerty.social; object-src 'none'"
+		Content-Security-Policy "default-src 'none'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://qwerty.social https://api.openai.com https://api.anthropic.com https://generativelanguage.googleapis.com https://api.mistral.ai https://api.cloudflare.com https://api.x.ai https://api.llama.com https://api.voyageai.com https://api.deepl.com https://api-free.deepl.com https://libretranslate.com http://localhost:11434; media-src 'self' blob: https:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"
 		X-Frame-Options "DENY"
 		Cache-Control "no-cache"
 		X-Content-Type-Options "nosniff"
@@ -31,7 +49,7 @@ handle_path /app/* {
 	}
 
 	header @r2 {
-		Content-Security-Policy "default-src 'none'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qwerty.social; font-src 'self' data:; connect-src 'self' https://qwerty.social; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://qwerty.social; object-src 'none'"
+		Content-Security-Policy "default-src 'none'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qwerty.social; font-src 'self' data:; connect-src 'self' https://qwerty.social; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"
 		X-Frame-Options "DENY"
 		Cache-Control "no-cache"
 		X-Content-Type-Options "nosniff"
@@ -40,7 +58,7 @@ handle_path /app/* {
 	}
 
 	header @r3 {
-		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qwerty.social; font-src 'self' data:; connect-src 'self' https://qwerty.social; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://qwerty.social; object-src 'none'"
+		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qwerty.social; font-src 'self' data:; connect-src 'self' https://qwerty.social; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"
 		X-Frame-Options "DENY"
 		Cache-Control "no-cache"
 		X-Content-Type-Options "nosniff"
@@ -49,7 +67,7 @@ handle_path /app/* {
 	}
 
 	header @r4 {
-		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qwerty.social; font-src 'self' data:; connect-src 'self' https://qwerty.social; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://qwerty.social; object-src 'none'"
+		Content-Security-Policy "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qwerty.social; font-src 'self' data:; connect-src 'self' https://qwerty.social; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"
 		X-Frame-Options "DENY"
 		Cache-Control "public, max-age=300"
 		X-Content-Type-Options "nosniff"
@@ -58,7 +76,7 @@ handle_path /app/* {
 	}
 
 	header @r5 {
-		Content-Security-Policy "default-src 'none'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qwerty.social; font-src 'self' data:; connect-src 'self' https://qwerty.social; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://qwerty.social; object-src 'none'"
+		Content-Security-Policy "default-src 'none'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qwerty.social; font-src 'self' data:; connect-src 'self' https://qwerty.social; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"
 		X-Frame-Options "DENY"
 		Cache-Control "public, max-age=31536000, immutable"
 		X-Content-Type-Options "nosniff"
@@ -67,11 +85,13 @@ handle_path /app/* {
 	}
 
 	header @r6 {
-		Content-Security-Policy "default-src 'none'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qwerty.social; font-src 'self' data:; connect-src 'self' https://qwerty.social; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self' https://qwerty.social; object-src 'none'"
+		Content-Security-Policy "default-src 'none'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qwerty.social; font-src 'self' data:; connect-src 'self' https://qwerty.social; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'"
 		X-Frame-Options "DENY"
 		Cache-Control "public, max-age=86400"
 		X-Content-Type-Options "nosniff"
 		Referrer-Policy "no-referrer"
 		Permissions-Policy "accelerometer=(), bluetooth=(), camera=(), display-capture=(), geolocation=(), gyroscope=(), magnetometer=(), microphone=(), midi=(), payment=(), serial=(), usb=()"
 	}
+
+	file_server
 }

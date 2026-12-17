@@ -847,7 +847,8 @@ class Component extends DCLogic {
   // The session, or null when the page was not opened with ?live=. Opened once; QwertyLive.open also takes a token out of the address bar.
   lfOn() {
     if (this.lf === undefined) {
-      const s = QwertyLive.open(this.qp().get('live'));
+      // On the production origin `live` means nothing: the page never opens a session for another server there (see QwertyAuth.mode()).
+      const s = QwertyLive.open(QwertyAuth.isProductionOrigin(location) ? '' : this.qp().get('live'));
       const mk = (id, route) => ({ id, st: 'idle', err: '', items: [], next: '', job: null, kind: '', route, nodes: new Map(), more: '', moreErr: '', lastAt: 0, noSug: false, refreshing: false });
       this.lf = s && { sess: s, bad: !!s.bad, cols: {}, gen: 0, draft: '', watching: false, feeds: { subs: mk('subs', this.LF_HOME), foryou: mk('foryou', this.LF_FY) } };
     }

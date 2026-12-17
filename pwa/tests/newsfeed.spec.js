@@ -759,3 +759,34 @@ test.describe('requests', () => {
     expect(calls.slice(before).filter(c => c.method === 'GET' && c.path === '/api/v1/probe')).toHaveLength(3);
   });
 });
+
+test.describe('on the production origin', () => {
+  // The page is served from https://qwerty.social/app/, as the proxy in front of Emissary would.
+  async function onProduction(page) {
+    await page.route('https://qwerty.social/app/**', async route => {
+      const u = new URL(route.request().url());
+      const r = await fetch('http://127.0.0.1:8099/' + u.pathname.slice('/app/'.length));
+      await route.fulfill({ status: r.status, contentType: r.headers.get('content-type') || 'text/plain', body: Buffer.from(await r.arrayBuffer()) });
+    });
+  }
+
+  test('?live= does not point the reader at another server, even one already confirmed in this tab, and a token in the address is still removed', async ({ page }) => {
+    const calls = mockEmissary(page, { ['GET ' + PLAIN]: () => pg([status(1)]) }), outside = requestsTo(page, 'emissary.test');
+    await onProduction(page);
+    await page.goto('https://qwerty.social' + '/app' + liveUrl());
+    await expect(page.locator('[data-feed="home-subs"] article[data-note]').first()).toBeVisible();
+    await page.waitForTimeout(600);
+    await expect(page.locator('[data-lf]')).toHaveCount(0);
+    expect(calls).toHaveLength(0);
+    expect(outside).toHaveLength(0);
+    expect(page.url()).not.toContain(TOKEN);
+    expect(await page.evaluate(() => sessionStorage.getItem('qwerty-live-token'))).toBeNull();
+  });
+
+  test('the same address on a development host still opens the live reader', async ({ page }) => {
+    const calls = mockEmissary(page, { ['GET ' + HOME]: () => pg([status(1)]), ['GET ' + PLAIN]: () => pg([status(1)]) });
+    await page.goto(liveUrl());
+    await expect(item(page, '1')).toBeVisible();
+    expect(calls.length).toBeGreaterThan(0);
+  });
+});

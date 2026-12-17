@@ -87,3 +87,23 @@ test('the Onboarding page may be framed by this site and no other page may', asy
   expect(await state(base + '/Onboarding.dc.html?embed=1')).toBe(true);
   expect(await state(base + '/oauth/callback.html')).toBe(false);
 });
+
+// A form that gets injected into a page (say through unescaped text) must not be able to post to qwerty.social, where the visitor's
+// session cookie would go with it, or to this site. The policy carries form-action 'none', so the browser drops the submit.
+for (const page_ of ['/Onboarding.dc.html', '/AniF7v4%20Newsfeed.dc.html', '/oauth/callback.html']) {
+  test('an injected form cannot post anywhere from ' + decodeURIComponent(page_), async ({ page }) => {
+    const seen = await watch(page);
+    const posts = [];
+    page.on('request', r => { if (r.method() === 'POST') posts.push(r.url()); });
+    await page.goto(base + page_);
+    // One submit at a time: a second one in the same task is dropped by the browser before the policy is asked.
+    for (const action of ['https://qwerty.social/api/v1/accounts/1/follow', base + '/Onboarding.dc.html']) {
+      await page.evaluate(action => { const f = document.createElement('form'); f.method = 'post'; f.action = action; document.body.append(f); f.submit(); }, action);
+      await page.waitForTimeout(150);
+    }
+    await page.waitForTimeout(300);
+    const got = await seen.collect();
+    expect(got.violations.filter(v => v.startsWith('form-action')).length).toBe(2);
+    expect(posts).toEqual([]);
+  });
+}

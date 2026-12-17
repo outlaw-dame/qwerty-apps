@@ -5,7 +5,8 @@
 
    Rules kept here so a page cannot get them wrong:
    - The token is read from the address fragment only, removed from the address bar at once, and kept in sessionStorage
-     (this tab) next to the server it belongs to. It is sent only as a Bearer header to the confirmed origin, never in a
+     (this tab) next to the server it belongs to. On qwerty.social that is shared with every page of the site that opens in
+     the same tab (see NOTES.md, "Same origin as Emissary"), so it also carries the time the server says it ends. It is sent only as a Bearer header to the confirmed origin, never in a
      URL, and nothing here logs it.
    - Every server answer is untrusted. The helpers below turn it into short plain text or an http(s) address, or nothing. */
 (function (root) {
@@ -43,7 +44,8 @@
     return { token, inQuery };
   }
 
-  const save = (o, t, sc = '') => { try { sessionStorage.setItem(TOKEN_KEY, JSON.stringify({ o, t, sc })); } catch (e) { /* storage is off: the token lives in memory */ } };
+  // `x` is when the server says the token ends (ms since 1970), or absent for a token pasted in developer mode, whose age is unknown.
+  const save = (o, t, sc = '', x = 0) => { try { sessionStorage.setItem(TOKEN_KEY, JSON.stringify(x ? { o, t, sc, x } : { o, t, sc })); } catch (e) { /* storage is off: the token lives in memory */ } };
 
   // Starts a live session from the `live` parameter. Returns null when there is none, { bad: true } when it is not an allowed
   // address, else the session. A token that came in the address waits in `pending` until the person confirms the server.
@@ -56,7 +58,12 @@
     try {
       ok = sessionStorage.getItem(HOST_KEY) === o;
       if (ok && pending) { token = pending; pending = ''; save(o, token); }
-      else if (ok) { const sv = JSON.parse(sessionStorage.getItem(TOKEN_KEY) || 'null'); if (sv && sv.o === o && tokenOk(sv.t)) { token = sv.t; scope = typeof sv.sc === 'string' ? sv.sc.slice(0, 200) : ''; } }
+      else if (ok) {
+        const sv = JSON.parse(sessionStorage.getItem(TOKEN_KEY) || 'null');
+        // A token past its end is useless, so it is not handed back and not left lying in storage.
+        if (sv && typeof sv.x === 'number' && !(Date.now() < sv.x)) forget({});
+        else if (sv && sv.o === o && tokenOk(sv.t)) { token = sv.t; scope = typeof sv.sc === 'string' ? sv.sc.slice(0, 200) : ''; }
+      }
     } catch (e) { /* no stored state */ }
     return { origin: o, host: new URL(o).host, ok, pending, token, scope, note: got.inQuery ? 'A token in the address before the # was ignored, since addresses end up in history and logs. Paste it below, or put it after the #.' : '' };
   }
@@ -70,7 +77,8 @@
     return t;
   }
 
-  function setToken(s, t, scope = '') { s.token = t; s.scope = scope; save(s.origin, t, scope); }
+  // `lifetime` is the server's expires_in in seconds, when it gave one. It is capped at an hour, so the stored copy never outlives what Emissary issues.
+  function setToken(s, t, scope = '', lifetime = 0) { s.token = t; s.scope = scope; save(s.origin, t, scope, lifetime > 0 ? Date.now() + Math.min(lifetime, 3600) * 1000 : 0); }
 
   function forget(s) {
     s.token = ''; s.scope = '';
@@ -173,7 +181,10 @@
   }
 
   // Short plain text: control and direction-override characters become spaces, runs of spaces collapse, and the result is cut to `max`.
-  const text = (x, max) => typeof x === 'string' ? x.replace(/[\u0000-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '';
+  // Zero-width characters are removed (not turned into spaces) so they cannot make two different names look the same. U+200C and
+  // U+200D (the joiners that emoji and Persian need) stay.
+  const INVISIBLE = /[\u200B\u2060\uFEFF\u200E\u200F\u061C]/g;
+  const text = (x, max) => typeof x === 'string' ? x.replace(INVISIBLE, '').replace(/[\u0000-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '';
 
   function plain(html, max) {
     if (typeof html !== 'string') return '';
@@ -190,7 +201,7 @@
   const list = (x, n, max) => Array.isArray(x) ? x.map(v => text(v, max)).filter(Boolean).slice(0, n) : [];
 
   // ---- Profile (PATCH /api/v1/accounts/update_credentials) ----
-  // The limits are Emissary's own (handler/mastodon/accounts.go): a display name up to 64 characters with no HTML, a bio up to 8192,
+  // The limits are Emissary's own (model/user_accessors.go: displayName 64 runes, statusMessage 8192): a display name up to 64 characters with no HTML, a bio up to 8192,
   // and pictures that are really images and no larger than 8 MiB. Pictures are held to 5 MiB here, which is allowed to be stricter.
   const PROFILE = Object.freeze({ nameMax: 64, noteMax: 8192, pictureMax: 5 * 1024 * 1024 });
 
@@ -205,7 +216,7 @@
 
   // The bio as it would be sent. Line breaks stay; other control and direction-override characters go.
   function cleanNote(x) {
-    const value = typeof x === 'string' ? x.replace(/\r\n?/g, '\n').replace(/[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]/g, '').trim() : '';
+    const value = typeof x === 'string' ? x.replace(/\r\n?/g, '\n').replace(INVISIBLE, '').replace(/[\u0000-\u0008\u000B-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]/g, '').trim() : '';
     return { value, problem: Array.from(value).length > PROFILE.noteMax ? 'A bio can be up to ' + PROFILE.noteMax + ' characters.' : '' };
   }
 
@@ -267,15 +278,18 @@
     // Other origins that may receive the embed message (exact origins, https only). Empty: only a parent on this page's own origin.
     embedParents: Object.freeze([]),
     attemptMs: 10 * 60 * 1000,
-    // Creating an account goes through an emailed link, which lasts 24 hours on the server and usually opens in a new tab, so a
-    // sign-up attempt waits that long and in localStorage (see begin).
-    signUpAttemptMs: 24 * 60 * 60 * 1000,
+    // Creating an account goes through an emailed link that usually opens in a new tab, where this tab's sessionStorage is not
+    // there. So a sign-up attempt waits in localStorage (see begin), for an hour instead of the link's 24, because every
+    // page of qwerty.social can read localStorage. Someone who comes back later signs in; the account exists by then.
+    signUpAttemptMs: 60 * 60 * 1000,
     tokenTimeout: 15000,
+    signUpProbeTimeout: 6000,
     revokeTimeout: 5000
   });
 
   const ATTEMPT_KEY = 'qwerty-oauth-attempt';
-  // The sign-up attempt, in localStorage. Same contents, read and deleted the same way.
+  // The sign-up attempt, in localStorage. Same contents, read and deleted the same way. Unlike the sign-in attempt it can outlive
+  // its tab, so purgeAttempts() clears it when it is stale.
   const SIGNUP_KEY = 'qwerty-oauth-signup';
   // Set by takeCallback, used once by exchange. It lives in memory only, so a reload during sign-in just starts over.
   let waiting = null;
@@ -287,13 +301,14 @@
   // The page flags that only make sense on a design review host. Everything else a page reads (theme, accent, mode) is cosmetic.
   const DEMO_FLAGS = ['demo', 'frame', 'embed', 'step', 'si'];
 
-  // 'dev' (?live=, the old token paste), 'demo' (design review, no server) or 'production' (the default). `live` wins so the
-  // developer tools keep working with `step=` in the address; nothing reaches dev mode without it. Flags are read from the query
-  // only, never the fragment, and not at all on a production origin, so a link to the real app cannot switch the page into a demo.
+  // 'dev' (?live=, the old token paste), 'demo' (design review, no server) or 'production' (the default). A production origin
+  // is decided first and always answers 'production': no flag, `live` included, is looked at there, so a link to the real app
+  // cannot switch the page into a demo or point it at another server. Elsewhere `live` wins, so the developer tools keep working
+  // with `step=` in the address, and nothing reaches dev mode without it. Flags are read from the query only, never the fragment.
   function mode(loc = location) {
+    if (isProductionOrigin(loc)) return 'production';
     const q = new URLSearchParams(loc.search);
     if (q.get('live')) return 'dev';
-    if (isProductionOrigin(loc)) return 'production';
     if (!canOAuth(loc) || q.get('demo') === '1' || q.get('frame') === '1' || q.get('embed') === '1' || q.has('step') || q.has('si')) return 'demo';
     return 'production';
   }
@@ -339,6 +354,19 @@
     if (kind !== 'signin') { try { localStorage.removeItem(SIGNUP_KEY); } catch (e) { /* nothing stored */ } }
   };
 
+  // Deletes an attempt that is past its age limit, unreadable, or from the future, so one that was never finished (the email was never
+  // opened) does not stay in storage for other pages of the site to read. A live attempt is left for its own return.
+  function purgeAttempts() {
+    for (const [store, key, maxAge] of [[() => sessionStorage, ATTEMPT_KEY, QWERTY_CONFIG.attemptMs], [() => localStorage, SIGNUP_KEY, QWERTY_CONFIG.signUpAttemptMs]]) {
+      try {
+        const raw = store().getItem(key);
+        if (raw === null) continue;
+        const a = readOne(store, key, maxAge, '');
+        if (!a || typeof a.t !== 'number' || !(Date.now() - a.t < maxAge) || a.t > Date.now() + 60000) store().removeItem(key);
+      } catch (e) { /* storage is off, so nothing was kept */ }
+    }
+  }
+
   // True when `redirect` is an address this page may ask the server to return to. On the production origin that is one of the
   // registered redirect_uris and nothing else. Elsewhere (a developer machine) it is this page, since the client document is
   // served next to it.
@@ -358,7 +386,7 @@
   // Makes the address to send the person to. The caller navigates (location.assign). The verifier and state wait in sessionStorage.
   // With `create: true` the address is the server's sign-up page, which returns to the same authorize request afterwards. That
   // return usually arrives in the tab the confirmation email opened, so then the attempt waits in localStorage instead, for at most
-  // a day, and is deleted on first read like the other. The verifier is useless without the code, which only qwerty.social hands
+  // an hour (QWERTY_CONFIG.signUpAttemptMs), and is deleted on first read like the other. The verifier is useless without the code, which only qwerty.social hands
   // out, to a registered address.
   async function begin({ create = false } = {}) {
     if (mode() === 'production' && framed()) throw new Error('Sign-in cannot start inside another page. Open qwerty. in its own tab.');
@@ -368,6 +396,20 @@
     const q = new URLSearchParams({ response_type: 'code', client_id: id, redirect_uri: redirect, scope: QWERTY_CONFIG.scope, state, code_challenge: await challenge(verifier), code_challenge_method: 'S256' });
     const authorize = QWERTY_CONFIG.instance + '/oauth/authorize?' + q;
     return create ? signUpAddress(authorize) : authorize;
+  }
+
+  // Whether qwerty.social's sign-up page is there before the person is sent to it. Sign-up needs Emissary's /register?next= change,
+  // and a server without it answers 404 (or something that is not a page), which would leave the person on an error page of
+  // another site. The look only happens on the production origin, where /register is on this page's own site; anywhere else the
+  // browser would not let the page look, so the address is used as it is. Any failure counts as "not there". Nothing is sent but the request.
+  async function signUpReachable() {
+    if (!isProductionOrigin(location)) return true;
+    const ac = new AbortController(), timer = setTimeout(() => ac.abort(), QWERTY_CONFIG.signUpProbeTimeout);
+    try {
+      const r = await fetch(QWERTY_CONFIG.instance + QWERTY_CONFIG.registerPath, { headers: { Accept: 'text/html' }, signal: ac.signal, credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' });
+      try { if (r.body) r.body.cancel(); } catch (e) { /* the page body is not needed */ }
+      return r.ok && /^text\/html\b/i.test(r.headers.get('Content-Type') || '') && new URL(r.url).pathname === QWERTY_CONFIG.registerPath;
+    } catch (e) { return false; } finally { clearTimeout(timer); }
   }
 
   const DENIED = { access_denied: 'Sign-in was cancelled. You can try again whenever you like.', temporarily_unavailable: 'qwerty.social is busy right now. Try again in a moment.', server_error: 'qwerty.social had a problem. Try again in a moment.' };
@@ -380,7 +422,7 @@
     let got;
     try {
       const u = new URL(location.href), keys = ['code', 'state', 'iss', 'error', 'error_description', 'error_uri'];
-      if (!keys.some(k => u.searchParams.has(k))) return null;
+      if (!keys.some(k => u.searchParams.has(k))) { purgeAttempts(); return null; }
       got = {}; for (const k of keys) got[k] = u.searchParams.get(k);
       for (const k of keys) u.searchParams.delete(k);
       history.replaceState(history.state, '', u.pathname + u.search + u.hash);
@@ -388,6 +430,7 @@
     const a = readAttempt(got.state);
     // Only the attempt this answer belongs to is consumed. A different pending attempt stays for its own return.
     dropAttempt(a ? a.kind : 'signin');
+    purgeAttempts();
     // `kind` lets a page word the result its own way: 'invalid' (not checked, so not used), 'cancelled', 'unavailable' or 'failed'.
     const fail = { error: 'That sign-in did not check out, so it was ignored. Start again.', kind: 'invalid' };
     if (!a || typeof a.s !== 'string' || typeof a.v !== 'string') return fail;
@@ -430,7 +473,7 @@
       if (typeof j.token_type !== 'string' || j.token_type.toLowerCase() !== 'bearer' || !tokenOk(j.access_token)) return { error: 'qwerty.social sent an answer this app cannot use. Start again.' };
       const s = session();
       confirm(s);
-      setToken(s, j.access_token, typeof j.scope === 'string' ? j.scope.slice(0, 200) : '');
+      setToken(s, j.access_token, typeof j.scope === 'string' ? j.scope.slice(0, 200) : '', Number.isFinite(j.expires_in) ? j.expires_in : 0);
       return { session: s };
     } catch (e) {
       return { error: words(0) };
@@ -452,7 +495,7 @@
     waiting = null;
   }
 
-  root.QwertyAuth = Object.freeze({ mode, params, framed, embedTargets, isProductionOrigin, begin, signUpAddress, takeCallback, exchange, session, signOut, challenge });
+  root.QwertyAuth = Object.freeze({ mode, params, framed, embedTargets, isProductionOrigin, begin, signUpAddress, takeCallback, exchange, session, signOut, signUpReachable, challenge });
   root.QWERTY_CONFIG = QWERTY_CONFIG;
 
   root.QwertyLive = Object.freeze({ origin, tokenOk, open, confirm, setToken, forget, words, request, nextPath, text, plain, url, list, PROFILE, cleanName, cleanNote, pictureProblem, canWrite, updateProfile });

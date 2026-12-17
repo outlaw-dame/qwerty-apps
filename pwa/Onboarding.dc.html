@@ -186,6 +186,7 @@ button:focus-visible,a:focus-visible,[data-focus-msg]:focus-visible{outline:2px 
                       <span style="display:flex;align-items:flex-start;gap:10px;font-size:15px;line-height:1.45;color:var(--fg1)"><i class="ph-fill ph-warning-circle" aria-hidden="true" style="flex:none;font-size:20px;color:var(--fg2)"></i><span>{{ v.ho.msg }}</span></span>
                       <div style="display:flex;flex-wrap:wrap;gap:8px">
                         <button onClick="{{ handoff }}" style="min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--ani-accent);color:var(--ani-on-accent);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer">Try again</button>
+                        <sc-if value="{{ v.ho.signinOn }}"><button data-signin-instead onClick="{{ handoffSignin }}" style="min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--bg-elevated);color:var(--fg1);box-shadow:inset 0 0 0 1px var(--line);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer">Sign in instead</button></sc-if>
                         <sc-if value="{{ v.ho.guestOn }}"><button onClick="{{ useGuest }}" style="min-height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--bg-elevated);color:var(--fg1);box-shadow:inset 0 0 0 1px var(--line);font-family:inherit;font-size:15px;font-weight:600;cursor:pointer">Continue without an account</button></sc-if>
                       </div>
                     </div>
@@ -413,7 +414,7 @@ button:focus-visible,a:focus-visible,[data-focus-msg]:focus-visible{outline:2px 
                     <div style="position:relative;width:100%;height:112px;border-radius:20px;overflow:hidden;background:var(--bg-recess);box-shadow:inset 0 0 0 1px var(--line)">
                       <sc-if value="{{ v.hasBanner }}"><img src="{{ v.banner }}" alt="" style="position:absolute;inset:0;width:100%;height:100%;object-fit:cover"></sc-if>
                       <button onClick="{{ cycleBanner }}" aria-label="{{ v.bannerLabel }}" style="position:absolute;inset:0;width:100%;border:0;padding:0;background:transparent;cursor:pointer;display:flex;align-items:flex-start;justify-content:flex-end;padding:10px"><span style="display:flex;align-items:center;gap:6px;height:32px;padding:0 12px;border-radius:999px;background:var(--bg-card);box-shadow:0 1px 3px rgba(74,32,8,0.12);font-family:inherit;font-size:14px;font-weight:600;color:var(--fg1)"><i class="ph ph-image" style="font-size:16px"></i>{{ v.bannerLabel }}</span></button>
-                      <sc-if value="{{ v.hasBanner }}"><button onClick="{{ clearBanner }}" aria-label="Remove banner" style="position:absolute;top:10px;left:10px;width:32px;height:32px;border:0;border-radius:999px;padding:0;background:var(--bg-card);box-shadow:0 1px 3px rgba(74,32,8,0.12);color:var(--fg1);display:grid;place-items:center;cursor:pointer"><i class="ph ph-trash" style="font-size:16px"></i></button></sc-if>
+                      <sc-if value="{{ v.hasBanner }}"><button onClick="{{ clearBanner }}" aria-label="Remove banner" style="position:absolute;top:10px;left:10px;width:44px;height:44px;border:0;border-radius:999px;padding:0;background:var(--bg-card);box-shadow:0 1px 3px rgba(74,32,8,0.12);color:var(--fg1);display:grid;place-items:center;cursor:pointer"><i class="ph ph-trash" style="font-size:16px"></i></button></sc-if>
                     </div>
                     <button onClick="{{ cycleAvatar }}" aria-label="{{ v.avatarLabel }}" style="position:relative;width:96px;height:96px;margin-top:-56px;border:0;border-radius:999px;padding:0;background:var(--bg-recess);box-shadow:0 0 0 4px var(--bg);cursor:pointer;display:grid;place-items:center;overflow:visible">
                       <sc-if value="{{ v.hasAvatar }}"><img src="{{ v.avatar }}" alt="" style="width:96px;height:96px;border-radius:999px;object-fit:cover"></sc-if>
@@ -1969,8 +1970,9 @@ class Component extends DCLogic {
     const run = QwertyLive.updateProfile(lv, want, { gone: () => this.gone, onAuthFail: (st, tok) => this.lvForget(st, tok) }).then(r => {
       if (this.gone) return;
       const j = r.json || {}, av = QwertyLive.url(j.avatar), name = QwertyLive.text(j.display_name, 100) || want.display_name || base.name;
-      if (want.avatar) this.pf.avatar = null;
-      if (want.header) this.pf.header = null;
+      // Only the file that was sent is let go. A different one picked while the request was in flight is still waiting to be saved.
+      if (want.avatar && this.pf.avatar === want.avatar) this.pf.avatar = null;
+      if (want.header && this.pf.header === want.header) this.pf.header = null;
       this.setState(st => ({ acct: { ...st.acct, name: name || st.acct.name, avatar: av || st.acct.avatar, profile: { name, note: want.note !== undefined ? want.note : base.note } } }));
       this.pfSet({ st: 'ok', text: 'Your profile is saved.' });
     }, err => {
@@ -2067,13 +2069,21 @@ class Component extends DCLogic {
     return { acct };
   }
   // Leaves for qwerty.social. The page only ever goes to the one address QwertyAuth builds for that server.
-  handoff = async () => {
+  // `signin` (true) forces the sign-in address, for the "Sign in instead" button shown when sign-up is not available.
+  handoff = async signin => {
     if (!this.prod || this.state.hoBusy) return;
     this.setState({ hoBusy: 'Opening qwerty.social…', ho: null });
     try {
       this.saveChoices();
-      // A new person goes to the sign-up page first and comes back to the same sign-in request afterwards.
-      const create = this.state.path === 'new', url = await QwertyAuth.begin({ create });
+      // A new person goes to the sign-up page first and comes back to the same sign-in request afterwards, but only when that page exists.
+      const create = signin !== true && this.state.path === 'new';
+      if (create && !(await QwertyAuth.signUpReachable())) {
+        if (this.gone) return;
+        this.focusMsg = true;
+        this.setState({ hoBusy: '', ho: { kind: 'nosignup', text: 'Creating an account is not available from here right now. If you already have an account on qwerty.social, sign in instead. Otherwise try again later.' } });
+        return;
+      }
+      const url = await QwertyAuth.begin({ create });
       if (url.indexOf(QWERTY_CONFIG.instance + (create ? QWERTY_CONFIG.registerPath + '?next=' : '/oauth/authorize?')) !== 0) throw new Error('Sign-in could not start. Try again.');
       location.assign(url);
     } catch (e) { this.focusMsg = true; this.setState({ hoBusy: '', ho: { kind: 'failed', text: e && e.message ? e.message : 'Sign-in could not start. Try again.' } }); }
@@ -2263,7 +2273,7 @@ class Component extends DCLogic {
       heroAvatarSrc: (prod && s.acct && s.acct.avatar) || 'media/avatars/memo/memo_2.avif',
       canSignOut: prod && !!(this.lv && this.lv.token) && (page === 'done' || page === 'back'),
       notice: { on: !!s.notice && s.notice.pos === s.path + '/' + page, text: s.notice ? s.notice.text : '' },
-      ho: { msgOn: !!s.ho, msg: s.ho ? s.ho.text : '', guestOn: !!(s.ho && s.ho.kind === 'cancelled'), busyOn: !!s.hoBusy, busy: s.hoBusy || '',
+      ho: { msgOn: !!s.ho, msg: s.ho ? s.ho.text : '', guestOn: !!(s.ho && s.ho.kind === 'cancelled'), signinOn: !!(s.ho && s.ho.kind === 'nosignup'), busyOn: !!s.hoBusy, busy: s.hoBusy || '',
         points: (s.path === 'new' ? [['ph ph-user-plus', 'You’ll create your account on qwerty.social. It is run by the qwerty. team.'], ['ph ph-seal-check', 'Then qwerty.social will ask you to allow qwerty. to read and write for you. If you finish creating the account and land on a sign-in page, sign in there and the same question follows.']] : [['ph ph-sign-in', 'You’ll sign in on qwerty.social, which is where your account lives.'], ['ph ph-seal-check', 'Then qwerty.social will ask you to allow qwerty. to read and write for you.']]).concat([['ph ph-lock-key', 'qwerty. never sees your password. You can sign out here whenever you like.']]).map(([icon, text]) => ({ icon, text })) },
       backRows: backRows.map(([icon, label]) => ({ icon, label })), backNote: s.path === 'link' ? 'Your profile, follows, lists and blocks come with you from ' + (s.acct ? s.acct.host : '') + '. Next, a few choices to shape your feed.' : via === 'qwerty' ? 'Everything is where you left it.' : 'Your follows stay on ' + (s.acct ? s.acct.host : '') + '. qwerty. reads them from there, it doesn’t copy them.',
       recStyle: card(recOn), recRadio: recOn ? 'ph-fill ph-check-circle' : 'ph ph-circle', otherPicked: !this.qOnly && !recOn && !sugg.some(x => x.d === s.server), hasSugg: !this.qOnly && sugg.length > 0, srvMore: !this.qOnly, recBadge: this.qOnly ? 'Official' : 'Recommended',
@@ -2344,7 +2354,7 @@ class Component extends DCLogic {
       rootRef: this.rootRef, scrollRef: this.scrollRef, pwRef: this.pwRef, v,
       si: s.si, siPw: s.siPw, srvOpen: s.srvOpen, srvQ: s.srvQ, what: s.what, email: s.email, pw: s.pw, code: s.code, name: s.name, handle: s.handle, bio: s.bio, bot: s.bot, botOp: s.botOp, botContact: s.botContact, writer: s.writer, pub: s.pub, creator: s.creator, org: s.org, orgName: s.orgName,
       lvDraft: this.lvDraft, lvConnect: this.lvConnect, lvConfirm: this.lvConfirm, handoff: this.handoff, useGuest: this.useGuest, signOut: this.signOut,
-      startNew: () => this.start('new'), startSignin: () => this.start('signin'), back: this.back, primary: this.primary, secondary: this.secondary,
+      startNew: () => this.start('new'), handoffSignin: () => this.handoff(true), startSignin: () => this.start('signin'), back: this.back, primary: this.primary, secondary: this.secondary,
       keyNext: e => { if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); this.primary(); } },
       setSi: e => this.setState({ si: e.target.value, siStage: 'id', siPw: '', siOpen: true }), siFocusOn: () => this.setState({ siOpen: true }), siFocusOff: () => setTimeout(() => this.setState({ siOpen: false }), 120), clearSi: () => this.setState({ si: '', siStage: 'id', siPw: '' }),
       setSiPw: e => this.setState({ siPw: e.target.value }),

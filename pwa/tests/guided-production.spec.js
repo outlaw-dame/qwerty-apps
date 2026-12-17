@@ -930,3 +930,139 @@ test.describe('about you', () => {
     expect(await can('overwrite')).toBe(false);
   });
 });
+
+// ---- Sign-up depends on Emissary's /register?next=, which may not be deployed ----
+test.describe('sign-up when qwerty.social has no sign-up page', () => {
+  const REGISTER = /^https:\/\/qwerty\.social\/register(\?|$)/, AUTHORIZE = /^https:\/\/qwerty\.social\/oauth\/authorize/;
+  const NOTICE = /Creating an account is not available from here right now/;
+  // The probe is a plain GET of /register. A navigation to it carries `next`. Both end on a plain page here, because a browser
+  // does not ask the test again once a fulfilled answer redirects it, so where the person was sent is read from the address.
+  async function setUp(page, probe) {
+    const sent = [];
+    await server(page);
+    await asProductionOrigin(page);
+    await page.route(REGISTER, route => { const u = new URL(route.request().url()); if (!u.searchParams.has('next')) return probe(route); sent.push(u); return route.fulfill({ status: 200, contentType: 'text/html', body: '<h1>Create your account</h1>' }); });
+    await page.route(AUTHORIZE, route => { sent.push(new URL(route.request().url())); return route.fulfill({ status: 200, contentType: 'text/html', body: '<h1>Allow qwerty.?</h1>' }); });
+    await toConnect(page, [], PROD_ORIGIN + '/Onboarding.dc.html');
+    return sent;
+  }
+
+  for (const [name, probe] of [
+    ['a 404', r => r.fulfill({ status: 404, contentType: 'text/html', body: '<h1>Not found</h1>' })],
+    ['a 500', r => r.fulfill({ status: 500, contentType: 'text/html', body: 'oops' })],
+    ['an answer that is not a page', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' })],
+    ['no answer at all', r => r.abort()]
+  ]) {
+    test('with ' + name + ' the person is told in plain words, stays on the page, and can sign in instead', async ({ page }) => {
+      const sent = await setUp(page, probe);
+      await button(page, CREATE).click();
+      await expect(page.getByText(NOTICE)).toBeVisible();
+      await expect(page.getByRole('alert')).toContainText('sign in instead');
+      expect(page.url().startsWith(PROD_ORIGIN + '/Onboarding.dc.html')).toBe(true);
+      // Nothing was started: no sign-up attempt is kept, and the person was sent nowhere
+      expect(await page.evaluate(() => localStorage.getItem('qwerty-oauth-signup'))).toBeNull();
+      expect(sent).toEqual([]);
+      // Sign in instead goes to the sign-in page, not sign-up
+      await page.locator('[data-signin-instead]').click();
+      await page.waitForURL(AUTHORIZE);
+      expect(sent.map(u => u.pathname)).toEqual(['/oauth/authorize']);
+      expect(await page.evaluate(() => [localStorage.getItem('qwerty-oauth-signup'), sessionStorage.getItem('qwerty-oauth-attempt') !== null])).toEqual([null, true]);
+    });
+  }
+
+  test('with a real sign-up page the person goes on to it, with the authorize request as next, and no notice shows', async ({ page }) => {
+    const sent = await setUp(page, r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: '<h1>Create your account</h1>' }));
+    await button(page, CREATE).click();
+    await page.waitForURL(/^https:\/\/qwerty\.social\/register\?next=/);
+    expect(sent).toHaveLength(1);
+    expect(sent[0].searchParams.get('next')).toMatch(/^\/oauth\/authorize\?/);
+    expect(await page.evaluate(() => localStorage.getItem('qwerty-oauth-signup'))).not.toBeNull();
+  });
+
+  test('signing in never looks for the sign-up page', async ({ page }) => {
+    const looked = [];
+    await server(page);
+    await asProductionOrigin(page);
+    await page.route(REGISTER, r => { looked.push(r.request().url()); return r.fulfill({ status: 404, body: '' }); });
+    await page.route(AUTHORIZE, r => r.fulfill({ status: 200, contentType: 'text/html', body: 'Allow?' }));
+    await page.goto(PROD_ORIGIN + '/Onboarding.dc.html');
+    await button(page, /I already have an account/).click();
+    await button(page, SIGNIN).click();
+    await page.waitForURL(AUTHORIZE);
+    expect(looked).toEqual([]);
+  });
+
+  test('off the production origin the page does not look, and goes straight to sign-up as before', async ({ page }) => {
+    const { registers } = await server(page);
+    await toConnect(page);
+    await button(page, CREATE).click();
+    await expect(page.getByText(SIGNED)).toBeVisible();
+    expect(registers).toHaveLength(1);
+  });
+});
+
+// ---- Small things on About you ----
+test.describe('about you, details', () => {
+  const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+  async function aboutYou(page, opts = {}) {
+    const api = accountApi({}, opts), srv = await server(page, { routes: { ...API, ...api.routes } });
+    await toConnect(page);
+    await button(page, CREATE).click();
+    await expect(heading(page)).toHaveText('About you');
+    return { ...srv, api };
+  }
+  const photo = page => page.getByLabel('Choose a profile photo');
+
+  test('a picture picked while a save is in flight is kept, and goes up with the next save', async ({ page }) => {
+    const { api } = await aboutYou(page, { wait: 600 });
+    await photo(page).setInputFiles({ name: 'first.png', mimeType: 'image/png', buffer: PNG });
+    await page.getByLabel('Display name').fill('Marisol');
+    await logic(page, l => { window.__run = l.pfSave(); return 0; });
+    await expect.poll(() => api.saves.length).toBe(1);
+    // The first request is on its way; another picture is chosen now
+    await photo(page).setInputFiles({ name: 'second.png', mimeType: 'image/png', buffer: PNG });
+    await expect.poll(() => logic(page, l => l.pf.avatar && l.pf.avatar.name)).toBe('second.png');
+    await page.evaluate(() => window.__run);
+    // The save that finished only sent first.png, so second.png is still waiting
+    expect(api.saves[0].files.avatar.filename).toBe('first.png');
+    expect(await logic(page, l => l.pf.avatar && l.pf.avatar.name)).toBe('second.png');
+    await logic(page, l => l.pfSave());
+    expect(api.saves).toHaveLength(2);
+    expect(api.saves[1].files.avatar.filename).toBe('second.png');
+    // That one is gone now: nothing is left to send
+    expect(await logic(page, l => l.pf.avatar)).toBeNull();
+    await logic(page, l => l.pfSave());
+    expect(api.saves).toHaveLength(2);
+  });
+
+  test('the same goes for a banner picked while a save is in flight', async ({ page }) => {
+    const { api } = await aboutYou(page, { wait: 600 });
+    const banner = page.getByLabel('Choose a banner');
+    await banner.setInputFiles({ name: 'one.png', mimeType: 'image/png', buffer: PNG });
+    await expect(page.locator('img[src^="data:image/png"]')).toHaveCount(1);
+    await logic(page, l => { window.__run = l.pfSave(); return 0; });
+    await expect.poll(() => api.saves.length).toBe(1);
+    await banner.setInputFiles({ name: 'two.png', mimeType: 'image/png', buffer: PNG });
+    await expect.poll(() => logic(page, l => l.pf.header && l.pf.header.name)).toBe('two.png');
+    await page.evaluate(() => window.__run);
+    expect(await logic(page, l => l.pf.header && l.pf.header.name)).toBe('two.png');
+  });
+
+  test('the Remove banner button is at least 44 by 44 pixels', async ({ page }) => {
+    await aboutYou(page);
+    await page.getByLabel('Choose a banner').setInputFiles({ name: 'one.png', mimeType: 'image/png', buffer: PNG });
+    const box = await page.getByRole('button', { name: 'Remove banner' }).boundingBox();
+    expect(box.width).toBeGreaterThanOrEqual(44);
+    expect(box.height).toBeGreaterThanOrEqual(44);
+  });
+
+  test('zero-width characters in the name and bio are not sent', async ({ page }) => {
+    const { api } = await aboutYou(page);
+    await page.getByLabel('Display name').fill('Mar\u200Ba\uFEFF 👩\u200D👧');
+    await page.getByLabel('Bio', { exact: true }).fill('hi\u2060 there\u200B');
+    await button(page, 'Continue').click();
+    await expect.poll(() => api.saves.length).toBe(1);
+    expect(api.saves[0].fields.display_name).toBe('Mara 👩\u200D👧');
+    expect(api.saves[0].fields.note).toBe('hi there');
+  });
+});
