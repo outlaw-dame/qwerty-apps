@@ -90,7 +90,7 @@ export const RULES = [
 // The kinds of file a host may hand out from pwa/. Everything else (notes, shell scripts, backups, lock files, a stray .map) is refused,
 // so a file dropped into the folder later is not published by accident. tests/headers.spec.js fails when a file in the published
 // folder has a type that is not listed here, so a new kind of media has to be added on purpose.
-export const SERVED_EXTENSIONS = ['avif', 'css', 'html', 'js', 'json', 'mjs', 'mp4', 'png', 'svg', 'tsv', 'ttf', 'txt', 'vtt', 'wasm', 'webm', 'webmanifest', 'webp', 'woff', 'woff2'];
+export const SERVED_EXTENSIONS = ['avif', 'css', 'html', 'js', 'json', 'mjs', 'mp4', 'png', 'svg', 'tsv', 'ttf', 'txt', 'vtt', 'wasm', 'wav', 'webm', 'webmanifest', 'webp', 'woff', 'woff2'];
 // Folders of this repository that are never published, and any path segment that starts with a dot.
 export const PRIVATE_DIRS = ['tests', 'deploy', 'node_modules'];
 export const privateRe = (prefix = '') => '^' + prefix + '/(?:' + PRIVATE_DIRS.join('|') + ')/|/\\.';

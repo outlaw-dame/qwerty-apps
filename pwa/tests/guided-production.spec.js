@@ -1,6 +1,6 @@
 import { test, expect } from '@playwright/test';
 import { isolate, logic, button, heading, toConnect } from './helpers.mjs';
-import { LIVE, TOKEN, QWERTY, accountApi, mockEmissary, mockOAuth, qwertyServer, packs, suggestions, watchConsole } from './mock-emissary.js';
+import { LIVE, TOKEN, QWERTY, SIGNUP_PAGE, accountApi, mockEmissary, mockOAuth, qwertyServer, packs, suggestions, watchConsole } from './mock-emissary.js';
 
 // The production page: no query at all, so it runs as the default (guided onboarding, qwerty.social only). qwerty.social is
 // played by page.route, so nothing leaves the machine and the page itself is exactly what ships.
@@ -935,13 +935,15 @@ test.describe('about you', () => {
 test.describe('sign-up when qwerty.social has no sign-up page', () => {
   const REGISTER = /^https:\/\/qwerty\.social\/register(\?|$)/, AUTHORIZE = /^https:\/\/qwerty\.social\/oauth\/authorize/;
   const NOTICE = /Creating an account is not available from here right now/;
-  // The probe is a plain GET of /register. A navigation to it carries `next`. Both end on a plain page here, because a browser
-  // does not ask the test again once a fulfilled answer redirects it, so where the person was sent is read from the address.
-  async function setUp(page, probe) {
+  // The probe is a GET of /register?next=/oauth/authorize (no query on the path). The navigation carries the whole authorize request
+  // as `next`. Both end on a plain page here, because a browser does not ask the test again once a fulfilled answer redirects it,
+  // so where the person was sent is read from the address.
+  const HTML = { status: 200, contentType: 'text/html; charset=utf-8' };
+  async function setUp(page, probe, probes = []) {
     const sent = [];
     await server(page);
     await asProductionOrigin(page);
-    await page.route(REGISTER, route => { const u = new URL(route.request().url()); if (!u.searchParams.has('next')) return probe(route); sent.push(u); return route.fulfill({ status: 200, contentType: 'text/html', body: '<h1>Create your account</h1>' }); });
+    await page.route(REGISTER, route => { const u = new URL(route.request().url()); if (u.searchParams.get('next') === '/oauth/authorize') { probes.push(route.request().url()); return probe(route); } sent.push(u); return route.fulfill({ ...HTML, body: '<h1>Create your account</h1>' }); });
     await page.route(AUTHORIZE, route => { sent.push(new URL(route.request().url())); return route.fulfill({ status: 200, contentType: 'text/html', body: '<h1>Allow qwerty.?</h1>' }); });
     await toConnect(page, [], PROD_ORIGIN + '/Onboarding.dc.html');
     return sent;
@@ -951,7 +953,11 @@ test.describe('sign-up when qwerty.social has no sign-up page', () => {
     ['a 404', r => r.fulfill({ status: 404, contentType: 'text/html', body: '<h1>Not found</h1>' })],
     ['a 500', r => r.fulfill({ status: 500, contentType: 'text/html', body: 'oops' })],
     ['an answer that is not a page', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' })],
-    ['no answer at all', r => r.abort()]
+    ['no answer at all', r => r.abort()],
+    // Emissary main: a sign-up page, but one that ignores `next`, so a new account would end on its profile
+    ['a sign-up page that does not carry next back (Emissary before the signup-return change)', r => r.fulfill({ ...HTML, body: '<h1>Create your account</h1><form method="post"><input name="emailAddress"></form>' })],
+    ['a sign-up page whose next field has another value', r => r.fulfill({ ...HTML, body: SIGNUP_PAGE.replace('value="/oauth/authorize"', 'value="/@me"') })],
+    ['a next field that is not hidden', r => r.fulfill({ ...HTML, body: SIGNUP_PAGE.replace('type="hidden"', 'type="text"') })]
   ]) {
     test('with ' + name + ' the person is told in plain words, stays on the page, and can sign in instead', async ({ page }) => {
       const sent = await setUp(page, probe);
@@ -971,9 +977,12 @@ test.describe('sign-up when qwerty.social has no sign-up page', () => {
   }
 
   test('with a real sign-up page the person goes on to it, with the authorize request as next, and no notice shows', async ({ page }) => {
-    const sent = await setUp(page, r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: '<h1>Create your account</h1>' }));
+    const probes = [];
+    const sent = await setUp(page, r => r.fulfill({ ...HTML, body: SIGNUP_PAGE }), probes);
     await button(page, CREATE).click();
     await page.waitForURL(/^https:\/\/qwerty\.social\/register\?next=/);
+    // The look asked for the page with next=/oauth/authorize, and nothing else
+    expect(probes).toEqual(['https://qwerty.social/register?next=%2Foauth%2Fauthorize']);
     expect(sent).toHaveLength(1);
     expect(sent[0].searchParams.get('next')).toMatch(/^\/oauth\/authorize\?/);
     expect(await page.evaluate(() => localStorage.getItem('qwerty-oauth-signup'))).not.toBeNull();

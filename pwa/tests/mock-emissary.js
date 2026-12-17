@@ -147,13 +147,18 @@ export function accountApi(initial = {}, { wait = 0 } = {}) {
   return { me, plan, saves, routes };
 }
 
+// What Emissary's sign-up page carries once it honors `next` (_embed/templates/registration-simple/view.html): the value comes back in a hidden field.
+export const SIGNUP_PAGE = '<!doctype html><title>Create your account</title><form method="post"><input type="hidden" name="next" value="/oauth/authorize"></form>';
 // qwerty.social's sign-in page: answers /oauth/authorize with the redirect back that `ctl.how` asks for.
 export async function qwertyServer(page, { how = 'ok', routes = {}, ...opts } = {}) {
   const ctl = { how }, o = mockOAuth(page, { ...opts, routes });
   await page.route(/^https:\/\/qwerty\.social\/oauth\/authorize/, route => route.fulfill({ status: 302, headers: { Location: o.authorize(route.request().url(), ctl.how) } }));
   // Sign-up on qwerty.social. A browser follows a fulfilled redirect without asking page.route again, so the sign-up page and the
   // authorize request it returns to are answered in one hop.
+  // The page's own look at /register?next=/oauth/authorize (live-core.js signUpReachable) is answered like Emissary with the
+  // signup-return change: a sign-up page with the hidden `next` field. It is not a sign-up, so it is not counted in `registers`.
   await page.route(/^https:\/\/qwerty\.social\/register(\?|$)/, route => {
+    if (new URL(route.request().url()).searchParams.get('next') === '/oauth/authorize') return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: SIGNUP_PAGE });
     const to = o.register(route.request().url(), ctl.how);
     return to ? route.fulfill({ status: 302, headers: { Location: to } }) : route.fulfill({ status: 400, contentType: 'text/plain', body: 'next dropped' });
   });

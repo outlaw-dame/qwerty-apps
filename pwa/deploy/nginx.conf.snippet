@@ -37,7 +37,7 @@ map $uri $qwerty_cache {
 map $uri $qwerty_refused {
     default 1;
     "~^/app/(?:tests|deploy|node_modules)/|/\\." 1;
-    "~*\\.(?:avif|css|html|js|json|mjs|mp4|png|svg|tsv|ttf|txt|vtt|wasm|webm|webmanifest|webp|woff|woff2)$" 0;
+    "~*\\.(?:avif|css|html|js|json|mjs|mp4|png|svg|tsv|ttf|txt|vtt|wasm|wav|webm|webmanifest|webp|woff|woff2)$" 0;
 }
 
 # Then the location that serves /app/ from the pwa/ folder:

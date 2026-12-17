@@ -7,7 +7,7 @@ import { headersFor } from '../deploy/headers.mjs';
 import { LIVE } from './mock-emissary.js';
 
 const root = resolve(fileURLToPath(new URL('..', import.meta.url)));
-const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.avif': 'image/avif', '.webp': 'image/webp', '.woff2': 'font/woff2', '.woff': 'font/woff', '.png': 'image/png', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.mp4': 'video/mp4', '.webm': 'video/webm', '.avif': 'image/avif' };
+const types = { '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css', '.json': 'application/json', '.webmanifest': 'application/manifest+json', '.svg': 'image/svg+xml', '.avif': 'image/avif', '.webp': 'image/webp', '.woff2': 'font/woff2', '.wav': 'audio/wav', '.woff': 'font/woff', '.png': 'image/png', '.mjs': 'text/javascript', '.wasm': 'application/wasm', '.mp4': 'video/mp4', '.webm': 'video/webm', '.avif': 'image/avif' };
 
 // With QWERTY_TEST_CSP=1 every file carries the headers deploy/headers.mjs sets for it, as a real host would, so the whole suite
 // doubles as a policy check. The one difference: the developer mode tests talk to the mock server at LIVE, so connect-src also lists

@@ -18,7 +18,7 @@ handle_path /app/* {
 
 	# Private folders, dot files and file types that are not part of the app are not served.
 	@private path_regexp `^/(?:tests|deploy|node_modules)/|/\.`
-	@unknown not path_regexp `(?i)\.(?:avif|css|html|js|json|mjs|mp4|png|svg|tsv|ttf|txt|vtt|wasm|webm|webmanifest|webp|woff|woff2)$`
+	@unknown not path_regexp `(?i)\.(?:avif|css|html|js|json|mjs|mp4|png|svg|tsv|ttf|txt|vtt|wasm|wav|webm|webmanifest|webp|woff|woff2)$`
 	respond @private 404
 	respond @unknown 404
 

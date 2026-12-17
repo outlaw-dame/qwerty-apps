@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { isolate } from './helpers.mjs';
-import { QWERTY, mockOAuth, watchConsole } from './mock-emissary.js';
+import { QWERTY, SIGNUP_PAGE, mockOAuth, watchConsole } from './mock-emissary.js';
 
 // A bare page that only loads live-core.js, so these tests do not depend on what the onboarding page does on load.
 const BLANK = '/blank-auth.html';
@@ -557,15 +557,41 @@ test('a sign-up attempt that was never finished is deleted when a page starts, a
   // Fresh: kept for its own return
   expect(await take(page)).toBeNull();
   expect(await page.evaluate(() => localStorage.getItem('qwerty-oauth-signup'))).not.toBeNull();
-  // An hour and a minute old: deleted by the next start, with nobody having come back for it
+  // An hour and a minute old: deleted when the next page loads, with nobody having come back for it and takeCallback never called
   await page.evaluate(() => { const a = JSON.parse(localStorage.getItem('qwerty-oauth-signup')); a.t -= 61 * 60 * 1000; localStorage.setItem('qwerty-oauth-signup', JSON.stringify(a)); });
   await page.goto(BLANK);
-  expect(await take(page)).toBeNull();
   expect(await page.evaluate(() => localStorage.getItem('qwerty-oauth-signup'))).toBeNull();
   // Junk and a time in the future go too, for either kind
   await page.evaluate(() => { localStorage.setItem('qwerty-oauth-signup', '{not json'); sessionStorage.setItem('qwerty-oauth-attempt', JSON.stringify({ v: 'v', s: 's', t: Date.now() + 3600000 })); });
   expect(await take(page)).toBeNull();
   expect(await page.evaluate(() => [localStorage.getItem('qwerty-oauth-signup'), sessionStorage.getItem('qwerty-oauth-attempt')])).toEqual([null, null]);
+});
+
+// The reader pages never call takeCallback, so what clears a stale attempt there is live-core.js itself when it loads.
+for (const path of ['/AniF7v4.dc.html', '/AniF7v4%20Newsfeed.dc.html', '/Onboarding.dc.html']) {
+  test('opening ' + decodeURIComponent(path) + ' deletes a stale sign-up attempt and keeps a live one', async ({ page }) => {
+    await page.goto(BLANK);
+    const seed = age => page.evaluate(age => { localStorage.setItem('qwerty-oauth-signup', JSON.stringify({ v: 'v', s: 's', r: 'r', c: 'c', t: Date.now() - age })); }, age);
+    await seed(30 * 60 * 1000);
+    await page.goto(path + '?theme=ios');
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => localStorage.getItem('qwerty-oauth-signup'))).not.toBeNull();
+    await seed(61 * 60 * 1000);
+    await page.goto(path + '?theme=ios');
+    await page.waitForTimeout(300);
+    expect(await page.evaluate(() => localStorage.getItem('qwerty-oauth-signup'))).toBeNull();
+  });
+}
+
+test('answering a sign-in also deletes a stale sign-up attempt that was waiting beside it', async ({ page }) => {
+  const o = mockOAuth(page);
+  await page.goto(BLANK);
+  const url = await begin(page);
+  // The load-time clean-up leaves a page with an answer in its address alone, so this is takeCallback's own purge
+  await page.evaluate(() => localStorage.setItem('qwerty-oauth-signup', JSON.stringify({ v: 'v', s: 'other', t: Date.now() - 2 * 3600 * 1000 })));
+  await page.goto(o.authorize(url));
+  expect((await take(page)).code).toMatch(/^code_/);
+  expect(await page.evaluate(() => localStorage.getItem('qwerty-oauth-signup'))).toBeNull();
 });
 
 test('a sign-up attempt is allowed an hour, not a day, and a sign-in ten minutes', async ({ page }) => {
@@ -652,9 +678,23 @@ test('every request to qwerty.social is made with credentials "omit", so the ses
   expect(sent.map(f => new URL(f.url).pathname)).toEqual(['/oauth/token', '/api/v1/accounts/verify_credentials', '/api/v1/accounts/update_credentials', '/api/v1/accounts/verify_credentials', '/oauth/revoke']);
   for (const f of sent) expect(f.credentials, f.url).toBe('omit');
   // The sign-up check is a read of /register and carries no cookie either
-  await page.route(QWERTY + '/register', r => r.fulfill({ status: 200, contentType: 'text/html', body: '<p>register</p>' }));
+  await page.route(/^https:\/\/qwerty\.social\/register(\?|$)/, r => r.fulfill({ status: 200, contentType: 'text/html', body: SIGNUP_PAGE }));
   expect(await page.evaluate(() => window.QwertyAuth.signUpReachable())).toBe(true);
-  expect((await page.evaluate(() => window.__fetches)).filter(f => f.url === QWERTY + '/register').map(f => f.credentials)).toEqual(['omit']);
+  expect((await page.evaluate(() => window.__fetches)).filter(f => f.url.startsWith(QWERTY + '/register')).map(f => f.credentials)).toEqual(['omit']);
+});
+
+// A redirect cannot be played through page.route (the browser follows it to the real server), so the answer is a stand-in Response
+// whose address is set. This is the only way to prove the check on where the answer came from.
+test('the sign-up check accepts only an answer that came from /register, whatever page it ends on', async ({ page }) => {
+  await onProduction(page, BLANK_PROD);
+  const look = url => page.evaluate(async ([url, body]) => {
+    window.fetch = async () => { const r = new Response(body, { status: 200, headers: { 'Content-Type': 'text/html; charset=utf-8' } }); Object.defineProperty(r, 'url', { value: url }); return r; };
+    return window.QwertyAuth.signUpReachable();
+  }, [url, SIGNUP_PAGE]);
+  expect(await look(QWERTY + '/register?next=%2Foauth%2Fauthorize')).toBe(true);
+  // /register sent the person to the sign-in page, which has the same field in this stand-in, so only the address says no
+  expect(await look(QWERTY + '/signin?next=%2Foauth%2Fauthorize')).toBe(false);
+  expect(await look(QWERTY + '/register/other')).toBe(false);
 });
 
 // ---- ?live= and the other flags on the production origin ----
@@ -682,20 +722,22 @@ test('on the production origin ?live= and every other flag is ignored, on /app/ 
 });
 
 // ---- the cleaning of names and bios ----
-test('zero-width and direction marks are removed from names and bios, while joiners and ordinary text stay', async ({ page }) => {
+test('zero-width characters and bidi overrides are removed from names and bios, while Hebrew and Arabic marks, joiners and ordinary text stay', async ({ page }) => {
   await page.goto(BLANK);
   const r = await page.evaluate(() => {
     const L = window.QwertyLive;
     return {
       zw: L.cleanName('Ma\u200Bra\u2060 O\uFEFFkafor').value,
-      marks: L.cleanName('Mara\u200E\u200F\u061C').value,
+      marks: L.cleanName('\u05E9\u05DC\u05D5\u05DD Dana\u200F (\u200E\u0644\u0646\u0627\u200E\u061C)').value,
+      override: L.cleanName('Mara\u202E\u202A\u202B\u202C\u202D\u2066\u2067\u2068\u2069Okafor').value,
+      noteOverride: L.cleanNote('exe.\u202Etxt\u2066').value,
       zwj: L.cleanName('👩\u200D👩\u200D👧').value,
       zwnj: L.cleanName('می\u200Cخواهم').value,
-      note: L.cleanNote('Line one\u200B\nLine\uFEFF two\u2060\u200E').value,
+      note: L.cleanNote('Line one\u200B\nLine\uFEFF two\u2060\u200F').value,
       noteZwj: L.cleanNote('family 👨\u200D👩\u200D👦').value,
       spoof: L.cleanName('adm\u200Bin').value === L.cleanName('admin').value,
       server: L.text('Ma\u200Bra', 50)
     };
   });
-  expect(r).toEqual({ zw: 'Mara Okafor', marks: 'Mara', zwj: '👩\u200D👩\u200D👧', zwnj: 'می\u200Cخواهم', note: 'Line one\nLine two', noteZwj: 'family 👨\u200D👩\u200D👦', spoof: true, server: 'Mara' });
+  expect(r).toEqual({ zw: 'Mara Okafor', marks: '\u05E9\u05DC\u05D5\u05DD Dana\u200F (\u200E\u0644\u0646\u0627\u200E\u061C)', override: 'Mara Okafor', noteOverride: 'exe.txt', zwj: '👩\u200D👩\u200D👧', zwnj: 'می\u200Cخواهم', note: 'Line one\nLine two\u200F', noteZwj: 'family 👨\u200D👩\u200D👦', spoof: true, server: 'Mara' });
 });

@@ -105,6 +105,18 @@ test.describe('what the policy allows', () => {
     }
   });
 
+  test('the readers keep data: out of media-src, and the audio unlock file is a published, tiny, silent WAV', () => {
+    for (const p of ['/AniF7v4.dc.html', '/AniF7v4 Newsfeed.dc.html']) expect(directives(headersFor(p)['Content-Security-Policy'])['media-src'], p).not.toContain('data:');
+    expect(servable('/media/silence.wav')).toBe(true);
+    expect(caddyView('/media/silence.wav').refused).toBe(false);
+    expect(nginxView('/media/silence.wav').refused).toBe(false);
+    const wav = readFileSync(join(pwa, 'media', 'silence.wav'));
+    expect(wav.length).toBeLessThan(1024);
+    expect(wav.subarray(0, 4).toString()).toBe('RIFF');
+    expect(wav.subarray(8, 12).toString()).toBe('WAVE');
+    expect(wav.subarray(44).every(b => b === 0x80)).toBe(true);
+  });
+
   test('the onboarding page reaches qwerty.social and nobody else', () => {
     expect(onboarding['connect-src']).toEqual(["'self'", 'https://qwerty.social']);
     expect(onboarding['img-src']).toEqual(["'self'", 'data:', 'blob:', 'https://qwerty.social']);

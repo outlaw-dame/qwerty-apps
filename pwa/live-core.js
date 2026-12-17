@@ -183,7 +183,9 @@
   // Short plain text: control and direction-override characters become spaces, runs of spaces collapse, and the result is cut to `max`.
   // Zero-width characters are removed (not turned into spaces) so they cannot make two different names look the same. U+200C and
   // U+200D (the joiners that emoji and Persian need) stay.
-  const INVISIBLE = /[\u200B\u2060\uFEFF\u200E\u200F\u061C]/g;
+  // Zero-width characters that only hide text. LRM, RLM and the Arabic letter mark (U+200E, U+200F, U+061C) stay: Hebrew and Arabic
+  // names that mix in Latin text need them to display in the right order. Bidi overrides, embeddings and isolates are removed below.
+  const INVISIBLE = /[\u200B\u2060\uFEFF]/g;
   const text = (x, max) => typeof x === 'string' ? x.replace(INVISIBLE, '').replace(/[\u0000-\u001F\u007F-\u009F\u202A-\u202E\u2066-\u2069]/g, ' ').replace(/\s+/g, ' ').trim().slice(0, max) : '';
 
   function plain(html, max) {
@@ -398,21 +400,28 @@
     return create ? signUpAddress(authorize) : authorize;
   }
 
-  // Whether qwerty.social's sign-up page is there before the person is sent to it. Sign-up needs Emissary's /register?next= change,
-  // and a server without it answers 404 (or something that is not a page), which would leave the person on an error page of
-  // another site. The look only happens on the production origin, where /register is on this page's own site; anywhere else the
-  // browser would not let the page look, so the address is used as it is. Any failure counts as "not there". Nothing is sent but the request.
+  // Whether qwerty.social's sign-up page is there, and brings the person back, before they are sent to it. Sign-up needs Emissary's
+  // /register?next= change (outlaw-dame/emissary#63, deploy it first). A server without it answers 404, something that is not a page,
+  // or, on Emissary before that change, a page that ignores `next` and leaves the new account on its profile. The page that honors
+  // `next` carries it in a hidden form field, so the look asks for /register?next=/oauth/authorize and wants that field back with the
+  // same value. Only on the production origin, where /register is on this page's own site; anywhere else the browser would not let
+  // the page look, so the address is used as it is. Any failure counts as "not there". Nothing is sent but the request.
   async function signUpReachable() {
     if (!isProductionOrigin(location)) return true;
     const ac = new AbortController(), timer = setTimeout(() => ac.abort(), QWERTY_CONFIG.signUpProbeTimeout);
     try {
-      const r = await fetch(QWERTY_CONFIG.instance + QWERTY_CONFIG.registerPath, { headers: { Accept: 'text/html' }, signal: ac.signal, credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' });
-      try { if (r.body) r.body.cancel(); } catch (e) { /* the page body is not needed */ }
-      return r.ok && /^text\/html\b/i.test(r.headers.get('Content-Type') || '') && new URL(r.url).pathname === QWERTY_CONFIG.registerPath;
+      const r = await fetch(QWERTY_CONFIG.instance + QWERTY_CONFIG.registerPath + '?next=' + encodeURIComponent(PROBE_NEXT), { headers: { Accept: 'text/html' }, signal: ac.signal, credentials: 'omit', cache: 'no-store', referrerPolicy: 'no-referrer' });
+      if (!r.ok || !/^text\/html\b/i.test(r.headers.get('Content-Type') || '') || new URL(r.url).pathname !== QWERTY_CONFIG.registerPath) { try { if (r.body) r.body.cancel(); } catch (e) { /* the page body is not needed */ } return false; }
+      // The parsed document is inert: no script runs and nothing is fetched from it.
+      const doc = new DOMParser().parseFromString((await r.text()).slice(0, 1 << 20), 'text/html');
+      return [...doc.querySelectorAll('input[type="hidden"][name="next"]')].some(i => i.value === PROBE_NEXT);
     } catch (e) { return false; } finally { clearTimeout(timer); }
   }
+  const PROBE_NEXT = '/oauth/authorize';
 
   const DENIED = { access_denied: 'Sign-in was cancelled. You can try again whenever you like.', temporarily_unavailable: 'qwerty.social is busy right now. Try again in a moment.', server_error: 'qwerty.social had a problem. Try again in a moment.' };
+
+  const RETURN_KEYS = ['code', 'state', 'iss', 'error', 'error_description', 'error_uri'];
 
   // Reads the answer from the address (code, state, iss, error), removes those from the address bar at once, and checks them.
   // Returns null when this is not a sign-in return, else { code } or { error }. The attempt is deleted on first read, so the
@@ -421,7 +430,7 @@
     waiting = null;
     let got;
     try {
-      const u = new URL(location.href), keys = ['code', 'state', 'iss', 'error', 'error_description', 'error_uri'];
+      const u = new URL(location.href), keys = RETURN_KEYS;
       if (!keys.some(k => u.searchParams.has(k))) { purgeAttempts(); return null; }
       got = {}; for (const k of keys) got[k] = u.searchParams.get(k);
       for (const k of keys) u.searchParams.delete(k);
@@ -495,8 +504,49 @@
     waiting = null;
   }
 
+  // ---- Framework7 text ----
+  // Framework7 puts the text of a toast, an action sheet, a dialog or a notification into the page as HTML, and the app puts names
+  // and typed words into that text. guardF7 wraps the calls that make those so every string is shown as text. The app calls it once
+  // right after it makes Framework7, so no call site has to remember to escape (and none escapes first: that would show &amp;).
+  // Icons (`icon`) are markup the app writes itself and stay as they are.
+  const HTML_ESC = { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' };
+  const escHtml = x => String(x == null ? '' : x).replace(/[&<>"']/g, c => HTML_ESC[c]);
+  const SAFE = Symbol('qwerty-escaped');
+  const textOf = (o, keys) => { if (!o || typeof o !== 'object') return o; const c = { ...o }; for (const k of keys) if (typeof c[k] === 'string') c[k] = escHtml(c[k]); return c; };
+  const buttonsOf = list => Array.isArray(list) ? list.map(b => Array.isArray(b) ? b.map(x => textOf(x, ['text'])) : textOf(b, ['text'])) : list;
+  const paramFix = (keys, withButtons) => a => { const p = textOf(a[0], keys); if (withButtons && p && p.buttons) p.buttons = buttonsOf(p.buttons); return [p, ...a.slice(1)]; };
+  const argFix = idx => a => a.map((x, i) => idx.includes(i) && typeof x === 'string' ? escHtml(x) : x);
+  const F7_CALLS = {
+    toast: { create: paramFix(['text', 'closeButtonText']), show: paramFix(['text', 'closeButtonText']) },
+    actions: { create: paramFix([], true) },
+    dialog: { create: paramFix(['title', 'text', 'afterText'], true), alert: argFix([0, 1]), confirm: argFix([0, 1]), prompt: argFix([0, 1, 4]), login: argFix([0, 1]), password: argFix([0, 1]), preloader: argFix([0]), progress: argFix([0]) },
+    notification: { create: paramFix(['title', 'subtitle', 'text', 'titleRightText']), show: paramFix(['title', 'subtitle', 'text', 'titleRightText']) }
+  };
+  function guardF7(app) {
+    for (const [group, calls] of Object.entries(F7_CALLS)) {
+      const o = app && app[group];
+      if (!o) continue;
+      for (const [name, fix] of Object.entries(calls)) {
+        const orig = o[name];
+        if (typeof orig !== 'function' || orig[SAFE]) continue;
+        const wrapped = function (...a) { return orig.apply(this, fix(a)); };
+        wrapped[SAFE] = true;
+        o[name] = wrapped;
+      }
+    }
+    return app;
+  }
+
+  // Text for a RegExp that has to match literally (a tag or handle that came from an address or a server).
+  const reEsc = x => String(x).replace(/[.*+?^${}()|[\]\\\/-]/g, '\\$&');
+
+  root.QwertyUI = Object.freeze({ guardF7, reEsc });
   root.QwertyAuth = Object.freeze({ mode, params, framed, embedTargets, isProductionOrigin, begin, signUpAddress, takeCallback, exchange, session, signOut, signUpReachable, challenge });
   root.QWERTY_CONFIG = QWERTY_CONFIG;
+
+  // Every page that loads this file clears a sign-up attempt that was left to go stale, so one that was never finished does not wait in
+  // localStorage for other pages of the site to read. A return address is left alone here: takeCallback reads it first, then purges.
+  try { if (!RETURN_KEYS.some(k => new URL(location.href).searchParams.has(k))) purgeAttempts(); } catch (e) { /* no storage or address to look at */ }
 
   root.QwertyLive = Object.freeze({ origin, tokenOk, open, confirm, setToken, forget, words, request, nextPath, text, plain, url, list, PROFILE, cleanName, cleanNote, pictureProblem, canWrite, updateProfile });
 })(window);

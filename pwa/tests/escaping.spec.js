@@ -1,5 +1,5 @@
 import { test, expect } from '@playwright/test';
-import { isolate } from './helpers.mjs';
+import { isolate, logic } from './helpers.mjs';
 
 // The app is served from the same origin as Emissary, so markup that reaches the DOM from a URL runs with the signed-in
 // user's cookie. These tests open hostile routes and search terms on both Framework7 pages and check that the text is
@@ -22,11 +22,10 @@ const injected = page => page.evaluate(() => {
 });
 
 // Script errors and console errors only. The "Failed to load resource" lines come from the blocked outside requests, and the
-// Permissions-Policy line is Chromium commenting on a feature name in the deployed headers. The data:audio line is the audio
-// unlock on the first tap being refused by the media-src policy. None of the three is about escaping.
+// Permissions-Policy line is Chromium commenting on a feature name in the deployed headers. Neither is about escaping.
 function watchErrors(page) {
   const lines = [];
-  page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR|Permissions-Policy|data:audio\/wav/i.test(m.text())) lines.push(m.text()); });
+  page.on('console', m => { if (m.type() === 'error' && !/Failed to load resource|net::ERR|Permissions-Policy/i.test(m.text())) lines.push(m.text()); });
   page.on('pageerror', e => lines.push(String(e.message)));
   return lines;
 }
@@ -120,3 +119,116 @@ test.describe('profile and bot parameters', () => {
     });
   }
 });
+
+// ---- Framework7 shows toast, action sheet, dialog and notification text as HTML unless the page makes it text ----
+for (const [name, base] of PAGES) {
+  test.describe(name + ' Framework7 text', () => {
+    const evil = '<img id=pwn src=x onerror=alert(1)>"\'&amp;';
+    test('toast, action sheet, dialog and notification text from a name or typed words is shown as text', async ({ page }) => {
+      const seen = await visit(page, base, '/');
+      await logic(page, (l, p) => { l.toast(p); }, evil);
+      await expect(page.locator('.toast .toast-text')).toHaveText(evil);
+      await clean(page, seen);
+      await logic(page, (l, p) => { l.app.toast.create({ text: p, closeButton: true, closeButtonText: p, closeTimeout: 60000 }).open(); }, evil);
+      await expect(page.locator('.toast .toast-button').last()).toHaveText(evil);
+      await clean(page, seen);
+      await logic(page, (l, p) => { l.app.actions.create({ buttons: [[{ text: p, label: true }, { text: p, icon: '<i class="ph ph-check" id="icon-ok"></i>' }], [{ text: 'Cancel', bold: true }]] }).open(); }, evil);
+      await expect(page.locator('.actions-modal .actions-button-text').first()).toHaveText(evil);
+      // An icon is markup the app writes, so it is kept
+      await expect(page.locator('.actions-modal #icon-ok')).toHaveCount(1);
+      await clean(page, seen);
+      await page.keyboard.press('Escape');
+      await logic(page, (l, p) => { l.app.actions.create({ buttons: [{ text: p }, { text: 'Cancel' }] }).open(); }, evil);
+      await expect(page.locator('.actions-modal .actions-button-text').first()).toHaveText(evil);
+      await clean(page, seen);
+      await logic(page, (l, p) => { l.app.dialog.create({ title: p, text: p, buttons: [{ text: p }] }).open(); }, evil);
+      await expect(page.locator('.dialog-title').last()).toHaveText(evil);
+      await expect(page.locator('.dialog-text').last()).toHaveText(evil);
+      await expect(page.locator('.dialog-button').last()).toHaveText(evil);
+      await clean(page, seen);
+      await logic(page, (l, p) => { l.app.dialog.close(); l.app.dialog.alert(p, p); }, evil);
+      await expect(page.locator('.dialog-text').last()).toHaveText(evil);
+      await clean(page, seen);
+      await logic(page, (l, p) => { l.app.dialog.close(); l.app.dialog.confirm(p, p, () => {}); }, evil);
+      await expect(page.locator('.dialog-text').last()).toHaveText(evil);
+      await logic(page, (l, p) => { l.app.dialog.close(); l.app.dialog.prompt(p, p, () => {}, null, p); }, evil);
+      await expect(page.locator('.dialog-text').last()).toHaveText(evil);
+      await expect(page.locator('.dialog-input').last()).toHaveValue(evil);
+      await clean(page, seen);
+      await logic(page, (l, p) => { l.app.dialog.close(); l.app.notification.create({ title: p, subtitle: p, text: p, closeTimeout: 60000 }).open(); }, evil);
+      await expect(page.locator('.notification-title').last()).toHaveText(evil);
+      await expect(page.locator('.notification-text').last()).toHaveText(evil);
+      await clean(page, seen);
+    });
+
+    test('ordinary text is not escaped twice', async ({ page }) => {
+      await visit(page, base, '/');
+      await logic(page, l => { l.toast('Tom & Jerry’s “list”'); });
+      await expect(page.locator('.toast .toast-text')).toHaveText('Tom & Jerry’s “list”');
+    });
+  });
+}
+
+// ---- a tag from ?tags= or a handle is matched as text, not as a pattern ----
+for (const [name, base] of PAGES) {
+  test.describe(name + ' ?tags=', () => {
+    for (const tags of ['(', '[', '.*', '.*(+', '(a+)+$', '\\', 'a|b', '{1,', '?']) {
+      test('?tags=' + tags + ' does not throw and matches nothing it should not', async ({ page }) => {
+        const seen = await visit(page, base, '/', '&feed=tags&tags=' + encodeURIComponent(tags));
+        const t0 = Date.now();
+        const r = await logic(page, l => { try { return { n: l.feedNotes('home-foryou').length, uses: l.tagUses('lina', l.fm().tags[0]), all: l.feedNotes('home-foryou').length }; } catch (e) { return { error: String(e) }; } });
+        expect(r.error).toBeUndefined();
+        // A pattern such as .* would match every post with a hashtag; as plain text it matches none
+        expect(r.n).toBe(0);
+        expect(r.uses).toBe(0);
+        expect(Date.now() - t0).toBeLessThan(3000);
+        await clean(page, seen);
+      });
+    }
+    test('a real tag still finds its posts', async ({ page }) => {
+      await visit(page, base, '/', '&feed=tags&tags=writing');
+      expect(await logic(page, l => l.feedNotes('home-foryou').length)).toBeGreaterThan(0);
+    });
+    test('a handle with pattern characters does not break the muted-account check', async ({ page }) => {
+      await visit(page, base, '/');
+      expect(await logic(page, l => { l.W.lina.handle = '@(a+)+$@x.y'; l.hides = () => true; try { return [l.mentionsHidden('hi @(a+)+$ there'), l.mentionsHidden('hi @aaaa there')]; } catch (e) { return String(e); } })).toEqual([true, false]);
+    });
+  });
+}
+
+// ---- pieces of escaping that the route guards would otherwise hide ----
+for (const [name, base] of PAGES.slice(0, 1)) {
+  test.describe(name + ' escaping helpers', () => {
+    test('esc() turns every one of & < > " \' into an entity', async ({ page }) => {
+      await visit(page, base, '/');
+      expect(await logic(page, l => l.esc('a&b<c>d"e\'f'))).toBe('a&amp;b&lt;c&gt;d&quot;e&#39;f');
+    });
+    // Only data-w is checked: the route guard turns an unknown id away before writerPage is reached, and other attributes of the page
+    // that carry the id are not escaped (see the pull request notes).
+    test('the writer page escapes the id it puts in data-w, even when the route guard is skipped', async ({ page }) => {
+      await visit(page, base, '/');
+      const found = await logic(page, l => { const k = 'x"><img id=pwn src=x>\'q'; l.W[k] = { ...l.W.lina, me: false }; const html = l.writerPage(k); const d = new DOMParser().parseFromString(html, 'text/html'); delete l.W[k]; return { dw: (d.querySelector('[data-name="writer"]') || { getAttribute: () => null }).getAttribute('data-w') }; });
+      expect(found.dw).toBe('x"><img id=pwn src=x>\'q');
+    });
+  });
+}
+
+// ---- the iOS audio unlock plays a file from this site, which the media-src policy allows ----
+for (const [name, base] of PAGES) {
+  test(name + ' the first taps prime audio from a same-origin file with no policy violation', async ({ page }) => {
+    await page.addInitScript(() => { window.__csp = []; document.addEventListener('securitypolicyviolation', e => window.__csp.push(e.violatedDirective + ' ' + e.blockedURI), true); });
+    const logs = watchErrors(page);
+    const wav = page.waitForResponse(r => new URL(r.url()).pathname.endsWith('/media/silence.wav'));
+    await page.goto(base + '?theme=ios');
+    await page.waitForTimeout(600);
+    for (let i = 0; i < 3; i++) { await page.mouse.click(210, 450); await page.waitForTimeout(150); }
+    const res = await wav;
+    expect(res.status()).toBe(200);
+    expect(res.headers()['content-type']).toBe('audio/wav');
+    expect((await res.body()).length).toBeLessThan(1024);
+    expect(await page.evaluate(() => window.__csp)).toEqual([]);
+    expect(logs).toEqual([]);
+    // No data: source anywhere in the page text
+    expect(await page.evaluate(() => document.documentElement.outerHTML.includes('data:audio'))).toBe(false);
+  });
+}
