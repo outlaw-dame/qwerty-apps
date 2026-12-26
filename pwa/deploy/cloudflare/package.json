@@ -1,0 +1,17 @@
+{
+  "name": "qwerty-cloudflare-deploy",
+  "private": true,
+  "description": "Cloudflare Worker that serves pwa/ at https://qwerty.social/app/ and the app association files",
+  "type": "module",
+  "engines": { "node": ">=22" },
+  "scripts": {
+    "build": "node ../build-cloudflare.mjs",
+    "test": "node --test \"test/*.test.mjs\"",
+    "smoke": "node --test \"smoke/*.test.mjs\"",
+    "dry-run": "npm run build && wrangler deploy --dry-run --outdir ../dist-cloudflare/bundle",
+    "deploy": "node ../build-cloudflare.mjs --require-well-known && wrangler deploy"
+  },
+  "devDependencies": {
+    "wrangler": "4.177.0"
+  }
+}

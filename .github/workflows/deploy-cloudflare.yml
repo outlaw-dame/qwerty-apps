@@ -1,0 +1,111 @@
+name: Cloudflare app deploy
+
+# Pull requests: Worker tests, a wrangler dry run, and the Chromium browser suite.
+# Pushes to main: the same checks, then a deploy, but only when the repository has the CLOUDFLARE_API_TOKEN secret.
+on:
+  pull_request:
+    paths:
+      - 'pwa/**'
+      - '.github/workflows/deploy-cloudflare.yml'
+  push:
+    branches: [main]
+    paths:
+      - 'pwa/**'
+      - '.github/workflows/deploy-cloudflare.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-app-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  worker:
+    name: Worker tests and dry run
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: pwa/deploy/cloudflare
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: pwa/deploy/cloudflare/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - name: Wrangler dry run (no credentials needed)
+        run: npm run dry-run
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+      - name: Smoke test in the local Workers runtime
+        run: npm run smoke
+        env:
+          WRANGLER_SEND_METRICS: 'false'
+
+  browser:
+    name: Chromium suite
+    runs-on: ubuntu-24.04
+    timeout-minutes: 30
+    defaults:
+      run:
+        working-directory: pwa/tests
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: pwa/tests/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+
+  deploy:
+    name: Deploy to Cloudflare
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+    needs: [worker, browser]
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    defaults:
+      run:
+        working-directory: pwa/deploy/cloudflare
+    steps:
+      # The expression below turns into the text "true" or "false", so the secret itself is never printed or stored.
+      - name: Check for a Cloudflare token
+        id: token
+        env:
+          HAS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
+        run: |
+          echo "present=$HAS_TOKEN" >> "$GITHUB_OUTPUT"
+          if [ "$HAS_TOKEN" != "true" ]; then echo "CLOUDFLARE_API_TOKEN is not set, skipping the deploy."; fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        if: steps.token.outputs.present == 'true'
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        if: steps.token.outputs.present == 'true'
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: pwa/deploy/cloudflare/package-lock.json
+      - run: npm ci
+        if: steps.token.outputs.present == 'true'
+      # `npm run deploy` stops before uploading anything if one of the three association values is missing.
+      - name: Deploy
+        if: steps.token.outputs.present == 'true'
+        run: npm run deploy
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          QWERTY_APPLE_TEAM_ID: ${{ vars.QWERTY_APPLE_TEAM_ID }}
+          QWERTY_ANDROID_PACKAGE_NAME: ${{ vars.QWERTY_ANDROID_PACKAGE_NAME }}
+          QWERTY_ANDROID_CERT_SHA256: ${{ vars.QWERTY_ANDROID_CERT_SHA256 }}
+          WRANGLER_SEND_METRICS: 'false'

@@ -116,6 +116,10 @@ export function headersFor(path, { connect = [] } = {}) {
   return h;
 }
 
+// The headers a response gets when no rule covers the path (a servable file nobody wrote a rule for, or a 404). Same values the
+// Caddy and nginx files give the "unlisted" case. The Cloudflare Worker (deploy/build-cloudflare.mjs) reads these instead of keeping its own copy.
+export const fallbackHeaders = head(DEFAULT_RULE);
+
 // ---- generators ----------------------------------------------------------------------------------------------------
 
 const PREFIX = '/app';
