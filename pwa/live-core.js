@@ -15,6 +15,8 @@
   const TOKEN_KEY = 'qwerty-live-token';
   // The one server address the person has confirmed in this tab. A token is only taken for a server that is confirmed.
   const HOST_KEY = 'qwerty-live-host';
+  const IGNORED_KEY = 'qwerty-link-ignored';
+  const IGNORED_MS = 60000; // the entry page forwards a visitor to another page, so the flag has to outlive one navigation, not more
 
   // Only an https address is accepted, or http for a server on this machine.
   function origin(raw) {
@@ -47,11 +49,31 @@
   // `x` is when the server says the token ends (ms since 1970), or absent for a token pasted in developer mode, whose age is unknown.
   const save = (o, t, sc = '', x = 0) => { try { sessionStorage.setItem(TOKEN_KEY, JSON.stringify(x ? { o, t, sc, x } : { o, t, sc })); } catch (e) { /* storage is off: the token lives in memory */ } };
 
+  // A token that came in the address was dropped on purpose. The page that shows the sign-in may be the next one (the entry page
+  // forwards), so this is also left in tab storage for a minute. Only the fact is kept, never the token.
+  let linkIgnored = false;
+  function noteIgnored() {
+    linkIgnored = true;
+    try { sessionStorage.setItem(IGNORED_KEY, String(Date.now())); } catch (e) { /* this page view still knows */ }
+  }
+  // True once if a link's token was dropped on this page or just before it. Reading it clears it.
+  function takeIgnored() {
+    let was = linkIgnored;
+    linkIgnored = false;
+    try {
+      const t = Number(sessionStorage.getItem(IGNORED_KEY));
+      sessionStorage.removeItem(IGNORED_KEY);
+      if (Number.isFinite(t) && t > 0 && Date.now() - t >= 0 && Date.now() - t < IGNORED_MS) was = true;
+    } catch (e) { /* storage is off */ }
+    return was;
+  }
+
   // Starts a live session from the `live` parameter. Returns null when there is none, { bad: true } when it is not an allowed
   // address, else the session. A token that came in the address waits in `pending` until the person confirms the server.
   // `fragmentToken: false` still removes a token from the address bar but never uses it (the production session, see session()).
   function open(raw, fragmentToken = true) {
     const got = takeToken();
+    if (!fragmentToken && got.token) noteIgnored();
     if (!raw) return null;
     const o = origin(raw);
     if (!o) return { bad: true };
@@ -543,7 +565,7 @@
   const reEsc = x => String(x).replace(/[.*+?^${}()|[\]\\\/-]/g, '\\$&');
 
   root.QwertyUI = Object.freeze({ guardF7, reEsc });
-  root.QwertyAuth = Object.freeze({ mode, params, framed, embedTargets, isProductionOrigin, begin, signUpAddress, takeCallback, exchange, session, signOut, signUpReachable, challenge });
+  root.QwertyAuth = Object.freeze({ mode, params, framed, embedTargets, isProductionOrigin, begin, signUpAddress, takeCallback, exchange, session, takeIgnored, signOut, signUpReachable, challenge });
   root.QWERTY_CONFIG = QWERTY_CONFIG;
 
   // Every page that loads this file clears a sign-up attempt that was left to go stale, so one that was never finished does not wait in

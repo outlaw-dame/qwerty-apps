@@ -71,7 +71,7 @@ The header table is generated from `headers.mjs` by `build-cloudflare.mjs`, so C
    npm run deploy:strict   # the same, but stops before uploading if any of the three values is missing
    ```
 
-The manual deploy needs `npm run deploy` or `deploy:strict`, not both. Other scripts in `cloudflare/`: `npm test` (Node tests, no network), `npm run build`, `npm run dry-run` (bundles and checks the config, needs no credentials) and `npm run smoke` (runs the Worker with the real Static Assets binding in `wrangler dev --local`).
+The manual deploy needs `npm run deploy` or `deploy:strict`, not both. Other scripts in `cloudflare/`: `npm test` (Node tests, no network), `npm run build`, `npm run dry-run` (bundles and checks the config, needs no credentials) and `npm run smoke` (runs the Worker with the real Static Assets binding in `wrangler dev --local`); it stops wrangler and workerd when it finishes and exits non-zero if a test fails).
 
 ### Check it after deploying
 

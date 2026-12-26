@@ -110,6 +110,31 @@ test('a sign-in answer goes to the callback page with its query and hash untouch
   await page.waitForURL(/\/oauth\/callback\.html/);
 });
 
+test('iss alone in the query is a sign-in answer, and goes to the callback page as it came', async ({ page }) => {
+  const seen = [];
+  page.on('framenavigated', f => { if (f === page.mainFrame()) seen.push(f.url()); });
+  await page.goto(base + '/index.html?iss=https%3A%2F%2Fqwerty.social');
+  await page.waitForURL(/\/oauth\/callback\.html/);
+  expect(seen).toContain(base + '/oauth/callback.html?iss=https%3A%2F%2Fqwerty.social');
+});
+
+test('blocked session storage falls through to the onboarding with no console error', async ({ page }) => {
+  const problems = [];
+  // Messages from the entry page and its two scripts. The onboarding page that follows has its own noise (header notes, missing pictures).
+  const ENTRY = /^\/(index\.html|index\.js|live-core\.js)?$/;
+  page.on('console', m => { if (['error', 'warning'].includes(m.type()) && ENTRY.test(new URL(m.location().url || 'about:blank', base).pathname)) problems.push(m.text().slice(0, 160)); });
+  page.on('pageerror', e => problems.push(e.message));
+  // What a browser with storage turned off does: reading sessionStorage throws. Only on the entry page, so the next page is normal.
+  await page.addInitScript(() => {
+    if (!/\/(index\.html)?$/.test(location.pathname)) return;
+    Object.defineProperty(window, 'sessionStorage', { configurable: true, get() { throw new DOMException('The operation is insecure.', 'SecurityError'); } });
+  });
+  await page.goto(base + '/index.html');
+  await page.waitForURL(/\/Onboarding\.dc\.html$/);
+  await expect(button(page, 'Get started')).toBeVisible();
+  expect(problems).toEqual([]);
+});
+
 test('without JavaScript the page shows plain links to both pages, the app one URL-encoded', async ({ browser }) => {
   const ctx = await browser.newContext({ javaScriptEnabled: false });
   const page = await ctx.newPage();

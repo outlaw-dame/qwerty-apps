@@ -34,7 +34,8 @@ before(async () => {
   const conf = join(home, 'wrangler.smoke.json');
   writeFileSync(conf, JSON.stringify(real));
   child = spawn(join(dir, 'node_modules/.bin/wrangler'), ['dev', '--local', '--config', conf, '--ip', '127.0.0.1', '--port', String(port)], {
-    cwd: dir, stdio: ['ignore', 'pipe', 'pipe'],
+    // Its own process group, so stopping it can reach workerd, which wrangler starts as a child of its own.
+    cwd: dir, stdio: ['ignore', 'pipe', 'pipe'], detached: true,
     env: { ...process.env, XDG_CONFIG_HOME: home, WRANGLER_SEND_METRICS: 'false', CI: '1', NO_COLOR: '1', CLOUDFLARE_API_TOKEN: '', CLOUDFLARE_ACCOUNT_ID: '' }
   });
   child.stdout.on('data', d => { log += d; });
@@ -48,7 +49,21 @@ before(async () => {
   }
 });
 
-after(() => { if (child && child.exitCode === null) child.kill('SIGKILL'); });
+// Stops wrangler and everything it started, then lets go of its pipes. Without this an open pipe or a leftover workerd keeps the
+// test process alive after the last test has passed. The group gets SIGTERM first, SIGKILL if it is still there after a few seconds.
+const signalGroup = sig => { try { process.kill(-child.pid, sig); } catch { /* already gone */ } };
+after(async () => {
+  if (!child) return;
+  const gone = new Promise(done => { if (child.exitCode !== null || child.signalCode !== null) done(); else child.once('exit', done); });
+  signalGroup('SIGTERM');
+  const hard = setTimeout(() => signalGroup('SIGKILL'), 5000);
+  await Promise.race([gone, new Promise(done => setTimeout(done, 7000))]);
+  clearTimeout(hard);
+  signalGroup('SIGKILL');
+  child.stdout.destroy();
+  child.stderr.destroy();
+  child.unref();
+});
 
 test('every published file comes back with exactly the headers headersFor() gives', async () => {
   const paths = Object.keys(config.headers);

@@ -62,7 +62,7 @@ button:focus-visible,a:focus-visible,[data-focus-msg]:focus-visible{outline:2px 
   </sc-if>
 
   <sc-if value="{{ v.notice.on }}">
-    <div data-notice data-focus-msg role="status" tabindex="-1" style="flex:none;display:flex;align-items:center;gap:8px;padding:10px 16px;box-sizing:border-box;background:color-mix(in srgb,var(--ani-ok) 14%,var(--bg-recess));box-shadow:inset 0 -1px 0 var(--line);font-size:14px;line-height:1.4;color:var(--fg1)"><i class="ph-fill ph-check-circle" aria-hidden="true" style="flex:none;font-size:18px;color:var(--ani-ok)"></i><span>{{ v.notice.text }}</span></div>
+    <div data-notice data-focus-msg role="status" tabindex="-1" style="flex:none;display:flex;align-items:center;gap:8px;padding:10px 16px;box-sizing:border-box;background:color-mix(in srgb,var(--ani-ok) 14%,var(--bg-recess));box-shadow:inset 0 -1px 0 var(--line);font-size:14px;line-height:1.4;color:var(--fg1)"><sc-if value="{{ v.notice.ok }}"><i class="ph-fill ph-check-circle" aria-hidden="true" style="flex:none;font-size:18px;color:var(--ani-ok)"></i></sc-if><sc-if value="{{ v.notice.warn }}"><i class="ph-fill ph-info" aria-hidden="true" style="flex:none;font-size:18px;color:var(--fg1)"></i></sc-if><span>{{ v.notice.text }}</span></div>
   </sc-if>
 
   <sc-if value="{{ v.statusIos }}">
@@ -1834,6 +1834,9 @@ class Component extends DCLogic {
     const me = s.acct ? { name: s.acct.name, handle } : { name: s.name.trim(), handle, bio: s.bio.trim(), avatar: s.avatar >= 0 ? this.AVA(this.AVATARS[s.avatar]) : '', type: s.org ? 'org' : s.bot ? 'bot' : (s.writer || s.creator) ? 'writer' : 'regular', pub: s.org ? s.orgName.trim() : s.pub.trim(), orgKind: s.org ? s.orgKind : '' };
     if (this.embed && window.parent !== window) { const out = { type: 'qwerty-onboarded', mode: s.look, handle, me, feed, tags, locked: !!s.locked && !s.org, bot: s.bot ? { show: s.botShow, op: s.botOp, contact: s.botContact } : null, filt: s.filt, sens: s.sens, cwMode: s.cwMode, safe: s.safe, banner: s.banner >= 0 ? this.BAN(s.banner) : '' }; QwertyAuth.embedTargets().forEach(o => window.parent.postMessage(out, o)); return; }
     const botQ = s.bot ? '&bot=1&botshow=' + s.botShow + (s.botOp ? '&botop=' + encodeURIComponent(s.botOp) : '') + (s.botContact ? '&botcontact=' + encodeURIComponent(s.botContact) : '') : '';
+    // The real app has its own page. Only the design review hosts (demo and developer mode) go on to the demo shell, which takes the
+    // choices made here in its address. In production the choices are already stored, and only the look travels.
+    if (this.prod) { location.href = 'AniF7v4%20Newsfeed.dc.html?theme=' + this.theme + '&mode=' + s.look; return; }
     location.href = 'AniF7v4.dc.html?theme=' + this.theme + '&mode=' + s.look + (this.framed ? '&frame=1' : '') + (feed === 'full' ? '' : '&feed=' + feed + (tags.length ? '&tags=' + tags.join(',') : '')) + '&locked=' + (s.locked && !s.org ? 1 : 0) + botQ + '&me=' + encodeURIComponent(JSON.stringify(me));
   }
 
@@ -2030,6 +2033,8 @@ class Component extends DCLogic {
     if (cb && (cb.error || at <= gi)) page = gate;
     else if (!cb && !signedIn && at > gi) page = gate;
     if (page !== 'welcome') Object.assign(init, { path, page, hist: list.slice(0, list.indexOf(page)).filter(x => x !== gate) });
+    // A link carried a token in its address. It was not used, and the person is told so on the step they land on.
+    if (QwertyAuth.takeIgnored()) init.notice = { text: "That link's sign-in data was ignored for your safety. Sign in again.", pos: path + '/' + page, warn: true };
     // Signed in earlier in this tab: ask the server again who this is, since only the token is kept.
     if (!cb && signedIn) this.pendingWho = true;
     if (!cb) return;
@@ -2272,7 +2277,7 @@ class Component extends DCLogic {
         showPw: d.kind === 'qwerty' && s.siStage === 'pw', showRecent: !s.si },
       heroAvatarSrc: (prod && s.acct && s.acct.avatar) || 'media/avatars/memo/memo_2.avif',
       canSignOut: prod && !!(this.lv && this.lv.token) && (page === 'done' || page === 'back'),
-      notice: { on: !!s.notice && s.notice.pos === s.path + '/' + page, text: s.notice ? s.notice.text : '' },
+      notice: { on: !!s.notice && s.notice.pos === s.path + '/' + page, text: s.notice ? s.notice.text : '', ok: !(s.notice && s.notice.warn), warn: !!(s.notice && s.notice.warn) },
       ho: { msgOn: !!s.ho, msg: s.ho ? s.ho.text : '', guestOn: !!(s.ho && s.ho.kind === 'cancelled'), signinOn: !!(s.ho && s.ho.kind === 'nosignup'), busyOn: !!s.hoBusy, busy: s.hoBusy || '',
         points: (s.path === 'new' ? [['ph ph-user-plus', 'You’ll create your account on qwerty.social. It is run by the qwerty. team.'], ['ph ph-seal-check', 'Then qwerty.social will ask you to allow qwerty. to read and write for you. If you finish creating the account and land on a sign-in page, sign in there and the same question follows.']] : [['ph ph-sign-in', 'You’ll sign in on qwerty.social, which is where your account lives.'], ['ph ph-seal-check', 'Then qwerty.social will ask you to allow qwerty. to read and write for you.']]).concat([['ph ph-lock-key', 'qwerty. never sees your password. You can sign out here whenever you like.']]).map(([icon, text]) => ({ icon, text })) },
       backRows: backRows.map(([icon, label]) => ({ icon, label })), backNote: s.path === 'link' ? 'Your profile, follows, lists and blocks come with you from ' + (s.acct ? s.acct.host : '') + '. Next, a few choices to shape your feed.' : via === 'qwerty' ? 'Everything is where you left it.' : 'Your follows stay on ' + (s.acct ? s.acct.host : '') + '. qwerty. reads them from there, it doesn’t copy them.',
