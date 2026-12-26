@@ -11,16 +11,17 @@ export const VALID_ENV = {
 };
 
 // Builds the real pwa/ into a temp folder and returns what the Worker needs.
-export function builtSite(env = VALID_ENV) {
+export function builtSite(env = VALID_ENV, root) {
   const out = join(mkdtempSync(join(tmpdir(), 'qwerty-cf-')), 'dist-test');
-  const result = build({ out, env });
+  const result = build({ out, env, ...(root ? { root } : {}) });
   const config = JSON.parse(readFileSync(join(out, 'worker-config.json'), 'utf8'));
   return { out, config, result };
 }
 
 // A stand-in for the Static Assets binding with html_handling and not_found_handling set to none: exact files only.
-// It adds a Set-Cookie and a made-up header on purpose, so the tests can see the Worker drop them. `mode` can make it fail.
-export function fakeAssets(out, { mode = 'ok', log = [] } = {}) {
+// It adds a Set-Cookie and a made-up header on purpose, so the tests can see the Worker drop them. `mode` can make it fail,
+// and `status` makes it answer every request with that status.
+export function fakeAssets(out, { mode = 'ok', status, log = [] } = {}) {
   return {
     log,
     async fetch(request) {
@@ -28,6 +29,7 @@ export function fakeAssets(out, { mode = 'ok', log = [] } = {}) {
       log.push({ method: request.method, path: url.pathname, headers: Object.fromEntries(request.headers) });
       if (mode === 'throw') throw new Error('asset store down');
       if (mode === 'status') return new Response('boom', { status: 503 });
+      if (status !== undefined) return new Response([204, 205, 304].includes(status) ? null : 'boom', { status, headers: { 'Set-Cookie': 'sid=leak', Location: 'https://evil.example/' } });
       let rel;
       try { rel = decodeURIComponent(url.pathname); } catch { return new Response('no', { status: 404 }); }
       const file = join(out, 'assets', rel);

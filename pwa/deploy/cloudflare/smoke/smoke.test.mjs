@@ -8,7 +8,7 @@ import { mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { fallbackHeaders, headersFor } from '../../headers.mjs';
+import { SERVED_EXTENSIONS, fallbackHeaders, headersFor } from '../../headers.mjs';
 import { VALID_ENV } from '../test/helpers.mjs';
 
 const dir = fileURLToPath(new URL('..', import.meta.url));
@@ -67,6 +67,32 @@ test('content types come from the asset store, and HEAD has no body', async () =
   const head = await get('/app/support.js', { method: 'HEAD' });
   assert.equal(head.status, 200);
   assert.equal(await head.text(), '');
+});
+
+// What workerd's Static Assets binding answers for each file type the app publishes. A new extension in headers.mjs fails the
+// first test until it is listed here, so no type goes out unchecked.
+const CONTENT_TYPES = {
+  avif: /^image\/avif$/, css: /^text\/css\b/, html: /^text\/html\b/, js: /^(?:text|application)\/javascript\b/, json: /^application\/json\b/,
+  mjs: /^(?:text|application)\/javascript\b/, mp4: /^(?:video|audio)\/mp4$/, png: /^image\/png$/, svg: /^image\/svg\+xml$/,
+  tsv: /^text\/tab-separated-values\b/, ttf: /^font\/ttf$/, txt: /^text\/plain\b/, vtt: /^text\/vtt\b/, wasm: /^application\/wasm$/,
+  wav: /^audio\/(?:x-)?wav$/, webm: /^(?:video|audio)\/webm$/, webmanifest: /^application\/manifest\+json\b/, webp: /^image\/webp$/,
+  woff: /^font\/woff$/, woff2: /^font\/woff2$/
+};
+
+test('every published file type has a content type', async () => {
+  assert.deepEqual(Object.keys(CONTENT_TYPES).sort(), [...SERVED_EXTENSIONS].sort());
+  const paths = Object.keys(config.headers);
+  for (const ext of SERVED_EXTENSIONS) {
+    const found = paths.filter(p => p.toLowerCase().endsWith('.' + ext));
+    assert.ok(found.length > 0, 'the app publishes no .' + ext + ' file to check');
+    // First, last and (for the big groups) a middle file, so a type that only some files of an extension get is noticed.
+    for (const p of new Set([found[0], found[Math.floor(found.length / 2)], found[found.length - 1]])) {
+      const res = await get('/app' + p.split('/').map((s, i) => (i ? encodeURIComponent(s) : s)).join('/'));
+      assert.equal(res.status, 200, p);
+      assert.match(res.headers.get('content-type') ?? '', CONTENT_TYPES[ext], p);
+      await res.arrayBuffer();
+    }
+  }
 });
 
 test('/app/ and /app/index.html serve the entry page in workerd, HEAD works and POST is refused', async () => {

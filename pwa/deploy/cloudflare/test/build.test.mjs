@@ -59,8 +59,33 @@ test('a file over 25 MiB fails the build, and the file count limit is 20,000', (
   assert.equal(MAX_FILES, 20000);
 });
 
+test('the file count limit includes the two association files', () => {
+  const root = fakeRoot(); // support.js and vendor/a/b.css: two files, so four with the association files
+  assert.doesNotThrow(() => build({ root, out: join(tmp(), 'dist-a'), env: {}, maxFiles: 4 }));
+  assert.throws(() => build({ root, out: join(tmp(), 'dist-b'), env: {}, maxFiles: 3 }), /Too many files.*limit 3/);
+  // Nothing is written when the build is refused.
+  const out = join(tmp(), 'dist-c');
+  assert.throws(() => build({ root, out, env: {}, maxFiles: 1 }));
+  assert.ok(!existsSync(out));
+});
+
+test('a deploy with the association variables unset or empty still builds, and a malformed one stops the build', () => {
+  const empty = { QWERTY_APPLE_TEAM_ID: '', QWERTY_ANDROID_PACKAGE_NAME: '', QWERTY_ANDROID_CERT_SHA256: '' };
+  const r = build({ root: fakeRoot(), out: join(tmp(), 'dist-e'), env: empty });
+  assert.deepEqual(r.wellKnown, { aasa: false, assetlinks: false });
+  assert.ok(r.files > 0);
+  const out = join(tmp(), 'dist-f');
+  assert.throws(() => build({ root: fakeRoot(), out, env: { ...empty, QWERTY_APPLE_TEAM_ID: 'nope' } }), /QWERTY_APPLE_TEAM_ID/);
+  assert.ok(!existsSync(out));
+});
+
 test('a name the Worker could never route fails the build instead of being published unreachable', () => {
   const root = fakeRoot({ 'a\\b.js': 'x' });
+  assert.throws(() => build({ root, out: join(tmp(), 'dist-x'), env: {} }), /Cannot publish/);
+});
+
+test('a name that is not in NFC fails the build, because the Worker refuses to look it up', () => {
+  const root = fakeRoot({ 'e\u0301.js': 'x' });
   assert.throws(() => build({ root, out: join(tmp(), 'dist-x'), env: {} }), /Cannot publish/);
 });
 
@@ -107,10 +132,12 @@ test('the build output folder is rebuilt clean, and an unrelated folder is never
   assert.deepEqual(readdirSync(other), ['precious.txt']);
 });
 
-test('npm run deploy is wired to refuse an incomplete build', () => {
+test('npm run deploy ships the app without the association files, deploy:strict refuses an incomplete build', () => {
   const pkg = JSON.parse(readFileSync(new URL('../package.json', import.meta.url), 'utf8'));
-  assert.match(pkg.scripts.deploy, /--require-well-known && wrangler deploy$/);
-  for (const k of ['test', 'build', 'smoke', 'deploy', 'dry-run']) assert.ok(pkg.scripts[k], k);
+  assert.doesNotMatch(pkg.scripts.deploy, /--require-well-known/);
+  assert.match(pkg.scripts.deploy, /build-cloudflare\.mjs && wrangler deploy$/);
+  assert.match(pkg.scripts['deploy:strict'], /--require-well-known && wrangler deploy$/);
+  for (const k of ['test', 'build', 'smoke', 'deploy', 'deploy:strict', 'dry-run']) assert.ok(pkg.scripts[k], k);
   assert.equal(pkg.scripts.postinstall, undefined);
   assert.equal(pkg.scripts.preinstall, undefined);
   assert.match(pkg.devDependencies.wrangler, /^\d+\.\d+\.\d+$/);

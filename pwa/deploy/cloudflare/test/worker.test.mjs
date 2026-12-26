@@ -1,9 +1,10 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { readFileSync } from 'node:fs';
+import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
+import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fallbackHeaders, headersFor } from '../../headers.mjs';
-import { decodeAppPath } from '../handler.mjs';
+import { decodeAppPath, encodeAppPath } from '../handler.mjs';
 import { builtSite, fakeAssets, run, HOST, VALID_ENV } from './helpers.mjs';
 
 const site = builtSite();
@@ -263,5 +264,75 @@ test('every other path is passed through untouched', async () => {
     assert.equal(await res.text(), 'origin', p);
     assert.deepEqual(origin, [p], p);
     assert.equal(e.ASSETS.log.length, 0);
+  }
+});
+
+test('names that are not in NFC are refused, so one file has one spelling', () => {
+  // "é" as one character (NFC) is fine, "e" plus a combining accent (NFD) is not.
+  assert.equal(decodeAppPath('/%C3%A9.js'), '/\u00e9.js');
+  assert.equal(decodeAppPath('/e%CC%81.js'), null);
+  assert.equal(decodeAppPath('/vendor/%E1%84%80%E1%85%A1.js'), null); // Hangul jamo that compose into a syllable
+  assert.equal(decodeAppPath('/vendor/\uac00.js'), '/vendor/\uac00.js');
+});
+
+test('a Unicode name in NFD is a 404 even when its NFC twin is published', async () => {
+  const root = tinyRoot({ '\u00e9.js': 'x' });
+  const site2 = builtSite({}, root);
+  const e = { ASSETS: fakeAssets(site2.out) };
+  assert.equal((await run(site2.config, e, HOST + '/app/%C3%A9.js')).res.status, 200);
+  const before = e.ASSETS.log.length;
+  assert.equal((await run(site2.config, e, HOST + '/app/e%CC%81.js')).res.status, 404);
+  assert.equal(e.ASSETS.log.length, before);
+});
+
+test('the asset path is encoded one canonical way, whichever way the request spelled it', async () => {
+  assert.equal(encodeAppPath('/a b+c,d@e;f=g&h$i\u00e9.js'), '/a%20b%2Bc%2Cd%40e%3Bf%3Dg%26h%24i%C3%A9.js');
+  assert.equal(encodeAppPath('/vendor/x y/z.js'), '/vendor/x%20y/z.js');
+  const root = tinyRoot({ 'a+b,c@d \u00e9.js': 'x' });
+  const site2 = builtSite({}, root);
+  const asked = [];
+  for (const spelling of ['a%2Bb%2Cc%40d%20%C3%A9.js', 'a%2bb%2cc%40d%20%c3%a9.js', 'a+b,c@d%20%C3%A9.js', 'a+b,c@d%20\u00e9.js']) {
+    const e = { ASSETS: fakeAssets(site2.out) };
+    const { res } = await run(site2.config, e, HOST + '/app/' + spelling);
+    assert.equal(res.status, 200, spelling);
+    asked.push(e.ASSETS.log[0].path);
+  }
+  assert.deepEqual(new Set(asked), new Set(['/app/a%2Bb%2Cc%40d%20%C3%A9.js']));
+});
+
+// A site with only the files named here (plus the association templates the build reads).
+function tinyRoot(files) {
+  const root = mkdtempSync(join(tmpdir(), 'qwerty-cf-tiny-'));
+  const put = (p, c) => { mkdirSync(join(root, p, '..'), { recursive: true }); writeFileSync(join(root, p), c); };
+  put('deploy/.well-known/apple-app-site-association', '{"a":["REPLACE_APPLE_TEAM_ID.x"]}');
+  put('deploy/.well-known/assetlinks.json', '[{"p":"REPLACE_ANDROID_PACKAGE_NAME","f":["REPLACE_SHA256_CERT_FINGERPRINT"]}]');
+  for (const [p, c] of Object.entries(files)) put(p, c);
+  return root;
+}
+
+test('only 200, 206, 304 and 416 from the asset store are passed on, every other status is a 500 without its body or headers', async () => {
+  for (const status of [201, 202, 204, 205, 300, 301, 302, 303, 307, 308, 400, 401, 403, 405, 409, 429, 500, 502, 503]) {
+    const { res, origin } = await run(complete, env({ status }), HOST + '/app/support.js');
+    assert.equal(res.status, 500, 'asset status ' + status);
+    assert.equal(await res.text(), 'Something went wrong\n', 'asset status ' + status);
+    assert.equal(res.headers.get('set-cookie'), null, String(status));
+    assert.equal(res.headers.get('location'), null, String(status));
+    assert.equal(res.headers.get('content-security-policy'), fallbackHeaders['Content-Security-Policy'], String(status));
+    assert.deepEqual(origin, [], String(status));
+  }
+  // The same filter guards the association files.
+  const wk = await run(complete, env({ status: 403 }), HOST + '/.well-known/assetlinks.json');
+  assert.equal(wk.res.status, 500);
+  assert.equal(await wk.res.text(), 'Something went wrong\n');
+});
+
+test('200, 206, 304 and 416 from the asset store are passed on', async () => {
+  for (const status of [200, 206, 304, 416]) {
+    const { res } = await run(complete, env({ status }), HOST + '/app/support.js');
+    assert.equal(res.status, status);
+    assert.equal(res.headers.get('set-cookie'), null);
+    assert.equal(res.headers.get('location'), null);
+    assert.equal(res.headers.get('content-security-policy'), headersFor('/support.js')['Content-Security-Policy']);
+    assert.equal(await res.text(), status === 304 ? '' : 'boom');
   }
 });

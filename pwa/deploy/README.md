@@ -47,7 +47,7 @@ What it does:
 - `/app/` (and `/app/index.html`) serve the entry page `index.html`. Assets run with `html_handling: none`, so the Worker maps exactly `/app/` to `/index.html` itself. Caddy and nginx pick `index.html` for a folder on their own, and `headers.mjs` lists `/` next to `/index.html` so that case gets the same headers.
 - `/app` answers 308 to `/app/` and keeps the query string. `/app/*` takes GET and HEAD only (405 with `Allow: GET, HEAD` otherwise).
 - Files come from Workers Static Assets with the headers from `headers.mjs`. A path that is unknown, private (`tests/`, `deploy/`, `node_modules/`, dot files), has an unlisted extension or looks like traversal (encoded dots or slashes, `//`, backslash, NUL) gets a 404 with the locked-down default headers.
-- Nothing under `/app/*` is ever sent on to Emissary, not even when the asset store fails (that returns 500).
+- Nothing the Worker reads as `/app/*` is ever sent on to Emissary, not even when the asset store fails (that returns 500). One edge case is by design: the URL parser folds dot segments before the Worker sees the path, so `/app/%2e%2e/foo` becomes `/foo`. That is outside `/app`, so it falls through to Emissary like any other path and never serves a file from the app. Whether Cloudflare matches the route on the raw or the normalized path was not checked offline; either way the result is a 404 from the Worker or whatever Emissary answers for `/foo`.
 - The association files are `application/json`, never redirected, cached for 5 minutes. A file whose placeholders are not all filled in is not published and answers 404.
 
 The header table is generated from `headers.mjs` by `build-cloudflare.mjs`, so Caddy, nginx, `_headers` and the Worker cannot drift apart. Change `headers.mjs`, run `node deploy/headers.mjs` from `pwa/`, and the next build picks it up.
@@ -59,17 +59,19 @@ The header table is generated from `headers.mjs` by `build-cloudflare.mjs`, so C
    - Account, Workers Scripts, Edit (limited to the one account)
    - Zone, Workers Routes, Edit (limited to the `qwerty.social` zone)
 3. **Repository secrets** (Settings, Secrets and variables, Actions, Secrets): `CLOUDFLARE_API_TOKEN` and `CLOUDFLARE_ACCOUNT_ID`.
-4. **Repository variables** (same page, Variables): `QWERTY_APPLE_TEAM_ID` (ten uppercase letters or digits), `QWERTY_ANDROID_PACKAGE_NAME` (for example `social.qwerty.app`) and `QWERTY_ANDROID_CERT_SHA256` (32 colon-separated hex pairs). See "What to fill in" above for where each comes from. If one is missing, `npm run deploy` stops before uploading anything.
-5. **Deploy.** Merge to `main`. The workflow `.github/workflows/deploy-cloudflare.yml` runs the tests and deploys, but only when `CLOUDFLARE_API_TOKEN` exists. To deploy by hand instead, from `pwa/deploy/cloudflare`:
+4. **Repository variables** (same page, Variables): `QWERTY_APPLE_TEAM_ID` (ten uppercase letters or digits), `QWERTY_ANDROID_PACKAGE_NAME` (for example `social.qwerty.app`) and `QWERTY_ANDROID_CERT_SHA256` (32 colon-separated hex pairs). See "What to fill in" above for where each comes from. They are optional for the first deploy: if one is unset, the app still deploys, the workflow prints a warning, and the association file that needs it answers 404 until it is set (redeploy after setting it). A variable that is set but malformed fails the build before anything is uploaded.
+5. **Environment (recommended).** The deploy job runs in a GitHub environment named `production`. GitHub creates it on the first run. In Settings, Environments, production, add required reviewers and limit deployment branches to `main`, so a change to the workflow cannot ship without someone approving it. Secrets can live there instead of at repository level. Until you add reviewers the job runs without approval.
+6. **Deploy.** Merge to `main`. The workflow `.github/workflows/deploy-cloudflare.yml` runs the tests and deploys, but only when `CLOUDFLARE_API_TOKEN` exists. Deploys run one at a time and are never cancelled part way, so a second push waits for the first. `CLOUDFLARE_ACCOUNT_ID` is only handed to wrangler when the secret has a value. To deploy by hand instead, from `pwa/deploy/cloudflare`:
 
    ```sh
    npm ci
    export CLOUDFLARE_API_TOKEN=... CLOUDFLARE_ACCOUNT_ID=...
    export QWERTY_APPLE_TEAM_ID=... QWERTY_ANDROID_PACKAGE_NAME=... QWERTY_ANDROID_CERT_SHA256=...
-   npm run deploy
+   npm run deploy          # deploys the app, leaves out an association file whose values are not all set
+   npm run deploy:strict   # the same, but stops before uploading if any of the three values is missing
    ```
 
-Other scripts in `cloudflare/`: `npm test` (Node tests, no network), `npm run build`, `npm run dry-run` (bundles and checks the config, needs no credentials) and `npm run smoke` (runs the Worker with the real Static Assets binding in `wrangler dev --local`).
+The manual deploy needs `npm run deploy` or `deploy:strict`, not both. Other scripts in `cloudflare/`: `npm test` (Node tests, no network), `npm run build`, `npm run dry-run` (bundles and checks the config, needs no credentials) and `npm run smoke` (runs the Worker with the real Static Assets binding in `wrangler dev --local`).
 
 ### Check it after deploying
 
@@ -83,6 +85,15 @@ curl -sI https://qwerty.social/.well-known/apple-app-site-association  # 200, co
 curl -sI https://qwerty.social/.well-known/assetlinks.json             # 200, content-type: application/json
 curl -sI https://qwerty.social/signin                   # still answered by Emissary
 ```
+
+Range requests need a check in production after the first deploy. Safari will not play a `<video>` unless the server answers byte ranges with 206. In `wrangler dev --local`, a range request for an mp4 came back as 200 with the whole file and no `Content-Range`, so the local runtime does not prove anything here. The Worker forwards `Range` and passes 206 and 416 through, so the result depends on the Static Assets binding. Run:
+
+```sh
+curl -s -o /dev/null -D - -r 0-9 https://qwerty.social/app/media/video/flower.mp4
+# expect: HTTP/2 206, content-range: bytes 0-9/<size>, accept-ranges: bytes
+```
+
+If it answers 200 with the full file, Safari video playback is broken in production. Do not treat the deploy as finished until this returns 206.
 
 ### Roll back
 

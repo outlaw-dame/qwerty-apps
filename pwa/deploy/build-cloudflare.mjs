@@ -89,11 +89,12 @@ export function listPublishable(root) {
   return { files: out, skippedSymlinks: skipped };
 }
 
-export function build({ root = DEFAULT_ROOT, out = DEFAULT_OUT, env = process.env, requireWellKnown = false } = {}) {
+export function build({ root = DEFAULT_ROOT, out = DEFAULT_OUT, env = process.env, requireWellKnown = false, maxFiles = MAX_FILES } = {}) {
   const values = readAssociationValues(env);
   const { files, skippedSymlinks } = listPublishable(root);
   if (files.length === 0) throw new Error('No publishable files found in ' + root);
-  if (files.length + 2 > MAX_FILES) throw new Error('Too many files for Workers Static Assets: ' + files.length + ' (limit ' + MAX_FILES + ')');
+  // The two association files count toward the limit too.
+  if (files.length + 2 > maxFiles) throw new Error('Too many files for Workers Static Assets: ' + files.length + ' plus 2 association files (limit ' + maxFiles + ')');
   for (const f of files) {
     const size = lstatSync(f.file).size;
     if (size > MAX_FILE_BYTES) throw new Error(f.path + ' is ' + size + ' bytes, over the 25 MiB Static Assets limit');
