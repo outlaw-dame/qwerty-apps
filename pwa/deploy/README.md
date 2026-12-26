@@ -44,6 +44,7 @@ After the files are live, `curl -sI https://qwerty.social/.well-known/apple-app-
 What it does:
 
 - Four routes reach the Worker: `qwerty.social/app`, `qwerty.social/app/*`, `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`. Every other path goes to Emissary as before.
+- `/app/` (and `/app/index.html`) serve the entry page `index.html`. Assets run with `html_handling: none`, so the Worker maps exactly `/app/` to `/index.html` itself. Caddy and nginx pick `index.html` for a folder on their own, and `headers.mjs` lists `/` next to `/index.html` so that case gets the same headers.
 - `/app` answers 308 to `/app/` and keeps the query string. `/app/*` takes GET and HEAD only (405 with `Allow: GET, HEAD` otherwise).
 - Files come from Workers Static Assets with the headers from `headers.mjs`. A path that is unknown, private (`tests/`, `deploy/`, `node_modules/`, dot files), has an unlisted extension or looks like traversal (encoded dots or slashes, `//`, backslash, NUL) gets a 404 with the locked-down default headers.
 - Nothing under `/app/*` is ever sent on to Emissary, not even when the asset store fails (that returns 500).

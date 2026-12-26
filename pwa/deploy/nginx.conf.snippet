@@ -3,6 +3,7 @@
 # wrote a rule for); the last one says which paths are refused outright.
 map $uri $qwerty_csp {
     default "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'";
+    "~^/app(/|/index\\.html|/index\\.js)$" "default-src 'none'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qwerty.social; font-src 'self' data:; connect-src 'self' https://qwerty.social; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'";
     "~^/app(/Onboarding\\.dc\\.html)$" "default-src 'none'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qwerty.social; font-src 'self' data:; connect-src 'self' https://qwerty.social; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self'; frame-ancestors 'self'; base-uri 'none'; form-action 'none'; object-src 'none'";
     "~^/app(/AniF7v4\\.dc\\.html|/AniF7v4 Newsfeed\\.dc\\.html)$" "default-src 'none'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https:; font-src 'self' data:; connect-src 'self' https://qwerty.social https://api.openai.com https://api.anthropic.com https://generativelanguage.googleapis.com https://api.mistral.ai https://api.cloudflare.com https://api.x.ai https://api.llama.com https://api.voyageai.com https://api.deepl.com https://api-free.deepl.com https://libretranslate.com http://localhost:11434; media-src 'self' blob: https:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'";
     "~^/app(/support\\.js|/live-core\\.js)$" "default-src 'none'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob: https://qwerty.social; font-src 'self' data:; connect-src 'self' https://qwerty.social; media-src 'self' blob:; worker-src 'self' blob:; manifest-src 'self'; frame-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'; object-src 'none'";
@@ -14,6 +15,7 @@ map $uri $qwerty_csp {
 
 map $uri $qwerty_xfo {
     default "DENY";
+    "~^/app(/|/index\\.html|/index\\.js)$" "DENY";
     "~^/app(/Onboarding\\.dc\\.html)$" "SAMEORIGIN";
     "~^/app(/AniF7v4\\.dc\\.html|/AniF7v4 Newsfeed\\.dc\\.html)$" "DENY";
     "~^/app(/support\\.js|/live-core\\.js)$" "DENY";
@@ -25,6 +27,7 @@ map $uri $qwerty_xfo {
 
 map $uri $qwerty_cache {
     default "no-cache";
+    "~^/app(/|/index\\.html|/index\\.js)$" "no-cache";
     "~^/app(/Onboarding\\.dc\\.html)$" "no-cache";
     "~^/app(/AniF7v4\\.dc\\.html|/AniF7v4 Newsfeed\\.dc\\.html)$" "no-cache";
     "~^/app(/support\\.js|/live-core\\.js)$" "no-cache";

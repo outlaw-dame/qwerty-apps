@@ -4,8 +4,8 @@ import { mkdtempSync, mkdirSync, writeFileSync, symlinkSync, existsSync, readFil
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { build, readAssociationValues, listPublishable, MAX_FILES, MAX_FILE_BYTES } from '../../build-cloudflare.mjs';
-import { SERVED_EXTENSIONS } from '../../headers.mjs';
-import { VALID_ENV } from './helpers.mjs';
+import { SERVED_EXTENSIONS, headersFor } from '../../headers.mjs';
+import { VALID_ENV, builtSite } from './helpers.mjs';
 
 const tmp = () => mkdtempSync(join(tmpdir(), 'qwerty-cf-b-'));
 // A small stand-in for pwa/ with the templates the build reads.
@@ -27,6 +27,12 @@ test('only publishable files are copied: refused folders, dot files, unlisted ex
   const r = listPublishable(root);
   assert.deepEqual(names(r).sort(), ['/media/ok.PNG', '/support.js', '/vendor/a/b.css']);
   assert.deepEqual(r.skippedSymlinks.sort(), ['/link.txt', '/linkdir']);
+});
+
+test('the real pwa/ build includes the entry page and its script, with the entry headers', () => {
+  const { out, config } = builtSite();
+  for (const f of ['index.html', 'index.js']) assert.ok(existsSync(join(out, 'assets', 'app', f)), f);
+  for (const p of ['/index.html', '/index.js']) assert.deepEqual(config.headers[p], headersFor(p), p);
 });
 
 test('every extension in SERVED_EXTENSIONS is published', () => {

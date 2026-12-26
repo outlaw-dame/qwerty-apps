@@ -37,6 +37,61 @@ test('the three header-bearing files keep the policies that differ between pages
   assert.equal(o.get('x-frame-options'), 'SAMEORIGIN');
 });
 
+const ENTRY_HEADERS = lower(headersFor('/index.html'));
+
+test('/app/ and /app/index.html both serve the entry page with the locked-down headers', async () => {
+  const wanted = readFileSync(join(site.out, 'assets', 'app', 'index.html'), 'utf8');
+  assert.match(wanted, /<script src="index\.js">/);
+  for (const path of ['/app/', '/app/index.html', '/app/?x=1', '/app/#top']) {
+    const e = env();
+    const { res, origin } = await run(complete, e, HOST + path);
+    assert.equal(res.status, 200, path);
+    assert.equal(await res.text(), wanted, path);
+    assert.deepEqual(hdr(res), ENTRY_HEADERS, path);
+    assert.equal(e.ASSETS.log.length, 1, path);
+    assert.equal(e.ASSETS.log[0].path, '/app/index.html', path);
+    assert.deepEqual(origin, [], path);
+    assert.equal(res.headers.get('set-cookie'), null, path);
+  }
+  const csp = ENTRY_HEADERS['content-security-policy'];
+  assert.match(csp, /script-src 'self'(;|$)/);
+  assert.doesNotMatch(csp, /unsafe-eval/);
+  assert.equal(ENTRY_HEADERS['x-frame-options'], 'DENY');
+  assert.equal(ENTRY_HEADERS['cache-control'], 'no-cache');
+});
+
+test('/app/index.js is served with the same policy as the entry page', async () => {
+  const { res } = await run(complete, env(), HOST + '/app/index.js');
+  assert.equal(res.status, 200);
+  assert.deepEqual(hdr(res), ENTRY_HEADERS);
+});
+
+test('HEAD on /app/ and /app/index.html works and has no body', async () => {
+  for (const path of ['/app/', '/app/index.html']) {
+    const { res } = await run(complete, env(), HOST + path, { method: 'HEAD' });
+    assert.equal(res.status, 200, path);
+    assert.equal(await res.text(), '', path);
+    assert.deepEqual(hdr(res), ENTRY_HEADERS, path);
+  }
+});
+
+test('POST to /app/ is refused and never reaches the asset store or the origin', async () => {
+  const e = env();
+  const { res, origin } = await run(complete, e, HOST + '/app/', { method: 'POST', body: 'x' });
+  assert.equal(res.status, 405);
+  assert.equal(res.headers.get('allow'), 'GET, HEAD');
+  assert.equal(e.ASSETS.log.length, 0);
+  assert.deepEqual(origin, []);
+});
+
+test('/app/ does not fall through to the origin when the asset store fails', async () => {
+  for (const mode of ['throw', 'status']) {
+    const { res, origin } = await run(complete, env({ mode }), HOST + '/app/');
+    assert.equal(res.status, 500, mode);
+    assert.deepEqual(origin, [], mode);
+  }
+});
+
 test('HEAD works and has no body', async () => {
   const { res } = await run(complete, env(), HOST + '/app/support.js', { method: 'HEAD' });
   assert.equal(res.status, 200);
@@ -54,7 +109,7 @@ test('/app redirects to /app/ with 308 and keeps the query string', async () => 
 
 test('/app/* accepts only GET and HEAD, others get 405 with an Allow header', async () => {
   for (const method of ['POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS']) {
-    for (const path of ['/app/support.js', '/app/nothing', '/app']) {
+    for (const path of ['/app/support.js', '/app/nothing', '/app', '/app/', '/app/index.html']) {
       const e = env();
       const { res, origin } = await run(complete, e, HOST + path, { method, body: ['GET', 'HEAD', 'OPTIONS'].includes(method) ? undefined : 'x' });
       assert.equal(res.status, 405, method + ' ' + path);
@@ -67,7 +122,7 @@ test('/app/* accepts only GET and HEAD, others get 405 with an Allow header', as
 });
 
 const MISSING = [
-  '/app/', '/app/nothing.html', '/app/Onboarding.dc.htm', '/app/Onboarding.dc.html/', '/app/ONBOARDING.dc.html',
+  '/app/nothing.html', '/app/index.html/', '/app/INDEX.html', '/app/index.htm', '/app//', '/app/Onboarding.dc.htm', '/app/Onboarding.dc.html/', '/app/ONBOARDING.dc.html',
   '/app/tests/headers.spec.js', '/app/deploy/headers.mjs', '/app/deploy/.well-known/assetlinks.json', '/app/node_modules/x/index.js',
   '/app/.git/config', '/app/.env', '/app/vendor/.hidden.js', '/app/README.md', '/app/NOTES.md', '/app/run.sh', '/app/noext', '/app/live-core.js.map'
 ];

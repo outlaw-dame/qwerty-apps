@@ -69,6 +69,25 @@ test('content types come from the asset store, and HEAD has no body', async () =
   assert.equal(await head.text(), '');
 });
 
+test('/app/ and /app/index.html serve the entry page in workerd, HEAD works and POST is refused', async () => {
+  const want = headersFor('/index.html');
+  const html = await (await get('/app/index.html')).text();
+  assert.match(html, /<script src="index\.js">/);
+  for (const p of ['/app/', '/app/index.html']) {
+    const r = await get(p);
+    assert.equal(r.status, 200, p);
+    assert.match(r.headers.get('content-type'), /text\/html/, p);
+    for (const [k, v] of Object.entries(want)) assert.equal(r.headers.get(k), v, p + ' ' + k);
+    assert.equal(await r.text(), html, p);
+    const h = await get(p, { method: 'HEAD' });
+    assert.equal(h.status, 200, p);
+    assert.equal(await h.text(), '', p);
+    const post = await get(p, { method: 'POST', body: 'x' });
+    assert.equal(post.status, 405, p);
+    assert.equal(post.headers.get('allow'), 'GET, HEAD', p);
+  }
+});
+
 test('/app is a 308 to /app/ and keeps the query', async () => {
   const r = await get('/app?x=1&y=2');
   assert.equal(r.status, 308);
@@ -84,7 +103,7 @@ test('other methods get 405 with Allow', async () => {
 });
 
 test('unknown, refused and malformed paths are 404 with the default headers', async () => {
-  for (const p of ['/app/', '/app/nope.html', '/app/tests/headers.spec.js', '/app/deploy/headers.mjs', '/app/node_modules/x.js', '/app/.env', '/app/NOTES.md',
+  for (const p of ['/app/nope.html', '/app/tests/headers.spec.js', '/app/deploy/headers.mjs', '/app/node_modules/x.js', '/app/.env', '/app/NOTES.md',
     '/app//support.js', '/app/vendor%2f..%2fsupport.js', '/app/support.js%00', '/app/vendor%5c..%5csupport.js', '/app/%E0%A4%A']) {
     const r = await get(p);
     assert.equal(r.status, 404, p);

@@ -7,6 +7,7 @@
 
 const PREFIX = '/app';
 const ALLOW = 'GET, HEAD';
+const ENTRY = '/index.html';
 const WELL_KNOWN = {
   '/.well-known/apple-app-site-association': { key: 'aasa', asset: '/wk/apple-app-site-association' },
   '/.well-known/assetlinks.json': { key: 'assetlinks', asset: '/wk/assetlinks.json' }
@@ -79,7 +80,8 @@ export function createWorker(config) {
   async function app(request, env, url) {
     if (request.method !== 'GET' && request.method !== 'HEAD') return plain(405, 'Method not allowed\n', fallback, { Allow: ALLOW });
     if (url.pathname === PREFIX) return new Response(null, { status: 308, headers: { ...fallback, Location: PREFIX + '/' + url.search } });
-    const path = decodeAppPath(url.pathname.slice(PREFIX.length));
+    // html_handling is none, so the store never picks index.html for a folder. /app/ is mapped here, and only /app/ exactly.
+    const path = url.pathname === PREFIX + '/' ? ENTRY : decodeAppPath(url.pathname.slice(PREFIX.length));
     const headers = path && Object.hasOwn(config.headers, path) ? config.headers[path] : null;
     if (!headers) return notFound();
     return fromAssets(request, env, PREFIX + encodeAppPath(path), headers);
