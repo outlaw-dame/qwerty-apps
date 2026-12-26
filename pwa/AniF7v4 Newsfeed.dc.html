@@ -831,11 +831,13 @@ class Component extends DCLogic {
   // then long-form pieces sit between the notes, one after every second post. Same pieces as Read's two tabs.
   NF_ARTS = { 'home-subs': ['a1', 'a2', 'a7', 'a5', 'a8', 'a3'], 'home-foryou': ['a6', 'a11', 'a4', 'a3'] };
   // ---- Live home timeline and For You ----
+  // In production (QwertyAuth.mode()) the same code runs against https://qwerty.social for a person who signed in earlier in this tab
+  // (QwertyAuth.session()); with no session the page stays the demo. ?live= and the token paste are for dev mode only.
   // With ?live=<server> the Subscriptions tab shows the person's real subscriptions from an Emissary server instead of the demo
   // posts, and the For You tab shows their For You (loaded when that tab is first opened). One engine serves both: this.lf holds
   // the session (server, token, generation, saved collections) and this.lf.feeds.subs / .foryou each hold one tab's list and state. Address, token, confirmation and retries come from live-core.js (window.QwertyLive). Everything the server sends is
   // untrusted: lfStatus() keeps a few checked fields, and the DOM is built with createElement and textContent only, so nothing
-  // from the server is ever parsed as markup by this page. Without ?live= none of this runs and no request is made.
+  // from the server is ever parsed as markup by this page. Without ?live= or a production sign-in none of this runs and no request is made.
   LF_HOME = '/api/v1/emissary/timelines/home';
   LF_PLAIN = '/api/v1/timelines/home';
   LF_FY = '/api/v1/emissary/timelines/for_you';
@@ -844,13 +846,16 @@ class Component extends DCLogic {
   LF_ID = /^[0-9a-f]{24}$/;
   LF_MAX_ITEMS = 400;
 
-  // The session, or null when the page was not opened with ?live=. Opened once; QwertyLive.open also takes a token out of the address bar.
+  // The session, or null when the page is the demo. Opened once; open() also takes a token out of the address bar.
+  // Production (see QwertyAuth.mode(), which ignores `live` there) uses the stored qwerty.social sign-in, and only when it holds a token:
+  // signed out is the demo. Anywhere else the session comes from ?live=.
   lfOn() {
     if (this.lf === undefined) {
-      // On the production origin `live` means nothing: the page never opens a session for another server there (see QwertyAuth.mode()).
-      const s = QwertyLive.open(QwertyAuth.isProductionOrigin(location) ? '' : this.qp().get('live'));
+      const prod = QwertyAuth.mode() === 'production';
+      let s = prod ? QwertyAuth.session() : QwertyLive.open(this.qp().get('live'));
+      if (prod && s) s = s.token ? { ...s, note: '' } : null;
       const mk = (id, route) => ({ id, st: 'idle', err: '', items: [], next: '', job: null, kind: '', route, nodes: new Map(), more: '', moreErr: '', lastAt: 0, noSug: false, refreshing: false });
-      this.lf = s && { sess: s, bad: !!s.bad, cols: {}, gen: 0, draft: '', watching: false, feeds: { subs: mk('subs', this.LF_HOME), foryou: mk('foryou', this.LF_FY) } };
+      this.lf = s && { sess: s, prod, bad: !!s.bad, cols: {}, gen: 0, draft: '', watching: false, feeds: { subs: mk('subs', this.LF_HOME), foryou: mk('foryou', this.LF_FY) } };
     }
     return !!this.lf;
   }
@@ -999,7 +1004,7 @@ class Component extends DCLogic {
     lf.gen++;
     Object.values(lf.feeds).forEach(f => {
       f.job = null; f.kind = ''; f.refreshing = false; f.items = []; f.next = ''; f.more = ''; f.st = 'demo';
-      f.err = QwertyLive.words(status) + ' The saved token was removed. Paste a new one to go on.';
+      f.err = lf.prod ? 'Your sign-in ended. Sign in again.' : QwertyLive.words(status) + ' The saved token was removed. Paste a new one to go on.';
     });
     this.lfSoon();
   }
@@ -1017,6 +1022,7 @@ class Component extends DCLogic {
     const f = this.lf.feeds[key];
     if (act === 'lf-confirm') this.lfConfirm();
     else if (act === 'lf-connect') this.lfConnect();
+    else if (act === 'lf-signin') location.assign('Onboarding.dc.html');
     else if (act === 'lf-more') this.lfMore(f);
     else if (act === 'lf-retry' || act === 'lf-refresh') this.lfRefresh(f);
   }
@@ -1180,7 +1186,7 @@ class Component extends DCLogic {
     const rows = [];
     if (!lf.bad) rows.push(this.lfEl('span', 'font-weight:600;color:var(--fg1)', {}, ['Live: ' + s.host]));
     if (!lf.bad && !s.ok) rows.push(row(['Nothing is requested until you confirm this server.', shown ? btn('Yes, use this server', 'lf-confirm') : null]));
-    if (!lf.bad && s.ok && !s.token && shown) {
+    if (!lf.bad && s.ok && !s.token && shown && !lf.prod) {
       const input = this.lfEl('input', 'flex:1;min-width:0;height:44px;padding:0 12px;border:0;border-radius:12px;background:var(--bg-elevated);font-family:inherit;font-size:16px;color:var(--fg1)', { 'data-lf-key': 'lf-token', type: 'password', 'aria-label': 'Access token', placeholder: 'Access token', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
       input.value = lf.draft || '';
       input.addEventListener('input', () => { lf.draft = input.value; });
@@ -1188,7 +1194,7 @@ class Component extends DCLogic {
       rows.push(this.lfEl('div', 'display:flex;gap:6px', {}, [input, btn('Connect', 'lf-connect', ';flex:none')]));
     }
     if (s.note) rows.push(this.lfEl('span', '', {}, [s.note]));
-    if (f.err) rows.push(row([f.err, ready && mode !== 'demo' ? btn('Retry', 'lf-retry') : null]));
+    if (f.err) rows.push(row([f.err, ready && mode !== 'demo' ? btn('Retry', 'lf-retry') : null, lf.prod && !s.token && shown ? btn('Sign in', 'lf-signin') : null]));
     if (mode === 'demo') rows.push(row(['Demo data', ready ? btn('Retry', 'lf-retry') : null]));
     if (ready && (mode === 'live' || mode === 'empty')) rows.push(row([f.refreshing ? 'Refreshing…' : null, btn('Refresh', 'lf-refresh', f.refreshing ? ';opacity:0.6' : '')]));
     this.lfKeepFocus(bar, () => bar.replaceChildren(...rows.filter(Boolean)));

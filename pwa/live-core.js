@@ -49,12 +49,13 @@
 
   // Starts a live session from the `live` parameter. Returns null when there is none, { bad: true } when it is not an allowed
   // address, else the session. A token that came in the address waits in `pending` until the person confirms the server.
-  function open(raw) {
+  // `fragmentToken: false` still removes a token from the address bar but never uses it (the production session, see session()).
+  function open(raw, fragmentToken = true) {
     const got = takeToken();
     if (!raw) return null;
     const o = origin(raw);
     if (!o) return { bad: true };
-    let ok = false, token = '', scope = '', pending = tokenOk(got.token) ? got.token : '';
+    let ok = false, token = '', scope = '', pending = fragmentToken && tokenOk(got.token) ? got.token : '';
     try {
       ok = sessionStorage.getItem(HOST_KEY) === o;
       if (ok && pending) { token = pending; pending = ''; save(o, token); }
@@ -463,7 +464,8 @@
 
   // The session for the one production server: a person who signed in earlier in this tab has their token back, otherwise none.
   function session() {
-    const s = open(QWERTY_CONFIG.instance);
+    // A token in the address is never taken here: a link must not be able to swap in someone else's token for a signed-in person.
+    const s = open(QWERTY_CONFIG.instance, false);
     if (s) s.pending = '';
     return s;
   }
