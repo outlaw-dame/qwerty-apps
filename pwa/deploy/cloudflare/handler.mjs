@@ -19,6 +19,68 @@ const FORWARD_REQUEST = ['if-none-match', 'if-modified-since', 'range', 'if-rang
 const KEEP_RESPONSE = ['content-type', 'content-length', 'content-range', 'content-encoding', 'accept-ranges', 'etag', 'last-modified', 'vary'];
 const PASS_STATUS = new Set([200, 206, 304, 416]);
 const WELL_KNOWN_CACHE = 'public, max-age=300';
+// A Range header longer than this is ignored (the file is sent whole). Offsets longer than 15 digits are not
+// safe integers and are treated as an invalid header.
+const MAX_RANGE_HEADER = 128;
+// Static Assets allows files up to 25 MiB. A file bigger than this is never measured, only sent whole.
+const MAX_MEASURE = 32 * 1024 * 1024;
+const RANGE_RE = /^bytes=(\d{0,15})-(\d{0,15})$/;
+
+// Reads one byte range from a Range header for a file of `size` bytes. Returns
+//   null              when the header is absent, malformed, in another unit or asks for several ranges: send the whole file (RFC 9110 allows this),
+//   'unsatisfiable'   when no byte of the file is covered: answer 416,
+//   { start, end }    (both inclusive) otherwise.
+export function parseRange(header, size) {
+  if (typeof header !== 'string' || header.length > MAX_RANGE_HEADER || !Number.isSafeInteger(size) || size < 0) return null;
+  const m = RANGE_RE.exec(header.trim());
+  if (!m) return null;
+  const [, a, b] = m;
+  if (a === '' && b === '') return null;
+  if (a === '') {
+    const n = Number(b);
+    if (n === 0 || size === 0) return 'unsatisfiable';
+    return { start: Math.max(size - n, 0), end: size - 1 };
+  }
+  const start = Number(a);
+  const end = b === '' ? size - 1 : Number(b);
+  if (b !== '' && end < start) return null;
+  if (start >= size) return 'unsatisfiable';
+  return { start, end: Math.min(end, size - 1) };
+}
+
+// True when If-Range lets the range apply. Only a strong ETag or an exact Last-Modified match counts; anything else means "send it all".
+function ifRangeHolds(value, res) {
+  if (value === null) return true;
+  const v = value.trim();
+  // A weak validator (W/...) never matches. The response ETag has to be equal to the strong one in full.
+  if (v.startsWith('"')) return res.headers.get('etag') === v;
+  if (v.startsWith('W/')) return false;
+  const lm = res.headers.get('last-modified');
+  return lm !== null && lm === v;
+}
+
+// Passes bytes start..end (inclusive) of `body` on without holding the file in memory, and stops reading the source after `end`.
+function sliceBody(body, start, end) {
+  const reader = body.getReader();
+  let pos = 0;
+  const slice = new ReadableStream({
+    async pull(controller) {
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) { controller.close(); return; }
+        const from = Math.max(start - pos, 0);
+        const to = Math.min(end + 1 - pos, value.byteLength);
+        pos += value.byteLength;
+        if (to > from) controller.enqueue(value.subarray(from, to));
+        if (pos > end) { controller.close(); await reader.cancel().catch(() => {}); return; }
+        if (to > from) return;
+      }
+    },
+    cancel(reason) { return reader.cancel(reason); }
+  });
+  // workerd needs the exact length up front for a streamed body with a Content-Length header.
+  return typeof FixedLengthStream === 'function' ? slice.pipeThrough(new FixedLengthStream(end - start + 1)) : slice;
+}
 
 // Turns the path after /app into the file path the table is keyed by, or null when it is not a clean path.
 // Rejects empty segments (double slashes), "." and ".." in any spelling, backslashes, NUL and other control characters,
@@ -51,6 +113,27 @@ export function createWorker(config) {
   const fallback = config.fallback;
   const notFound = () => plain(404, 'Not found\n', fallback);
 
+  // Counts the bytes of the file `req` asks for, reading it once and keeping nothing. Null when the count cannot be trusted:
+  // the read failed, the file is not a plain 200, it is encoded, it is over MAX_MEASURE, or its ETag is not the one of the first read.
+  async function measure(env, req, etag) {
+    const plainReq = new Request(req.url, { method: 'GET' });
+    let res;
+    try {
+      res = await env.ASSETS.fetch(plainReq);
+      if (res.status !== 200 || res.headers.has('content-encoding') || res.headers.get('etag') !== etag) { await res.body?.cancel(); return null; }
+      let n = 0;
+      const reader = res.body.getReader();
+      for (;;) {
+        const { done, value } = await reader.read();
+        if (done) return n;
+        n += value.byteLength;
+        if (n > MAX_MEASURE) { await reader.cancel(); return null; }
+      }
+    } catch {
+      return null;
+    }
+  }
+
   // Asks the asset store for `assetPath`. Returns a Response, never throws, never touches the origin.
   async function fromAssets(request, env, assetPath, headers) {
     const url = new URL(request.url);
@@ -67,7 +150,42 @@ export function createWorker(config) {
     const out = new Headers();
     for (const n of KEEP_RESPONSE) { const v = res.headers.get(n); if (v !== null) out.set(n, v); }
     for (const [k, v] of Object.entries(headers)) out.set(k, v);
-    return new Response(request.method === 'HEAD' || res.status === 304 ? null : res.body, { status: res.status, headers: out });
+    // Safari plays video only from servers that say they do byte ranges.
+    out.set('Accept-Ranges', 'bytes');
+    const head = request.method === 'HEAD';
+    const ranged = res.status === 200 ? await rangeResponse(request, res, out, head, etag => measure(env, req, etag)) : null;
+    if (ranged) return ranged;
+    return new Response(head || res.status === 304 ? null : res.body, { status: res.status, headers: out });
+  }
+
+  // The Static Assets binding sends the whole file with 200 even when asked for a range, so the slice is cut here.
+  // Returns null when the file should go out whole: no usable Range header, a header this code does not handle, If-Range that does not
+  // match, a file of unknown size, or a content-encoded one (ranges would then count encoded bytes the client cannot tell apart).
+  async function rangeResponse(request, res, out, head, measureAgain) {
+    const header = request.headers.get('range');
+    if (header === null || out.has('content-encoding')) return null;
+    // Cheap checks first: nothing is measured for a header that would be ignored anyway.
+    if (parseRange(header, Number.MAX_SAFE_INTEGER) === null || !ifRangeHolds(request.headers.get('if-range'), res)) return null;
+    const len = res.headers.get('content-length');
+    let size = len !== null && /^\d{1,15}$/.test(len) ? Number(len) : null;
+    // workerd's binding streams the file with no Content-Length (HEAD has none either), so the size comes from a second read that is counted and thrown away.
+    if (size === null) {
+      size = await measureAgain(res.headers.get('etag'));
+      if (size === null) return null;
+    }
+    const range = parseRange(header, size);
+    if (range === null) return null;
+    if (range === 'unsatisfiable') {
+      res.body?.cancel().catch(() => {});
+      out.set('Content-Range', 'bytes */' + size);
+      out.delete('content-length');
+      return new Response(null, { status: 416, headers: out });
+    }
+    const { start, end } = range;
+    out.set('Content-Range', 'bytes ' + start + '-' + end + '/' + size);
+    out.set('Content-Length', String(end - start + 1));
+    if (head || !res.body) { res.body?.cancel().catch(() => {}); return new Response(null, { status: 206, headers: out }); }
+    return new Response(sliceBody(res.body, start, end), { status: 206, headers: out });
   }
 
   async function wellKnown(request, env, entry) {

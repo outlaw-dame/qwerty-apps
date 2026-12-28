@@ -21,7 +21,9 @@ export function builtSite(env = VALID_ENV, root) {
 // A stand-in for the Static Assets binding with html_handling and not_found_handling set to none: exact files only.
 // It adds a Set-Cookie and a made-up header on purpose, so the tests can see the Worker drop them. `mode` can make it fail,
 // and `status` makes it answer every request with that status.
-export function fakeAssets(out, { mode = 'ok', status, log = [] } = {}) {
+// It always sends Content-Length and ETag like the real binding. `honorRange: true` makes it answer a single "bytes=a-b" Range with 206,
+// the way a binding that supports ranges would; by default it ignores Range, which is what Cloudflare's does today.
+export function fakeAssets(out, { mode = 'ok', status, log = [], honorRange = false, body } = {}) {
   return {
     log,
     async fetch(request) {
@@ -35,7 +37,14 @@ export function fakeAssets(out, { mode = 'ok', status, log = [] } = {}) {
       const file = join(out, 'assets', rel);
       if (rel.includes('..') || !existsSync(file) || !statSync(file).isFile()) return new Response('no', { status: 404 });
       const type = rel.endsWith('.json') || rel.includes('/wk/') ? 'application/octet-stream' : rel.endsWith('.html') ? 'text/html' : rel.endsWith('.js') ? 'application/javascript' : 'application/octet-stream';
-      return new Response(readFileSync(file), { status: 200, headers: { 'Content-Type': type, 'Set-Cookie': 'sid=leak; Path=/', 'X-Asset-Internal': 'secret', 'Cache-Control': 'public, max-age=1', ETag: '"abc"' } });
+      const data = body ?? readFileSync(file);
+      const headers = { 'Content-Type': type, 'Content-Length': String(data.length), 'Set-Cookie': 'sid=leak; Path=/', 'X-Asset-Internal': 'secret', 'Cache-Control': 'public, max-age=1', ETag: '"abc"' };
+      const m = honorRange && /^bytes=(\d+)-(\d+)$/.exec(request.headers.get('range') ?? '');
+      if (m) {
+        const a = Number(m[1]), b = Math.min(Number(m[2]), data.length - 1);
+        return new Response(data.subarray(a, b + 1), { status: 206, headers: { ...headers, 'Content-Length': String(b - a + 1), 'Content-Range': `bytes ${a}-${b}/${data.length}` } });
+      }
+      return new Response(data, { status: 200, headers });
     }
   };
 }

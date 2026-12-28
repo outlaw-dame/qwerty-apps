@@ -163,3 +163,51 @@ test('association files are application/json with a five-minute cache and no red
     JSON.parse(await r.text());
   }
 });
+
+// The real binding answers 200 with the whole file whatever Range says (checked on qwertysns.com), so the Worker has to cut the slice.
+test('byte ranges on a real mp4 come back as 206, 416 or the whole file as the request calls for', async () => {
+  const mp4 = Object.keys(config.headers).find(p => p.endsWith('.mp4'));
+  assert.ok(mp4, 'the app publishes no mp4');
+  const path = '/app' + mp4.split('/').map((s, i) => (i ? encodeURIComponent(s) : s)).join('/');
+  const whole = await get(path);
+  assert.equal(whole.status, 200);
+  assert.equal(whole.headers.get('accept-ranges'), 'bytes');
+  const all = Buffer.from(await whole.arrayBuffer());
+  assert.ok(all.length > 20, 'file too small to slice');
+
+  const first = await get(path, { headers: { Range: 'bytes=0-9' } });
+  assert.equal(first.status, 206);
+  assert.equal(first.headers.get('content-range'), `bytes 0-9/${all.length}`);
+  assert.equal(first.headers.get('content-length'), '10');
+  assert.equal(first.headers.get('accept-ranges'), 'bytes');
+  assert.deepEqual(Buffer.from(await first.arrayBuffer()), all.subarray(0, 10));
+
+  const tail = await get(path, { headers: { Range: 'bytes=-10' } });
+  assert.equal(tail.status, 206);
+  assert.deepEqual(Buffer.from(await tail.arrayBuffer()), all.subarray(all.length - 10));
+
+  const open = await get(path, { headers: { Range: 'bytes=10-' } });
+  assert.equal(open.status, 206);
+  assert.deepEqual(Buffer.from(await open.arrayBuffer()), all.subarray(10));
+
+  const bad = await get(path, { headers: { Range: `bytes=${all.length}-` } });
+  assert.equal(bad.status, 416);
+  assert.equal(bad.headers.get('content-range'), `bytes */${all.length}`);
+  await bad.arrayBuffer();
+
+  const multi = await get(path, { headers: { Range: 'bytes=0-1,4-5' } });
+  assert.equal(multi.status, 200);
+  assert.equal((await multi.arrayBuffer()).byteLength, all.length);
+
+  const etag = whole.headers.get('etag');
+  if (etag) {
+    const stale = await get(path, { headers: { Range: 'bytes=0-9', 'If-Range': '"stale"' } });
+    assert.equal(stale.status, 200);
+    await stale.arrayBuffer();
+  }
+
+  const head = await get(path, { method: 'HEAD', headers: { Range: 'bytes=0-9' } });
+  assert.equal(head.status, 206);
+  assert.equal(head.headers.get('content-length'), '10');
+  assert.equal(await head.text(), '');
+});
