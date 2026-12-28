@@ -86,14 +86,24 @@ curl -sI https://qwertysns.com/.well-known/assetlinks.json             # 200, co
 curl -sI https://qwertysns.com/                         # 302, location: /app/
 ```
 
-Range requests need a check in production after the first deploy. Safari will not play a `<video>` unless the server answers byte ranges with 206. In `wrangler dev --local`, a range request for an mp4 came back as 200 with the whole file and no `Content-Range`, so the local runtime does not prove anything here. The Worker forwards `Range` and passes 206 and 416 through, so the result depends on the Static Assets binding. Run:
+Byte ranges: Safari will not play a `<video>` unless the server answers a `Range` request with 206. The Static Assets binding does not do that itself. Before this change, the live site answered `curl -I -H 'Range: bytes=0-9' https://qwertysns.com/app/media/video/flower.mp4` with 200, no `Accept-Ranges` and no `Content-Range`. The Worker now cuts the range itself (`handler.mjs`, `parseRange` and `rangeResponse`):
+
+- It forwards `Range` and `If-Range` to the binding and passes a 206 or 416 through if the binding ever answers one. A 200 is sliced in the Worker, streamed, so the file is not held in memory and the source is no longer read after the last requested byte.
+- One `bytes=a-b`, `bytes=a-` or `bytes=-n` range gives 206 with `Content-Range`, `Content-Length` and `Accept-Ranges: bytes`. A range past the end of the file gives 416 with `Content-Range: bytes */size`.
+- A multi-range request, a malformed or other-unit header, a header over 128 characters, a weak or non-matching `If-Range`, and an encoded response all get the whole file with 200. HEAD gets the same headers without a body.
+- Every static response carries `Accept-Ranges: bytes`.
+- workerd's binding sends no `Content-Length`, so the size is counted with one extra plain read of the file that is discarded as it goes (never buffered, skipped over 32 MiB and when the ETag differs between the two reads). If the count fails, the whole file is sent.
+
+The tests cover a binding that honors `Range` and one that ignores it (`test/range.test.mjs`), and `npm run smoke` checks 206, 416, suffix, open-ended, multi-range, If-Range and HEAD on a real mp4 in `wrangler dev --local`. What no test can show is Cloudflare's production binding, so after the deploy run:
 
 ```sh
 curl -s -o /dev/null -D - -r 0-9 https://qwertysns.com/app/media/video/flower.mp4
-# expect: HTTP/2 206, content-range: bytes 0-9/<size>, accept-ranges: bytes
+# expect: HTTP/2 206, content-range: bytes 0-9/<size>, content-length: 10, accept-ranges: bytes
+curl -s -o /dev/null -D - -r 99999999- https://qwertysns.com/app/media/video/flower.mp4
+# expect: HTTP/2 416, content-range: bytes */<size>
 ```
 
-If it answers 200 with the full file, Safari video playback is broken in production. Do not treat the deploy as finished until this returns 206.
+If the first answers 200, Safari video playback is still broken. Do not treat the deploy as finished until it returns 206.
 
 ### Roll back
 
