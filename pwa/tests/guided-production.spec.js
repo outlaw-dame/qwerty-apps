@@ -219,7 +219,7 @@ test.describe('the hand-off', () => {
     await button(page, SIGNIN).click();
     // Back, with the person's own name and handle from the server
     await expect(page.getByText(SIGNED)).toBeVisible();
-    await expect(heading(page)).toHaveText('Welcome back, Mara.');
+    await expect(heading(page)).toHaveText('Welcome, Mara.');
     await expect(page.getByText('Signed in as @mara@qwerty.social.', { exact: true })).toBeVisible();
     await expect(page.getByText(SIGNED)).toBeVisible();
     await expect(page.getByText('12 people you follow')).toBeVisible();

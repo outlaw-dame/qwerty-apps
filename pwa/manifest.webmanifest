@@ -3,7 +3,7 @@
   "short_name": "qwerty.",
   "description": "Read, write and follow people on the open social web.",
   "id": "/app/",
-  "start_url": "/app/AniF7v4.dc.html",
+  "start_url": "/app/",
   "scope": "/app/",
   "display": "standalone",
   "orientation": "any",
