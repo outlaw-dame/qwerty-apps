@@ -1722,9 +1722,9 @@ class Component extends DCLogic {
   // Production (the default page): qwerty.social is the only server and the account is made or signed in to there, so the design's
   // account and email code steps are left out, and the profile step comes after the return. The person leaves for qwerty.social at 'connect' (or 'signin') and comes back.
   PFLOW = {
-    b: { new: ['welcome', 'interests', 'home', 'connect', 'you', 'feed', 'safety', 'touches', 'done'], signin: ['welcome', 'signin', 'back'], link: ['welcome', 'signin', 'back', 'interests', 'feed', 'safety', 'touches', 'done'] }
+    b: { new: ['welcome', 'interests', 'home', 'connect', 'you', 'feed', 'safety', 'touches', 'done'], signin: ['welcome', 'signin', 'back'], link: ['welcome', 'signin', 'back', 'interests', 'you', 'feed', 'safety', 'touches', 'done'] }
   };
-  PBSTEPS = { new: [['interests', 'Interests'], ['home', 'Your instance'], ['connect', 'Account'], ['you', 'About you'], ['feed', 'Your feed'], ['safety', 'Curation & safety'], ['touches', 'Finishing touches']], signin: [['signin', 'Sign in'], ['back', 'Your account']], link: [['signin', 'Sign in'], ['back', 'Your account'], ['interests', 'Interests'], ['feed', 'Your feed'], ['safety', 'Curation & safety'], ['touches', 'Finishing touches']] };
+  PBSTEPS = { new: [['interests', 'Interests'], ['home', 'Your instance'], ['connect', 'Account'], ['you', 'About you'], ['feed', 'Your feed'], ['safety', 'Curation & safety'], ['touches', 'Finishing touches']], signin: [['signin', 'Sign in'], ['back', 'Your account']], link: [['signin', 'Sign in'], ['back', 'Your account'], ['interests', 'Interests'], ['you', 'About you'], ['feed', 'Your feed'], ['safety', 'Curation & safety'], ['touches', 'Finishing touches']] };
   // About you keeps the design's name, picture and bio. The username is chosen on qwerty.social, and the writer options are not saved by this step.
   PBLOCKS = { connect: ['handoff'], signin: ['handoff'], you: ['profile', 'bio'] };
   OPTIONAL = ['about', 'interests', 'topics', 'packs', 'creators', 'people', 'safety'];
@@ -1836,7 +1836,7 @@ class Component extends DCLogic {
     const botQ = s.bot ? '&bot=1&botshow=' + s.botShow + (s.botOp ? '&botop=' + encodeURIComponent(s.botOp) : '') + (s.botContact ? '&botcontact=' + encodeURIComponent(s.botContact) : '') : '';
     // The real app has its own page. Only the design review hosts (demo and developer mode) go on to the demo shell, which takes the
     // choices made here in its address. In production the choices are already stored, and only the look travels.
-    if (this.prod) { location.href = 'AniF7v4%20Newsfeed.dc.html?theme=' + this.theme + '&mode=' + s.look; return; }
+    if (this.prod) { try { localStorage.setItem(this.setUpKey, '1'); } catch (e) { /* setup is just offered again next time */ } location.href = 'AniF7v4%20Newsfeed.dc.html?theme=' + this.theme + '&mode=' + s.look; return; }
     location.href = 'AniF7v4.dc.html?theme=' + this.theme + '&mode=' + s.look + (this.framed ? '&frame=1' : '') + (feed === 'full' ? '' : '&feed=' + feed + (tags.length ? '&tags=' + tags.join(',') : '')) + '&locked=' + (s.locked && !s.org ? 1 : 0) + botQ + '&me=' + encodeURIComponent(JSON.stringify(me));
   }
 
@@ -2006,6 +2006,9 @@ class Component extends DCLogic {
 
   // ---- Sign in and create account on qwerty.social (production) ----
   choiceKey = 'qwerty-ob-choices';
+  // Set once setup is finished or skipped on this device. The first sign-in here goes through setup, later ones go straight to reading.
+  setUpKey = 'qwerty-onboarded';
+  get isSetUp() { try { return !!localStorage.getItem(this.setUpKey); } catch (e) { return false; } }
   gateOf(path) { return this.FLOW.b[path].includes('connect') ? 'connect' : 'signin'; }
   // The interests the person picked before leaving for qwerty.social. Only topic names from the page's own list come back, and
   // nothing secret is kept: this is per tab and cleared when the person finishes or signs out.
@@ -2054,9 +2057,9 @@ class Component extends DCLogic {
     const got = await this.prodWho();
     if (this.gone) return;
     if (got.error) { if (!this.lv.lost) QwertyLive.forget(this.lv); return fail(this.lv.lost ? 'That sign-in could not be used. Try again.' : got.error); }
-    const st = this.state, list = this.FLOW.b[st.path], gate = this.gateOf(st.path), next = st.page === gate ? list[list.indexOf(gate) + 1] : st.page;
+    const st = this.state, gate = this.gateOf(st.path), path = gate === 'signin' && st.page === gate ? (this.isSetUp ? 'signin' : 'link') : st.path, list = this.FLOW.b[path], next = st.page === gate ? list[list.indexOf(gate) + 1] : st.page;
     this.focusMsg = true;
-    this.setState({ page: next, hist: list.slice(0, list.indexOf(next)).filter(x => x !== gate), hoBusy: '', ho: null, notice: { text: 'You’re signed in as ' + got.acct.handle + '.', pos: st.path + '/' + next } });
+    this.setState({ path, page: next, hist: list.slice(0, list.indexOf(next)).filter(x => x !== gate), hoBusy: '', ho: null, notice: { text: 'You’re signed in as ' + got.acct.handle + '.', pos: path + '/' + next } });
     if (st.tagConsent === true) this.lv.tagsP = this.lvFollowTags();
     this.lvEnter(next);
   }
@@ -2117,6 +2120,8 @@ class Component extends DCLogic {
   secondary = () => {
     const p = this.state.page;
     if (p === 'rules') return this.back();
+    // Welcome back: skip the setup, or (for someone who has done it before) go through it again.
+    if (p === 'back' && this.prod) { if (this.state.path === 'link') this.finish(); else this.setState({ path: 'link' }, () => this.nextPage()); return; }
     if (p === 'notify') { this.setState({ notif: 'off' }); return this.nextPage(); }
     this.nextPage();
   };
@@ -2151,7 +2156,7 @@ class Component extends DCLogic {
       touches: ['ph ph-sparkle', 'Finishing touches', 'Choose how qwerty. reaches you and how it looks.'],
       appearance: ['ph ph-circle-half', 'Choose a look', 'Light for daytime, Dim for evenings, Dark for night. You can change it in settings.'],
       signin: ['ph ph-sign-in', 'Sign in', 'Use your qwerty. email, a Mastodon or fediverse account, or Bluesky.'],
-      back: ['', (s.path === 'link' ? 'Welcome to qwerty. ' : 'Welcome back, ') + first + '.', 'Signed in as ' + (s.acct ? s.acct.handle : '') + '.'],
+      back: ['', (s.path === 'link' ? (prod ? 'Welcome, ' : 'Welcome to qwerty. ') : 'Welcome back, ') + first + '.', 'Signed in as ' + (s.acct ? s.acct.handle : '') + '.'],
       connect: ['ph ph-sign-in', 'Continue on qwerty.social', 'You’ll create your account on qwerty.social, then come back here.'],
       done: ['ph ph-check-circle', prod && !s.acct ? 'You’re all set.' : 'You’re all set, ' + first + '.', s.path === 'new' ? 'Your account is ready. Here’s what we set up.' : 'Your ' + (s.acct && s.acct.via === 'bsky' ? 'Bluesky' : 'fediverse') + ' account is connected. Here’s what we set up.']
     };
@@ -2164,7 +2169,7 @@ class Component extends DCLogic {
     const avOn = s.avatar >= 0 || !!s.avUrl, hdOn = s.banner >= 0 || !!s.hdUrl;
     const handoffPage = prod && (page === 'connect' || page === 'signin');
     const optional = this.OPTIONAL.includes(page) || page === 'notify';
-    const secondaryLabel = page === 'rules' && isA ? 'Disagree' : page === 'notify' && isA ? 'Not now' : (optional && isA) || (isB && ['interests', 'feed', 'safety', 'touches'].includes(page)) || (prod && page === 'you') ? (ios ? 'Set Up Later' : 'Skip') : '';
+    const secondaryLabel = page === 'rules' && isA ? 'Disagree' : page === 'notify' && isA ? 'Not now' : (optional && isA) || (isB && ['interests', 'feed', 'safety', 'touches'].includes(page)) || (prod && (page === 'you' || (page === 'back' && s.path === 'link'))) ? (ios ? 'Set Up Later' : 'Skip') : prod && page === 'back' ? 'Go Through Setup' : '';
     const primaryLabel = handoffPage ? (s.hoBusy ? 'Opening qwerty.social…' : s.path === 'new' ? 'Continue to qwerty.social to create your account' : 'Continue to qwerty.social to sign in') : page === 'rules' && isA ? 'Agree' : page === 'notify' && s.notif !== 'on' ? 'Turn on notifications' : page === 'verify' ? 'Verify' : page === 'done' || (page === 'back' && s.path === 'signin') ? 'Start reading'
       : page === 'signin' ? (d.kind === 'qwerty' ? (s.siStage === 'pw' ? 'Sign in' : 'Continue') : d.kind === 'bsky' ? 'Continue with Bluesky' : d.kind === 'fedi' ? 'Continue with ' + d.domain : 'Continue') : (md && compact ? 'Next' : 'Continue');
     const dis = !this.canGo();
@@ -2193,7 +2198,7 @@ class Component extends DCLogic {
     const wsw = sw(s.writer), csw = sw(s.creator), osw = sw(s.org), bsw = sw(s.bot), lsw = sw(!!s.locked);
     const nTopics = Object.values(s.topics).filter(Boolean).length;
     const mixLbl = m => [[m[0], 'creator'], [m[1], 'organization'], [m[2], m[2] === 1 ? 'person' : 'people']].filter(x => x[0]).map(x => x[0] + ' ' + (x[1] === 'people' || x[1] === 'person' ? x[1] : x[1] + (x[0] === 1 ? '' : 's'))).join(' · ');
-    const blk = s.blocked || (s.path === 'link' ? this.PACKS.filter((p, i) => i % 3 === 0 && p.who.length > 4).map(p => p.who[2]) : []);
+    const blk = s.blocked || (s.path === 'link' && !prod ? this.PACKS.filter((p, i) => i % 3 === 0 && p.who.length > 4).map(p => p.who[2]) : []);
     const packs = this.lvPicks(s, page === 'feed' ? 3 : this.lv ? 10 : 6).map(({ p, m, lm }) => { const on = !!s.packs[p.id], hidN = p.who.filter(h => blk.includes(h)).length, pw = p.who.filter(h => !blk.includes(h)), pn = p.n ? p.n - hidN : 0, nat = lm ? (this.LANGS.find(x => x[0] === p.lang) || [])[1] : ''; return { hasHid: hidN > 0, hid: hidN + (hidN === 1 ? ' account you’ve blocked is' : ' accounts you’ve blocked are') + ' left out.', name: p.name, by: p.by, hasBy: p.by.charAt(0) === '@', desc: p.desc, count: (pn ? pn + ' accounts' : (p.plat === 'Loops' ? 'Up to 25 accounts' : 'Directory topic')) + (p.live && p.lang ? ' · ' + p.lang : ''), tag: p.live && !p.tag ? 'No topic' : '#' + p.tag,
       open: !!s.packOpen[p.id], hasWho: true, emptyWho: !p.who.length, whoLbl: s.packOpen[p.id] ? 'Hide people' : 'See who’s in it', whoToggle: () => this.setState(st => ({ packOpen: { ...st.packOpen, [p.id]: !st.packOpen[p.id] } })),
       more: pn && pn > pw.length ? 'Showing ' + pw.length + ' of ' + pn + '. Collections show up to 25 accounts.' : '', hasMore: !!(pn && pn > pw.length),
@@ -2327,7 +2332,7 @@ class Component extends DCLogic {
         const look = { light: 'Light', dim: 'Dim', dark: 'Dark', auto: 'Auto' }[s.look];
         const ban = isNew && s.banner >= 0 ? this.BAN(s.banner) : '';
         return { banner: ban, hasBanner: !!ban, noBanner: !ban, name: nm, handle, host, av, hasAv: !!av, noAv: !av, ini: nm.split(/\s+/).map(x => x[0]).join('').slice(0, 2).toUpperCase(),
-          bio: s.bio.trim() || (s.path === 'link' ? 'Reader, walker, occasional essayist.' : ''), hasBio: !!s.bio.trim() || s.path === 'link', hasPub: isNew && s.writer, pub: s.pub || 'Untitled publication', pubMeta: s.pubPaid ? 'Your publication · free and paid' : 'Your publication · free',
+          bio: s.bio.trim() || (s.path === 'link' && !prod ? 'Reader, walker, occasional essayist.' : ''), hasBio: !!s.bio.trim() || (s.path === 'link' && !prod), hasPub: isNew && s.writer, pub: s.pub || 'Untitled publication', pubMeta: s.pubPaid ? 'Your publication · free and paid' : 'Your publication · free',
           hasTopics: full && shown.length > 0, topics: shown, hasStats: full,
           stats: [[followN, 'Following'], [subN, 'Subscribed'], [tp.length, tp.length === 1 ? 'Interest' : 'Interests']].map(([n, label]) => ({ n: String(n), label })),
           prefs: [[s.notif === 'on' ? 'ph ph-bell-simple' : 'ph ph-bell-slash', 'Notifications ' + (s.notif === 'on' ? 'on' : 'off')], ['ph ph-circle-half', look + ' appearance']].filter(x => full || x[1].indexOf('Notif') < 0).map(([icon, label]) => ({ icon, label })) };
