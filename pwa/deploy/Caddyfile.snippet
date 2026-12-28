@@ -5,7 +5,7 @@ handle_path /app/* {
 
 	# Anything under /app that is not listed below gets these headers.
 	@unlisted {
-		not path "/" "/index.html" "/index.js" "/Onboarding.dc.html" "/AniF7v4.dc.html" "/AniF7v4 Newsfeed.dc.html" "/support.js" "/live-core.js" "/oauth/callback.html" "/oauth/callback.js" "/oauth/client.json" "/manifest.webmanifest" "/vendor/*" "/_ds/*" "/media/*"
+		not path "/" "/index.html" "/index.js" "/Onboarding.dc.html" "/AniF7v4.dc.html" "/AniF7v4 Newsfeed.dc.html" "/support.js" "/live-core.js" "/live-app.js" "/oauth/callback.html" "/oauth/callback.js" "/oauth/client.json" "/manifest.webmanifest" "/vendor/*" "/_ds/*" "/media/*"
 	}
 	header @unlisted {
 		Content-Security-Policy "default-src 'none'; frame-ancestors 'none'; base-uri 'none'; form-action 'none'"
@@ -25,7 +25,7 @@ handle_path /app/* {
 	@r0 path "/" "/index.html" "/index.js"
 	@r1 path "/Onboarding.dc.html"
 	@r2 path "/AniF7v4.dc.html" "/AniF7v4 Newsfeed.dc.html"
-	@r3 path "/support.js" "/live-core.js"
+	@r3 path "/support.js" "/live-core.js" "/live-app.js"
 	@r4 path "/oauth/callback.html" "/oauth/callback.js"
 	@r5 path "/oauth/client.json" "/manifest.webmanifest"
 	@r6 path "/vendor/*"

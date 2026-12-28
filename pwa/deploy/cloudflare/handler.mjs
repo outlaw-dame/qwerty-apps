@@ -18,6 +18,22 @@ const FORWARD_REQUEST = ['if-none-match', 'if-modified-since', 'range', 'if-rang
 // Only these asset response headers are kept. The rest (Set-Cookie included) is dropped, the security headers come from the table.
 const KEEP_RESPONSE = ['content-type', 'content-length', 'content-range', 'content-encoding', 'accept-ranges', 'etag', 'last-modified', 'vary'];
 const PASS_STATUS = new Set([200, 206, 304, 416]);
+// Safari only plays a video or audio file when the server answers byte ranges. The asset store answers 200 with the whole file, so the
+// piece is cut here. The media files are small (a few MB), so holding one in memory is fine; a bigger one is passed on whole.
+const RANGED = /^(video|audio)\//;
+const RANGE_MAX = 40 * 1024 * 1024;
+
+// The first and last byte a Range header asks for in a file of `size` bytes, 'bad' when it asks for something outside the file, or null
+// when there is no single, well-formed byte range (the whole file is the right answer then).
+export function byteRange(value, size) {
+  const m = /^bytes=(\d{0,15})-(\d{0,15})$/.exec((value || '').trim());
+  if (!m || (m[1] === '' && m[2] === '')) return null;
+  if (m[1] === '') { const n = Number(m[2]); return n === 0 || size === 0 ? 'bad' : [Math.max(0, size - n), size - 1]; }
+  const from = Number(m[1]), to = m[2] === '' ? size - 1 : Math.min(Number(m[2]), size - 1);
+  if (m[2] !== '' && Number(m[2]) < from) return null;
+  return from >= size ? 'bad' : [from, to];
+}
+
 const WELL_KNOWN_CACHE = 'public, max-age=300';
 
 // Turns the path after /app into the file path the table is keyed by, or null when it is not a clean path.
@@ -67,6 +83,23 @@ export function createWorker(config) {
     const out = new Headers();
     for (const n of KEEP_RESPONSE) { const v = res.headers.get(n); if (v !== null) out.set(n, v); }
     for (const [k, v] of Object.entries(headers)) out.set(k, v);
+    if (res.status === 200 && RANGED.test(out.get('content-type') || '') && !out.has('content-encoding')) {
+      let all = null, size = out.has('content-length') ? Number(out.get('content-length')) : NaN;
+      if (!Number.isInteger(size) && request.method === 'GET' && request.headers.has('range')) { all = await res.arrayBuffer(); size = all.byteLength; }
+      out.set('Accept-Ranges', 'bytes');
+      if (Number.isInteger(size) && size <= RANGE_MAX) {
+        const cond = request.headers.get('if-range');
+        const part = request.method === 'GET' && (!cond || cond === out.get('etag')) ? byteRange(request.headers.get('range'), size) : null;
+        if (part === 'bad') { out.delete('content-length'); out.set('Content-Range', 'bytes */' + size); return new Response(null, { status: 416, headers: out }); }
+        if (part) {
+          if (!all) all = await res.arrayBuffer();
+          out.set('Content-Range', 'bytes ' + part[0] + '-' + part[1] + '/' + size);
+          out.set('Content-Length', String(part[1] - part[0] + 1));
+          return new Response(all.slice(part[0], part[1] + 1), { status: 206, headers: out });
+        }
+      }
+      if (all) return new Response(all, { status: 200, headers: out });
+    }
     return new Response(request.method === 'HEAD' || res.status === 304 ? null : res.body, { status: res.status, headers: out });
   }
 

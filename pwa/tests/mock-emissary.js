@@ -60,13 +60,19 @@ export const QWERTY = 'https://qwerty.social';
 // Where the app itself is served in production: another origin than the server it signs in to.
 export const APP = 'https://qwertysns.com';
 export function mockOAuth(page, { tokenStatus = 0, tokenType = 'Bearer', grant = '', routes = {} } = {}) {
-  const codes = new Map(), authorizes = [], tokens = [], revokes = [];
+  const codes = new Map(), authorizes = [], tokens = [], revokes = [], refresh = { now: 'rt_' + 'y'.repeat(24) };
   let n = 0;
   const form = c => Object.fromEntries(new URLSearchParams(c.body));
   const b64url = buf => buf.toString('base64').replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
   const calls = mockEmissary(page, {
     'POST /oauth/token': c => {
       const f = form(c); tokens.push({ ...f, headers: c.headers });
+      // Emissary swaps the refresh token on every use, and an old one ends the sign-in (service/oauthUserToken.go RefreshGrant)
+      if (f.grant_type === 'refresh_token') {
+        if (f.refresh_token !== refresh.now || !f.client_id) return { status: 400, json: { error: 'invalid_grant' } };
+        refresh.now = 'rt_' + 'z'.repeat(20) + (++n);
+        return { json: { access_token: 'at_' + 'r'.repeat(24) + n, token_type: 'Bearer', scope: 'read write', expires_in: 3600, refresh_token: refresh.now } };
+      }
       if (tokenStatus) return { status: tokenStatus, json: { error: 'server_error' } };
       const rec = codes.get(f.code);
       codes.delete(f.code); // single use, as in Emissary
@@ -101,7 +107,7 @@ export function mockOAuth(page, { tokenStatus = 0, tokenType = 'Bearer', grant =
     if (!/^\/oauth\/authorize\?/.test(next) || /\\|#/.test(next) || next.length > 2000) return null;
     return authorize(QWERTY + next, how);
   };
-  return { calls, authorize, register, authorizes, registers, tokens, revokes, codes };
+  return { refresh, calls, authorize, register, authorizes, registers, tokens, revokes, codes };
 }
 
 // What a request body held: JSON, or multipart as Emissary reads it (text fields, and the files with their name, type and size).

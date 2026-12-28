@@ -275,10 +275,10 @@ button:focus-visible,a:focus-visible,[data-focus-msg]:focus-visible{outline:2px 
                   <button onClick="{{ pickRec }}" style="{{ v.recStyle }}">
                     <span style="display:flex;align-items:center;gap:12px;width:100%">
                       <img src="media/photos/qwerty-srv-120x120.avif" alt="" style="flex:none;width:40px;height:40px;border-radius:12px;object-fit:cover;background:var(--bg-elevated)">
-                      <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><span style="font-size:17px;font-weight:600;line-height:1.25">qwerty.social</span><span style="font-size:13px;line-height:1.35;color:var(--fg3)">48K people · English · Open to everyone</span></span>
+                      <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><span style="font-size:17px;font-weight:600;line-height:1.25">qwerty.social</span><span style="font-size:13px;line-height:1.35;color:var(--fg3)">{{ v.recMeta }}</span></span>
                       <i class="{{ v.recRadio }}" style="flex:none;font-size:24px;color:var(--fg1)"></i>
                     </span>
-                    <span style="display:flex;align-items:center;gap:8px;width:100%;flex-wrap:wrap"><span style="height:22px;padding:0 8px;border-radius:999px;display:flex;align-items:center;background:color-mix(in srgb,var(--ani-accent) 12%,transparent);font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--fg1)">{{ v.recBadge }}</span><span style="flex:1;min-width:180px;font-size:14px;line-height:1.4;color:var(--fg2);text-wrap:pretty">The main server for readers and writers, run by the qwerty. team.</span></span>
+                    <span style="display:flex;align-items:center;gap:8px;width:100%;flex-wrap:wrap"><span style="height:22px;padding:0 8px;border-radius:999px;display:flex;align-items:center;background:color-mix(in srgb,var(--ani-accent) 12%,transparent);font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--fg1)">{{ v.recBadge }}</span><span style="flex:1;min-width:180px;font-size:14px;line-height:1.4;color:var(--fg2);text-wrap:pretty">{{ v.recText }}</span></span>
                   </button>
                   <sc-if value="{{ v.hasSugg }}">
                     <div style="display:flex;flex-direction:column;gap:8px">
@@ -930,7 +930,7 @@ class Component extends DCLogic {
   avSwap = im => { const fb = im && im.tagName === 'IMG' && im.getAttribute('data-fallback'); if (!fb || fb.indexOf('{{') >= 0 || im.dataset.fb) return; im.dataset.fb = '1'; im.src = fb; };
   onImgErr = e => this.avSwap(e.target);
   SRV = [
-    { d: 'qwerty.social', desc: 'The main server for readers and writers, run by the qwerty. team.', members: '48K', lang: 'English', cat: 'Writing' },
+    { d: 'qwerty.social', desc: 'A server for readers and writers, running Emissary.', members: '', lang: 'English', cat: 'Writing' },
     { d: 'writers.pub', desc: 'A small server for working writers, editors and translators.', members: '6.2K', lang: 'English', cat: 'Writing', approval: true },
     { d: 'journa.host', desc: 'For journalists and newsrooms. Verified members only.', members: '9.8K', lang: 'English', cat: 'Journalism', approval: true },
     { d: 'mastodon.social', desc: 'The original Mastodon server, run by Mastodon gGmbH.', members: '2.6M', lang: 'Many languages', cat: 'General' },
@@ -942,7 +942,7 @@ class Component extends DCLogic {
   HOSTS = [
     ['mastodon.social', 'Mastodon · 2.6M people', 'fedi'], ['mastodon.online', 'Mastodon · 190K people', 'fedi'], ['mas.to', 'Mastodon · 180K people', 'fedi'], ['mstdn.social', 'Mastodon · 230K people', 'fedi'],
     ['hachyderm.io', 'Mastodon · 52K people', 'fedi'], ['fosstodon.org', 'Mastodon · 60K people', 'fedi'], ['mastodon.art', 'Mastodon · 31K people', 'fedi'], ['social.coop', 'Mastodon · 4.1K people', 'fedi'],
-    ['qwerty.social', 'qwerty. · 48K people', 'fedi'], ['ani.social', 'qwerty. · 12K people', 'fedi'], ['writing.exchange', 'Mastodon · 9K people', 'fedi'], ['pixelfed.social', 'Pixelfed · 110K people', 'fedi'],
+    ['qwerty.social', 'Emissary', 'fedi'], ['ani.social', 'qwerty. · 12K people', 'fedi'], ['writing.exchange', 'Mastodon · 9K people', 'fedi'], ['pixelfed.social', 'Pixelfed · 110K people', 'fedi'],
     ['peertube.film', 'PeerTube · video', 'fedi'], ['misskey.io', 'Misskey · 500K people', 'fedi'], ['bsky.social', 'Bluesky', 'bsky'], ['blacksky.app', 'Bluesky host', 'bsky']
   ];
   XSRV = [
@@ -1106,7 +1106,7 @@ class Component extends DCLogic {
       lv[kind] = list.length ? { st: 'ok', list } : { st: 'demo', err: 'The server had nothing to suggest yet.' };
     } catch (e) {
       if (this.gone || lv.n[kind] !== seq) return;
-      lv[kind] = { st: 'demo', err: e.message, retry: true };
+      lv[kind] = { st: 'demo', err: e.message, retry: true, absent: e.status === 404 };
     }
     this.forceUpdate();
   }
@@ -1227,12 +1227,15 @@ class Component extends DCLogic {
   // Packs the page lists: the live ones when they loaded, else the demo ones.
   lvPicks(s, n) {
     const L = this.lv && this.lv.packs;
+    if (this.realOnly && !(L && L.st === 'ok')) return [];
     return L && L.st === 'ok' ? L.list.slice(0, n).map(p => ({ p, m: p.matched, lm: p.langMatch })) : this.pickPacks(s, n);
   }
+  // Someone signed in to the real app only sees what the server sent. The demo's people cannot be followed, so they are not offered.
+  get realOnly() { return this.prod && !!(this.lv && this.lv.token); }
   // Suggested people as the rows the demo lists use, or null when the demo lists should show.
   lvRows(s, S) {
     const L = this.lv && this.lv.people;
-    if (!L || L.st !== 'ok') return null;
+    if (!L || L.st !== 'ok') return this.realOnly ? [] : null;
     return L.list.filter(a => !this.lv.gone[a.id]).map(a => {
       const key = 'live:' + a.id, on = !!s.subs[key], r = this.lv.rel[key];
       return { name: a.name, pub: a.handle, desc: a.reason, avatar: a.avatar || this.avFor(a.handle), avFb: this.avFor(a.handle), ver: false, serif: false, plain: true, tag: a.match ? 'Your language' : '', hasTag: a.match,
@@ -1261,6 +1264,7 @@ class Component extends DCLogic {
       if (!L) return;
       if (L.st === 'loading') { if (dev) line(label + ': loading…'); }
       else if (L.st === 'ok') { if (dev) line(label + ': live data (' + L.list.filter(a => !lv.gone[a.id]).length + ').'); }
+      else if (this.realOnly) { if (L.retry && !L.absent) line(label + ' could not be loaded. ' + L.err, () => this.lvLoad(k, true)); }
       else line('Demo data: ' + label.toLowerCase() + '. ' + L.err, L.retry ? () => this.lvLoad(k, true) : null);
     });
     if (lv.note) line(lv.note);
@@ -2035,7 +2039,9 @@ class Component extends DCLogic {
     const list = F[path], gate = this.gateOf(path), gi = list.indexOf(gate), at = list.indexOf(page), signedIn = !!(this.lv && this.lv.token);
     if (cb && (cb.error || at <= gi)) page = gate;
     else if (!cb && !signedIn && at > gi) page = gate;
-    if (page !== 'welcome') Object.assign(init, { path, page, hist: list.slice(0, list.indexOf(page)).filter(x => x !== gate) });
+    // Someone already signed in has no use for the welcome page: they start at their account, with setup on offer.
+    if (!cb && signedIn && page === 'welcome') { path = 'link'; page = 'back'; Object.assign(init, { path, page, hist: ['welcome'] }); }
+    else if (page !== 'welcome') Object.assign(init, { path, page, hist: list.slice(0, list.indexOf(page)).filter(x => x !== gate) });
     // A link carried a token in its address. It was not used, and the person is told so on the step they land on.
     if (QwertyAuth.takeIgnored()) init.notice = { text: "That link's sign-in data was ignored for your safety. Sign in again.", pos: path + '/' + page, warn: true };
     // Signed in earlier in this tab: ask the server again who this is, since only the token is kept.
@@ -2133,13 +2139,13 @@ class Component extends DCLogic {
     const blocks = this.BLOCKS[page] || [], show = {}; blocks.forEach(b => { show[b] = true; });
     if (page === 'feed' && !Object.values(s.topics).some(Boolean)) show.topics = true;
     const srv = this.SRV.find(x => x.d === s.server) || this.XSRV.find(x => x.d === s.server) || this.jmSrv(s.server) || { d: s.server, desc: 'A server you entered.', members: '', lang: '', cat: '' };
-    const d = this.detect(s.si), first = (s.name.trim().split(/\s+/)[0]) || (s.acct ? s.acct.name.split(' ')[0] : 'Lina');
+    const d = this.detect(s.si), first = (s.name.trim().split(/\s+/)[0]) || (s.acct ? s.acct.name.split(' ')[0] : this.prod ? '' : 'Lina');
     const followN = this.PACKS.filter(p => s.packs[p.id]).reduce((a, p) => a + (p.n || 3), 0) + this.lvFollowCount(), subN = Object.values(s.subs).filter(Boolean).length;
     const authD = d.domain || 'mastodon.social', authB = d.kind === 'bsky';
     const HERO = {
       server: ['ph ph-globe-hemisphere-west', 'Choose where your account lives', 'qwerty. is part of the fediverse. We picked a server that matches your language. You can follow anyone, anywhere, and move later.'],
       interests: ['ph ph-sparkle', 'What are you into?', this.qOnly ? 'Optional. Your interests, languages and region help us suggest writers, collections and people to follow.' : 'Optional. Your interests, languages and region help us suggest a server, then writers, collections and people to follow.'],
-      home: this.qOnly ? ['ph ph-globe-hemisphere-west', 'Where your account lives', 'Your account lives on qwerty.social, run by the qwerty. team. You can follow anyone, anywhere, and move later.'] : ['ph ph-globe-hemisphere-west', 'Where your account lives', [s.topics, s.regions].some(o => Object.values(o || {}).some(Boolean)) ? 'We picked a server that matches your language, plus a few that fit your interests, languages and region. You can follow anyone, anywhere, and move later.' : 'We picked a server that matches your language. You can follow anyone, anywhere, and move later.'],
+      home: this.qOnly ? ['ph ph-globe-hemisphere-west', 'Where your account lives', 'Your account lives on qwerty.social, a separate server that this app signs in to. You can follow anyone, anywhere, and move later.'] : ['ph ph-globe-hemisphere-west', 'Where your account lives', [s.topics, s.regions].some(o => Object.values(o || {}).some(Boolean)) ? 'We picked a server that matches your language, plus a few that fit your interests, languages and region. You can follow anyone, anywhere, and move later.' : 'We picked a server that matches your language. You can follow anyone, anywhere, and move later.'],
       rules: ['ph ph-scroll', srv.d + ' rules', 'Set by the people who run this server. Read them before you join.'],
       account: ['ph ph-envelope-simple', 'Create your account', 'You’ll use your email and password to sign in.'],
       verify: ['ph ph-shield-check', 'Check your email', 'Enter the 6-digit code we sent to ' + (s.email || 'your email') + '.'],
@@ -2156,7 +2162,7 @@ class Component extends DCLogic {
       touches: ['ph ph-sparkle', 'Finishing touches', 'Choose how qwerty. reaches you and how it looks.'],
       appearance: ['ph ph-circle-half', 'Choose a look', 'Light for daytime, Dim for evenings, Dark for night. You can change it in settings.'],
       signin: ['ph ph-sign-in', 'Sign in', 'Use your qwerty. email, a Mastodon or fediverse account, or Bluesky.'],
-      back: ['', (s.path === 'link' ? (prod ? 'Welcome, ' : 'Welcome to qwerty. ') : 'Welcome back, ') + first + '.', 'Signed in as ' + (s.acct ? s.acct.handle : '') + '.'],
+      back: ['', prod && !first ? 'Your account' : (s.path === 'link' ? (prod ? 'Welcome, ' : 'Welcome to qwerty. ') : 'Welcome back, ') + first + '.', prod && !s.acct ? 'Asking qwerty.social who you are…' : 'Signed in as ' + (s.acct ? s.acct.handle : '') + '.'],
       connect: ['ph ph-sign-in', 'Continue on qwerty.social', 'You’ll create your account on qwerty.social, then come back here.'],
       done: ['ph ph-check-circle', prod && !s.acct ? 'You’re all set.' : 'You’re all set, ' + first + '.', s.path === 'new' ? 'Your account is ready. Here’s what we set up.' : 'Your ' + (s.acct && s.acct.via === 'bsky' ? 'Bluesky' : 'fediverse') + ' account is connected. Here’s what we set up.']
     };
@@ -2211,7 +2217,7 @@ class Component extends DCLogic {
     const creators = lvp ? lvp.slice(0, lvA) : mkAcct(this.CREATORS.filter(c => c.kind === 'writer' || c.kind === 'org'), isFeed ? 4 : 6, true);
     const crList = lvp ? [] : mkAcct(this.CREATORS.filter(c => c.kind === 'creator'), isFeed ? 3 : 4, false);
     const ppList = lvp ? lvp.slice(lvA, lvA + (isFeed ? 3 : 6)) : mkAcct(this.CREATORS.filter(c => c.kind === 'person'), isFeed ? 3 : 4, false);
-    const lvPill = k => { const L = this.lv && this.lv[k]; return !this.lv ? '' : L && L.st === 'ok' ? '' : L && L.st === 'loading' ? 'Loading live data…' : 'Demo data'; };
+    const lvPill = k => { const L = this.lv && this.lv[k]; return !this.lv ? '' : L && L.st === 'ok' ? '' : L && L.st === 'loading' ? 'Loading live data…' : this.realOnly ? (L && L.absent ? 'Not available on qwerty.social' : 'Nothing to suggest yet') : 'Demo data'; };
     const nrows = [['replies', 'ph ph-chat-circle', 'Replies and mentions'], ['posts', 'ph ph-article', 'New posts from subscriptions'], ['follows', 'ph ph-user-plus', 'New followers']].map(([k, icon, label]) => { const on = !!s.nrows[k], t = sw(on); return { icon, label, on: on ? 'true' : 'false', track: t[0], knob: t[1], toggle: () => this.setState(st => ({ nrows: { ...st.nrows, [k]: !st.nrows[k] } })) }; });
     const seg = (opts, cur, key) => opts.map(([k, label]) => ({ label, on: cur === k ? 'true' : 'false', pick: () => this.setState({ [key]: k }), s: S('flex:1;height:36px;border:0;border-radius:999px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;' + (cur === k ? 'background:var(--fg1);color:var(--bg)' : 'background:transparent;color:var(--fg1)')) }));
     const sensSeg = seg([['blur', 'Blur'], ['show', 'Show'], ['hide', 'Hide']], s.sens, 'sens'), cwSeg = seg([['collapse', 'Collapsed'], ['expand', 'Expanded']], s.cwMode, 'cwMode');
@@ -2284,10 +2290,10 @@ class Component extends DCLogic {
       canSignOut: prod && !!(this.lv && this.lv.token) && (page === 'done' || page === 'back'),
       notice: { on: !!s.notice && s.notice.pos === s.path + '/' + page, text: s.notice ? s.notice.text : '', ok: !(s.notice && s.notice.warn), warn: !!(s.notice && s.notice.warn) },
       ho: { msgOn: !!s.ho, msg: s.ho ? s.ho.text : '', guestOn: !!(s.ho && s.ho.kind === 'cancelled'), signinOn: !!(s.ho && s.ho.kind === 'nosignup'), busyOn: !!s.hoBusy, busy: s.hoBusy || '',
-        points: (s.path === 'new' ? [['ph ph-user-plus', 'You’ll create your account on qwerty.social. It is run by the qwerty. team.'], ['ph ph-seal-check', 'Then qwerty.social will ask you to allow qwerty. to read and write for you. If you finish creating the account and land on a sign-in page, sign in there and the same question follows.']] : [['ph ph-sign-in', 'You’ll sign in on qwerty.social, which is where your account lives.'], ['ph ph-seal-check', 'Then qwerty.social will ask you to allow qwerty. to read and write for you.']]).concat([['ph ph-lock-key', 'qwerty. never sees your password. You can sign out here whenever you like.']]).map(([icon, text]) => ({ icon, text })) },
+        points: (s.path === 'new' ? [['ph ph-user-plus', 'You’ll create your account on qwerty.social, a separate server this app signs in to.'], ['ph ph-seal-check', 'Then qwerty.social will ask you to allow qwerty. to read and write for you. If you finish creating the account and land on a sign-in page, sign in there and the same question follows.']] : [['ph ph-sign-in', 'You’ll sign in on qwerty.social, which is where your account lives.'], ['ph ph-seal-check', 'Then qwerty.social will ask you to allow qwerty. to read and write for you.']]).concat([['ph ph-lock-key', 'qwerty. never sees your password. You can sign out here whenever you like.']]).map(([icon, text]) => ({ icon, text })) },
       backRows: backRows.map(([icon, label]) => ({ icon, label })), backNote: s.path === 'link' ? 'Your profile, follows, lists and blocks come with you from ' + (s.acct ? s.acct.host : '') + '. Next, a few choices to shape your feed.' : via === 'qwerty' ? 'Everything is where you left it.' : 'Your follows stay on ' + (s.acct ? s.acct.host : '') + '. qwerty. reads them from there, it doesn’t copy them.',
-      recStyle: card(recOn), recRadio: recOn ? 'ph-fill ph-check-circle' : 'ph ph-circle', otherPicked: !this.qOnly && !recOn && !sugg.some(x => x.d === s.server), hasSugg: !this.qOnly && sugg.length > 0, srvMore: !this.qOnly, recBadge: this.qOnly ? 'Official' : 'Recommended',
-      whatText: this.qOnly ? 'An instance is a server that hosts your account, like an email provider. Yours is qwerty.social, run by the qwerty. team. From it you can follow and subscribe to anyone on qwerty, Mastodon and the wider Fediverse, and you can move to another instance later and take your followers with you.' : 'An instance is a server that hosts your account, like an email provider. Whichever you pick, you can follow and subscribe to anyone on qwerty, Mastodon and the wider Fediverse. You can move to another instance later and take your followers with you.', sugg, curStyle: S('display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px;box-sizing:border-box;border-radius:22px;background:var(--bg-recess);box-shadow:inset 0 0 0 2px var(--fg1);color:var(--fg1)'),
+      recStyle: card(recOn), recRadio: recOn ? 'ph-fill ph-check-circle' : 'ph ph-circle', otherPicked: !this.qOnly && !recOn && !sugg.some(x => x.d === s.server), hasSugg: !this.qOnly && sugg.length > 0, srvMore: !this.qOnly, recBadge: this.qOnly ? 'Emissary' : 'Recommended', recMeta: 'English', recText: 'A server for readers and writers.',
+      whatText: this.qOnly ? 'An instance is a server that hosts your account, like an email provider. Yours is qwerty.social. From it you can follow and subscribe to anyone on qwerty, Mastodon and the wider Fediverse, and you can move to another instance later and take your followers with you.' : 'An instance is a server that hosts your account, like an email provider. Whichever you pick, you can follow and subscribe to anyone on qwerty, Mastodon and the wider Fediverse. You can move to another instance later and take your followers with you.', sugg, curStyle: S('display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px;box-sizing:border-box;border-radius:22px;background:var(--bg-recess);box-shadow:inset 0 0 0 2px var(--fg1);color:var(--fg1)'),
       cur: { d: srv.d, desc: srv.desc, ini: srv.d[0].toUpperCase(), meta: [srv.members && srv.members + ' people', srv.lang, srv.approval ? 'Approval needed' : 'Open to everyone'].filter(Boolean).join(' · ') },
       srvToggle: s.srvOpen ? 'Hide other servers' : 'Choose another server', cats, srvList, crList, ppList, srvCustom: custom, hasJm: jmList.length > 0, jmList, jmHead: qq ? 'Matches on joinmastodon.org' : 'Popular on joinmastodon.org', srvCustomD: qq, srvName: srv.d,
       rules, rulesHead: srv.d + ' rules', agreeIcon: s.agree ? 'ph-fill ph-check-square' : 'ph ph-square',

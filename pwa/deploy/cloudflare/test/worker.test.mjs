@@ -4,7 +4,7 @@ import { mkdirSync, mkdtempSync, readFileSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fallbackHeaders, headersFor } from '../../headers.mjs';
-import { decodeAppPath, encodeAppPath } from '../handler.mjs';
+import { byteRange, decodeAppPath, encodeAppPath } from '../handler.mjs';
 import { builtSite, fakeAssets, run, HOST, VALID_ENV } from './helpers.mjs';
 
 const site = builtSite();
@@ -346,4 +346,32 @@ test('200, 206, 304 and 416 from the asset store are passed on', async () => {
     assert.equal(res.headers.get('content-security-policy'), headersFor('/support.js')['Content-Security-Policy']);
     assert.equal(await res.text(), status === 304 ? '' : 'boom');
   }
+});
+
+test('byteRange reads one byte range and nothing else', () => {
+  for (const [v, want] of [['bytes=0-9', [0, 9]], ['bytes=0-', [0, 99]], ['bytes=90-500', [90, 99]], ['bytes=-10', [90, 99]], ['bytes=-500', [0, 99]], ['bytes=100-', 'bad'], ['bytes=-0', 'bad'],
+    ['bytes=5-2', null], ['bytes=-', null], ['bytes=0-1,4-5', null], ['items=0-1', null], ['', null], [null, null], ['bytes=a-b', null]]) assert.deepEqual(byteRange(v, 100), want, String(v));
+});
+
+// The real asset store answers a range request for a video with 200 and the whole file. Safari does not play that.
+test('a video is served in pieces, whatever the asset store does with Range', async () => {
+  const bytes = new Uint8Array(100).map((_, i) => i), path = HOST + '/app/media/video/flower.mp4';
+  const store = (h = {}) => ({ ASSETS: { fetch: async () => new Response(bytes, { status: 200, headers: { 'Content-Type': 'video/mp4', ETag: '"v1"', ...h } }) } });
+  for (const h of [{ 'Content-Length': '100' }, {}]) {
+    const { res } = await run(complete, store(h), path, { headers: { Range: 'bytes=10-19' } });
+    assert.equal(res.status, 206);
+    assert.equal(res.headers.get('content-range'), 'bytes 10-19/100');
+    assert.equal(res.headers.get('content-length'), '10');
+    assert.equal(res.headers.get('accept-ranges'), 'bytes');
+    assert.ok(res.headers.get('content-security-policy'));
+    assert.deepEqual([...new Uint8Array(await res.arrayBuffer())], [...bytes.slice(10, 20)]);
+  }
+  const full = await run(complete, store({ 'Content-Length': '100' }), path);
+  assert.equal(full.res.status, 200); assert.equal(full.res.headers.get('accept-ranges'), 'bytes');
+  const past = await run(complete, store({ 'Content-Length': '100' }), path, { headers: { Range: 'bytes=200-' } });
+  assert.equal(past.res.status, 416); assert.equal(past.res.headers.get('content-range'), 'bytes */100');
+  const old = await run(complete, store({ 'Content-Length': '100' }), path, { headers: { Range: 'bytes=0-9', 'If-Range': '"other"' } });
+  assert.equal(old.res.status, 200); assert.equal((await old.res.arrayBuffer()).byteLength, 100);
+  // Pages and scripts are not cut
+  assert.equal((await run(complete, env(), HOST + '/app/support.js', { headers: { Range: 'bytes=0-9' } })).res.status, 200);
 });

@@ -163,3 +163,10 @@ test('association files are application/json with a five-minute cache and no red
     JSON.parse(await r.text());
   }
 });
+
+test('a video answers a byte range with 206, which Safari needs', async () => {
+  const res = await get('/app/media/video/flower.mp4', { headers: { Range: 'bytes=0-9' } });
+  assert.equal(res.status, 206);
+  assert.match(res.headers.get('content-range'), /^bytes 0-9\/\d+$/);
+  assert.equal((await res.arrayBuffer()).byteLength, 10);
+});

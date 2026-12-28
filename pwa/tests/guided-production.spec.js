@@ -47,8 +47,8 @@ test.describe('your instance', () => {
     await button(page, 'Set Up Later').click();
     await expect(heading(page)).toHaveText('Where your account lives');
     await expect(page.getByText('qwerty.social', { exact: true }).first()).toBeVisible();
-    await expect(page.getByText('Official', { exact: true })).toBeVisible();
-    await expect(page.getByText('run by the qwerty. team').first()).toBeVisible();
+    // qwerty.social is somebody else's server: nothing here says who runs it or how many people use it
+    await expect(page.getByText(/run by the qwerty|48K|Official/)).toHaveCount(0);
     // Nothing that takes a server name, and no other server anywhere on the step
     await expect(page.locator('input, textarea, [contenteditable]')).toHaveCount(0);
     await expect(page.getByRole('textbox')).toHaveCount(0);
@@ -101,13 +101,15 @@ test.describe('no token field in production', () => {
     await expectNoTokenUi(page);
   });
 
-  test('the status strip has no token field when a list fails to load and falls back to demo data', async ({ page }) => {
+  test('lists the server does not have are left out, with no demo people, no error and no token field', async ({ page }) => {
     await server(page, { routes: { ...API, 'GET /api/v1/emissary/starter_packs': () => ({ status: 404, json: { error: 'gone' } }), 'GET /api/v2/suggestions': () => ({ status: 404, json: { error: 'gone' } }) } });
     await toConnect(page);
     await button(page, CREATE).click();
     await skipAbout(page);
-    await expect(page.locator('[data-live-bar]')).toContainText('Demo data: collections');
-    await expect(page.locator('[data-live-bar]')).toContainText('Demo data: people');
+    await expect(page.getByText('Not available on qwerty.social').first()).toBeVisible();
+    await expect(page.getByText(/Demo data/)).toHaveCount(0);
+    await expect(page.getByText(/^Follow all/)).toHaveCount(0);
+    await expect(page.getByRole('button', { name: /^(Follow|Subscribe)$/ })).toHaveCount(0);
     await expectNoTokenUi(page);
   });
 
@@ -161,7 +163,7 @@ test.describe('the hand-off', () => {
     const { o, registers } = await server(page);
     await toConnect(page);
     await expect(heading(page)).toHaveText('Continue on qwerty.social');
-    await expect(page.getByText('You’ll create your account on qwerty.social. It is run by the qwerty. team.')).toBeVisible();
+    await expect(page.getByText('You’ll create your account on qwerty.social, a separate server this app signs in to.')).toBeVisible();
     await expect(page.getByText(/never sees your password/)).toBeVisible();
     // Not a promise that sign-up resumes by itself
     await expect(page.getByText(/resume|automatically/i)).toHaveCount(0);
@@ -304,7 +306,7 @@ test.describe('the return', () => {
     expect(apiCalls(o)).toEqual([]);
   });
 
-  test('a good sign-in loads collections and people with the Bearer token, which lives only in sessionStorage', async ({ page }) => {
+  test('a good sign-in loads collections and people with the Bearer token, and keeps the sign-in only in this site’s storage', async ({ page }) => {
     const lines = watchConsole(page), { o } = await server(page);
     await toConnect(page, ['Essays']);
     await button(page, CREATE).click();
@@ -317,12 +319,12 @@ test.describe('the return', () => {
     expect(withAuth.length).toBeGreaterThanOrEqual(3);
     for (const c of withAuth) expect(c.auth).toBe('Bearer ' + token);
     expect(withAuth.map(c => c.path)).toEqual(expect.arrayContaining(['/api/v1/accounts/verify_credentials', '/api/v1/emissary/starter_packs', '/api/v2/suggestions']));
-    // Never in the address, never in localStorage, never printed, and no refresh token kept anywhere
+    // Never in the address and never printed. The kept sign-in is one localStorage entry; the one-time parts are gone.
     expect(page.url()).toBe(OB);
     const stored = await page.evaluate(() => JSON.stringify(localStorage) + '|' + JSON.stringify(sessionStorage));
     const [local, session] = stored.split('|');
-    expect(local).not.toContain(token);
-    expect(local).not.toMatch(/rt_y|code_|verifier/);
+    expect(Object.keys(JSON.parse(local)).sort()).toEqual(['qwerty-keep', 'qwerty-ob-pos-b']);
+    expect(local).not.toMatch(/code_|verifier/);
     expect(session).not.toContain('rt_y');
     expect(session).not.toContain('qwerty-oauth-attempt');
     expect(lines.join('\n')).not.toContain(token);
@@ -410,7 +412,10 @@ test.describe('the return', () => {
     await expect(page.getByText('You’re signed out.')).toBeVisible();
     await expect(button(page, 'Get started')).toBeVisible();
     expect(o.revokes).toHaveLength(1);
-    expect(o.revokes[0].token).toBe(token);
+    // The refresh token ends the whole sign-in, also when the access token has run out
+    expect(token).toMatch(/^at_/);
+    expect(o.revokes[0].token).toMatch(/^rt_/);
+    expect(await page.evaluate(() => localStorage.getItem('qwerty-keep'))).toBeNull();
     expect(await page.evaluate(() => sessionStorage.getItem('qwerty-live-token'))).toBeNull();
   });
 
@@ -776,15 +781,16 @@ test.describe('about you', () => {
     await expect(page.locator('img[src^="data:image/png"]')).toHaveCount(1);
   });
 
-  test('a 401 removes the token, says so, is not retried, and puts the old name back', async ({ page }) => {
+  test('a 401 that a new token does not cure removes the sign-in, says so, and puts the old name back', async ({ page }) => {
     const { o, api } = await aboutYou(page);
-    api.plan.push({ status: 401, json: { error: 'The access token is invalid' } });
+    api.plan.push({ status: 401, json: { error: 'The access token is invalid' } }, { status: 401, json: { error: 'The access token is invalid' } });
     await fillAndGo(page, { name: 'Marisol' });
     await expect(page.locator(BAR)).toContainText('your sign-in ended');
     await expect(page.locator(BAR)).toContainText('Your sign-in ended. Sign in again.');
     await expect(button(page, 'Sign in')).toBeVisible();
     expect(await page.evaluate(() => sessionStorage.getItem('qwerty-live-token'))).toBeNull();
-    expect(patches(o)).toHaveLength(1);
+    // Once with the old token, once with a new one, and no more
+    expect(patches(o)).toHaveLength(2);
     expect(await logic(page, l => l.state.acct.name)).toBe('mara');
     expect(api.me.display_name).toBe('mara');
   });

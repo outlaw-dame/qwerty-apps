@@ -104,8 +104,58 @@
   function setToken(s, t, scope = '', lifetime = 0) { s.token = t; s.scope = scope; save(s.origin, t, scope, lifetime > 0 ? Date.now() + Math.min(lifetime, 3600) * 1000 : 0); }
 
   function forget(s) {
+    if (s.keep) { s.keep = false; dropKeep(); }
     s.token = ''; s.scope = '';
     try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) { /* nothing stored */ }
+  }
+
+  // ---- Staying signed in (production only) ----
+  // The access token lasts an hour. The refresh token that comes with it gets the next one, so a person stays signed in across tabs and
+  // visits until they sign out, or do not come back for KEEP_DAYS. Both are kept in localStorage, which only pages of the app's own
+  // origin can read. The server swaps the refresh token on every use and cancels the whole sign-in when an old one is used again,
+  // so only one tab may refresh at a time (a Web Lock), and the new pair is stored before it is used.
+  const KEEP_KEY = 'qwerty-keep', KEEP_DAYS = 60, EARLY_MS = 60000;
+  function readKeep() {
+    try {
+      const k = JSON.parse(localStorage.getItem(KEEP_KEY) || 'null');
+      if (!k) return null;
+      if (k.o === QWERTY_CONFIG.instance && tokenOk(k.t) && tokenOk(k.r) && typeof k.x === 'number' && typeof k.c === 'string' && typeof k.u === 'number' && k.u <= Date.now() + 60000 && Date.now() - k.u < KEEP_DAYS * 86400000) return k;
+      localStorage.removeItem(KEEP_KEY);
+    } catch (e) { /* storage is off or unreadable: nothing is kept */ }
+    return null;
+  }
+  // False when the browser will not store it. The sign-in then lasts for this tab and this hour, as without a refresh token.
+  function writeKeep(k) { try { localStorage.setItem(KEEP_KEY, JSON.stringify(k)); return true; } catch (e) { return false; } }
+  function dropKeep() { try { localStorage.removeItem(KEEP_KEY); } catch (e) { /* nothing stored */ } }
+  const endOf = secs => Date.now() + Math.min(Number.isFinite(secs) && secs > 0 ? secs : 3600, 3600) * 1000;
+
+  // The kept sign-in with an access token that is good for a request, or { status } when there is none: 401 when the sign-in is over,
+  // 0 when the server could not be reached. `refused` is a token the server just turned down, so it is not handed out again.
+  let renewing = null;
+  async function renew(refused) {
+    const good = k => k && k.t !== refused && k.x - Date.now() > EARLY_MS;
+    let k = readKeep();
+    if (good(k)) return k;
+    const work = async () => {
+      k = readKeep();
+      if (!k) return { status: 401 };
+      if (good(k)) return k; // another tab was faster
+      const ac = new AbortController(), timer = setTimeout(() => ac.abort(), QWERTY_CONFIG.tokenTimeout);
+      try {
+        const r = await fetch(k.o + '/oauth/token', { method: 'POST', body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: k.r, client_id: k.c }), headers: { Accept: 'application/json' }, signal: ac.signal, credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' });
+        let j = {};
+        try { j = JSON.parse((await r.text()).slice(0, 20000)) || {}; } catch (e) { /* not JSON */ }
+        if (r.status === 400 || r.status === 401 || r.status === 403) { dropKeep(); return { status: 401 }; }
+        if (!r.ok || typeof j.token_type !== 'string' || j.token_type.toLowerCase() !== 'bearer' || !tokenOk(j.access_token)) return { status: r.ok ? 0 : r.status };
+        // Signed out in another tab while this was under way: do not bring the sign-in back.
+        if (!readKeep()) return { status: 401 };
+        const n = { ...k, t: j.access_token, r: tokenOk(j.refresh_token) ? j.refresh_token : k.r, x: endOf(j.expires_in), sc: typeof j.scope === 'string' ? j.scope.slice(0, 200) : k.sc, u: Date.now() };
+        writeKeep(n);
+        return n;
+      } catch (e) { return { status: 0 }; } finally { clearTimeout(timer); }
+    };
+    if (!renewing) renewing = (navigator.locks ? navigator.locks.request('qwerty-renew', work) : work()).finally(() => { renewing = null; });
+    return renewing;
   }
 
   // What a browser gets when the server refuses a write because the page is on another origin (Emissary's CrossOriginProtection).
@@ -147,11 +197,17 @@
   // request, token included, is ever logged. `path` must be a path on that server; it can never name another host.
   async function request(s, path, { method = 'GET', body, timeout = 10000, tries = 3, idempotent = method === 'GET', okStatus = [], gone = () => false, auth = true, onAuthFail } = {}) {
     if (typeof path !== 'string' || path[0] !== '/' || path[1] === '/' || path.indexOf('\\') >= 0) throw Object.assign(new Error(words(0)), { status: 0 });
-    let status = 0, used = '', crossOrigin = false, detail = '';
+    let status = 0, used = '', crossOrigin = false, detail = '', refused = '';
     if (!auth && method !== 'GET') throw Object.assign(new Error(words(0)), { status: 0 });
     if (!idempotent) tries = 1;
     for (let i = 0; i < tries; i++) {
       if (gone()) break;
+      if (auth && s.keep) {
+        const k = await renew(refused);
+        if (gone()) break;
+        if (k.t) { s.token = k.t; s.scope = k.sc; }
+        else { status = k.status; used = s.token; if (status !== 401 && i < tries - 1) { await new Promise(res => setTimeout(res, 500 * 2 ** i)); continue; } break; }
+      }
       used = s.token;
       if (auth && !used) { status = 401; break; }
       const ac = new AbortController(), timer = setTimeout(() => ac.abort(), timeout);
@@ -161,6 +217,9 @@
         status = r.status;
         if (okStatus.includes(status)) return { json: {}, headers: r.headers };
         if (r.ok) { const txt = await r.text(); return { json: txt ? JSON.parse(txt) : {}, headers: r.headers }; }
+        // The server turned down a token this page thought was good. It did nothing with the request, so once, with a new token, any
+        // method may be sent again.
+        if (status === 401 && s.keep && auth && !refused) { refused = used; i--; continue; }
         // A refused write from another origin says nothing about the token, so it is told apart from a real 403 by its body.
         if (status === 403 && auth && method !== 'GET') crossOrigin = crossOriginBody(await r.text().catch(() => ''));
         if (status === 422 && method !== 'GET') detail = serverWords(await r.text().catch(() => ''));
@@ -282,8 +341,8 @@
 
   // ---- Sign in with qwerty.social (OAuth 2 authorization code with PKCE) ----
   // Production talks to one server only. The page is a public client: no secret, no app registration from the browser. Its
-  // client_id is the address of pwa/oauth/client.json, which the server fetches. Nothing is stored except the one-hour access
-  // token (per tab); the refresh token the server also sends is never kept, so when the token runs out the person signs in again.
+  // client_id is the address of pwa/oauth/client.json, which the server fetches. The tokens are kept so the person stays signed in
+  // (see "Staying signed in" above) until they sign out.
   const QWERTY_CONFIG = Object.freeze({
     instance: 'https://qwerty.social',
     scope: 'read write',
@@ -491,6 +550,9 @@
     // A token in the address is never taken here: a link must not be able to swap in someone else's token for a signed-in person.
     const s = open(QWERTY_CONFIG.instance, false);
     if (s) s.pending = '';
+    // A sign-in kept from an earlier visit or another tab. Its access token may be old; request() gets a new one before it is used.
+    const k = s && readKeep();
+    if (k) { s.ok = true; s.token = k.t; s.scope = k.sc; s.keep = true; }
     return s;
   }
 
@@ -508,7 +570,11 @@
       if (typeof j.token_type !== 'string' || j.token_type.toLowerCase() !== 'bearer' || !tokenOk(j.access_token)) return { error: 'qwerty.social sent an answer this app cannot use. Start again.' };
       const s = session();
       confirm(s);
-      setToken(s, j.access_token, typeof j.scope === 'string' ? j.scope.slice(0, 200) : '', Number.isFinite(j.expires_in) ? j.expires_in : 0);
+      const sc = typeof j.scope === 'string' ? j.scope.slice(0, 200) : '';
+      // A new sign-in replaces whatever was kept, also when it comes without a refresh token.
+      dropKeep(); s.keep = false;
+      setToken(s, j.access_token, sc, Number.isFinite(j.expires_in) ? j.expires_in : 0);
+      if (tokenOk(j.refresh_token) && writeKeep({ o: s.origin, t: j.access_token, r: j.refresh_token, x: endOf(j.expires_in), sc, c: w.id, u: Date.now() })) s.keep = true;
       return { session: s };
     } catch (e) {
       return { error: words(0) };
@@ -518,10 +584,12 @@
   // Asks the server to cancel the token, then forgets it here. The server may be unreachable or may not know the token
   // (it answers 404 then), and either way the person is signed out here.
   async function signOut(s) {
-    const t = s && s.token;
+    const k = s && s.keep ? readKeep() : null;
+    // The server ends the whole sign-in for either token. The refresh token is the one that still works after an hour.
+    const t = k ? k.r : s && s.token;
     if (t) {
       const ac = new AbortController(), timer = setTimeout(() => ac.abort(), QWERTY_CONFIG.revokeTimeout);
-      try { await fetch(QWERTY_CONFIG.instance + '/oauth/revoke', { method: 'POST', body: new URLSearchParams({ token: t, token_type_hint: 'access_token', client_id: clientId() }), signal: ac.signal, credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' }); }
+      try { await fetch(QWERTY_CONFIG.instance + '/oauth/revoke', { method: 'POST', body: new URLSearchParams({ token: t, token_type_hint: k ? 'refresh_token' : 'access_token', client_id: k ? k.c : clientId() }), signal: ac.signal, credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' }); }
       catch (e) { /* signing out here does not wait on the server */ }
       finally { clearTimeout(timer); }
     }
