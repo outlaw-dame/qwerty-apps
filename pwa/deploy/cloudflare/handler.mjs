@@ -1,8 +1,8 @@
-// Request handling for the qwerty.social /app/* Worker. worker.mjs wires it to the generated header table; the tests build their own.
+// Request handling for the qwertysns.com /app/* Worker. worker.mjs wires it to the generated header table; the tests build their own.
 //
-// The routes in wrangler.jsonc only send four kinds of request here: /app, /app/*, and the two Apple/Google association files.
-// Everything under /app/* is answered from the Static Assets binding or with an error. It is never handed to the origin
-// (Emissary), not even when the asset store fails, because Emissary reserves the `app` token and would answer with something else.
+// The routes in wrangler.jsonc only send five kinds of request here: / (sent on to /app/), /app, /app/*, and the two Apple/Google association files.
+// Everything under /app/* is answered from the Static Assets binding or with an error. It is never handed to an
+// origin server behind the domain, not even when the asset store fails, because that would answer with something else.
 // Any other path that reaches the Worker anyway is passed through untouched.
 
 const PREFIX = '/app';
@@ -94,6 +94,11 @@ export function createWorker(config) {
       const p = url.pathname;
       if (p === PREFIX || p.startsWith(PREFIX + '/')) {
         try { return await app(request, env, url); } catch { return plain(500, 'Something went wrong\n', fallback); }
+      }
+      // The bare domain opens the app. Temporary (302), so a server can take over / later without a cached redirect in the way.
+      if (p === '/') {
+        if (request.method !== 'GET' && request.method !== 'HEAD') return plain(405, 'Method not allowed\n', fallback, { Allow: ALLOW });
+        return new Response(null, { status: 302, headers: { ...fallback, Location: PREFIX + '/' + url.search } });
       }
       const entry = Object.hasOwn(WELL_KNOWN, p) ? WELL_KNOWN[p] : null;
       if (entry) {

@@ -54,4 +54,4 @@ export async function run(config, env, url, init = {}) {
   }
 }
 
-export const HOST = 'https://qwerty.social';
+export const HOST = 'https://qwertysns.com';

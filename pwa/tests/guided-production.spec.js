@@ -517,7 +517,7 @@ test.describe('keyboard and motion', () => {
 });
 
 // ---- Flags, framing and the embed message in production ----
-const PROD_ORIGIN = 'https://qwerty.social/app';
+const PROD_ORIGIN = 'https://qwertysns.com/app';
 // Serves the real files under the production origin, so the page runs exactly as it would there. Call it after server(), so
 // that it is asked before the mock of the rest of qwerty.social.
 async function asProductionOrigin(page) {
@@ -938,7 +938,11 @@ test.describe('sign-up when qwerty.social has no sign-up page', () => {
   // The probe is a GET of /register?next=/oauth/authorize (no query on the path). The navigation carries the whole authorize request
   // as `next`. Both end on a plain page here, because a browser does not ask the test again once a fulfilled answer redirects it,
   // so where the person was sent is read from the address.
-  const HTML = { status: 200, contentType: 'text/html; charset=utf-8' };
+  // The app is on another origin than the server, so these answers allow it to read them: each case then tests the look itself.
+  const CORS = { headers: { 'Access-Control-Allow-Origin': '*' } };
+  const HTML = { status: 200, contentType: 'text/html; charset=utf-8', ...CORS };
+  // Storage belongs to the app's origin, so it is read from a plain file there once the browser has moved on to the server.
+  const stored = async page => { await page.goto(PROD_ORIGIN + '/oauth/client.json'); return page.evaluate(() => [localStorage.getItem('qwerty-oauth-signup') !== null, sessionStorage.getItem('qwerty-oauth-attempt') !== null]); };
   async function setUp(page, probe, probes = []) {
     const sent = [];
     await server(page);
@@ -950,9 +954,10 @@ test.describe('sign-up when qwerty.social has no sign-up page', () => {
   }
 
   for (const [name, probe] of [
-    ['a 404', r => r.fulfill({ status: 404, contentType: 'text/html', body: '<h1>Not found</h1>' })],
-    ['a 500', r => r.fulfill({ status: 500, contentType: 'text/html', body: 'oops' })],
-    ['an answer that is not a page', r => r.fulfill({ status: 200, contentType: 'application/json', body: '{}' })],
+    ['a 404', r => r.fulfill({ ...CORS, status: 404, contentType: 'text/html', body: '<h1>Not found</h1>' })],
+    ['a 500', r => r.fulfill({ ...CORS, status: 500, contentType: 'text/html', body: 'oops' })],
+    ['an answer that is not a page', r => r.fulfill({ ...CORS, status: 200, contentType: 'application/json', body: '{}' })],
+    ['a sign-up page this origin may not read (qwerty.social today)', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', headers: { 'Access-Control-Allow-Origin': 'https://other.example' }, body: SIGNUP_PAGE })],
     ['no answer at all', r => r.abort()],
     // Emissary main: a sign-up page, but one that ignores `next`, so a new account would end on its profile
     ['a sign-up page that does not carry next back (Emissary before the signup-return change)', r => r.fulfill({ ...HTML, body: '<h1>Create your account</h1><form method="post"><input name="emailAddress"></form>' })],
@@ -972,7 +977,7 @@ test.describe('sign-up when qwerty.social has no sign-up page', () => {
       await page.locator('[data-signin-instead]').click();
       await page.waitForURL(AUTHORIZE);
       expect(sent.map(u => u.pathname)).toEqual(['/oauth/authorize']);
-      expect(await page.evaluate(() => [localStorage.getItem('qwerty-oauth-signup'), sessionStorage.getItem('qwerty-oauth-attempt') !== null])).toEqual([null, true]);
+      expect(await stored(page)).toEqual([false, true]);
     });
   }
 
@@ -985,7 +990,7 @@ test.describe('sign-up when qwerty.social has no sign-up page', () => {
     expect(probes).toEqual(['https://qwerty.social/register?next=%2Foauth%2Fauthorize']);
     expect(sent).toHaveLength(1);
     expect(sent[0].searchParams.get('next')).toMatch(/^\/oauth\/authorize\?/);
-    expect(await page.evaluate(() => localStorage.getItem('qwerty-oauth-signup'))).not.toBeNull();
+    expect((await stored(page))[0]).toBe(true);
   });
 
   test('signing in never looks for the sign-up page', async ({ page }) => {

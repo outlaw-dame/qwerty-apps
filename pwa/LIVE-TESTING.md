@@ -25,7 +25,7 @@ The page is a public client. Its `client_id` is the address of `pwa/oauth/client
 3. Emissary sends the browser back with `code`, `state` and `iss`. The page checks `state` and `iss`, removes them from the address bar, and trades the code at `POST /oauth/token` (one form POST, no custom headers, so no preflight). The access token is kept in `sessionStorage` for the tab. No refresh token is kept: after an hour the page shows "Your sign-in ended. Sign in again."
 4. Sign out calls `POST /oauth/revoke` and forgets the token.
 
-To try it, the page has to be on https, or on localhost or 127.0.0.1 so that Emissary can fetch the client document from it. In production the page is served at `https://qwerty.social/app/` and `oauth/client.json` already names those addresses; the `client_id` inside the file must be the exact address it is fetched from and each `redirect_uris` entry an exact return address. Create account goes to `/register?next=<the authorize request>` first. More in `NOTES.md`, "Guided onboarding (production)".
+To try it, the page has to be on https, or on localhost or 127.0.0.1 so that Emissary can fetch the client document from it. In production the page is served at `https://qwertysns.com/app/` and `oauth/client.json` already names those addresses; the `client_id` inside the file must be the exact address it is fetched from and each `redirect_uris` entry an exact return address. Create account goes to `/register?next=<the authorize request>` first. More in `NOTES.md`, "Guided onboarding (production)".
 
 Checks that need no server: `tests/oauth-core.spec.js` (the exchange against a mock that checks PKCE the way Emissary does) and `tests/guided-production.spec.js` (the steps around it, with `page.route` standing in for qwerty.social).
 

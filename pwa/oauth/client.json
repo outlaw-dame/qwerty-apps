@@ -1,10 +1,10 @@
 {
-  "client_id": "https://qwerty.social/app/oauth/client.json",
+  "client_id": "https://qwertysns.com/app/oauth/client.json",
   "client_name": "qwerty.",
-  "client_uri": "https://qwerty.social/app/Onboarding.dc.html",
-  "logo_uri": "https://qwerty.social/app/media/logo.png",
+  "client_uri": "https://qwertysns.com/app/Onboarding.dc.html",
+  "logo_uri": "https://qwertysns.com/app/media/logo.png",
   "redirect_uris": [
-    "https://qwerty.social/app/Onboarding.dc.html",
-    "https://qwerty.social/app/oauth/callback.html"
+    "https://qwertysns.com/app/Onboarding.dc.html",
+    "https://qwertysns.com/app/oauth/callback.html"
   ]
 }
