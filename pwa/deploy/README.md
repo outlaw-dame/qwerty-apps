@@ -43,7 +43,7 @@ After the files are live, `curl -sI https://qwertysns.com/.well-known/apple-app-
 
 What it does:
 
-- Five routes on `qwertysns.com` reach the Worker: `/` (302 to `/app/`), `/app`, `/app/*`, `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`. Any other path goes to whatever the DNS record points at. With the placeholder record below that is nothing, so Cloudflare shows an error page.
+- One route, `qwertysns.com/*`, sends the whole host to the Worker (an exact `/` route would not match `/?x=1`). It answers `/` (302 to `/app/`), `/app`, `/app/*`, `/.well-known/apple-app-site-association` and `/.well-known/assetlinks.json`. It passes any other path through to whatever the DNS record points at. With the placeholder record below that is nothing, so Cloudflare shows an error page.
 - `/app/` (and `/app/index.html`) serve the entry page `index.html`. Assets run with `html_handling: none`, so the Worker maps exactly `/app/` to `/index.html` itself. Caddy and nginx pick `index.html` for a folder on their own, and `headers.mjs` lists `/` next to `/index.html` so that case gets the same headers.
 - `/app` answers 308 to `/app/` and keeps the query string. `/app/*` takes GET and HEAD only (405 with `Allow: GET, HEAD` otherwise).
 - Files come from Workers Static Assets with the headers from `headers.mjs`. A path that is unknown, private (`tests/`, `deploy/`, `node_modules/`, dot files), has an unlisted extension or looks like traversal (encoded dots or slashes, `//`, backslash, NUL) gets a 404 with the locked-down default headers.
@@ -54,7 +54,7 @@ The header table is generated from `headers.mjs` by `build-cloudflare.mjs`, so C
 
 ### Deploy, step by step
 
-1. **DNS.** In the Cloudflare dashboard, `qwertysns.com` needs a proxied (orange cloud) record, because Worker routes only run for proxied traffic. With no server behind the domain, use the placeholder `AAAA` record `@` → `100::`, proxied. If an Emissary of your own goes behind the domain later, point the record at it and drop the `/` route.
+1. **DNS.** In the Cloudflare dashboard, `qwertysns.com` needs a proxied (orange cloud) record, because Worker routes only run for proxied traffic. With no server behind the domain, use the placeholder `AAAA` record `@` → `100::`, proxied. If an Emissary of your own goes behind the domain later, point the record at it and drop the `/` redirect in `handler.mjs`.
 2. **API token.** My Profile, API Tokens, Create Custom Token, with exactly these permissions and no others:
    - Account, Workers Scripts, Edit (limited to the one account)
    - Zone, Workers Routes, Edit (limited to the `qwertysns.com` zone)
@@ -97,4 +97,4 @@ If it answers 200 with the full file, Safari video playback is broken in product
 
 ### Roll back
 
-Delete the five routes (Cloudflare dashboard, `qwertysns.com`, Workers Routes) or run `npx wrangler delete` in `pwa/deploy/cloudflare`. The app is then offline until the next deploy.
+Delete the route (Cloudflare dashboard, `qwertysns.com`, Workers Routes) or run `npx wrangler delete` in `pwa/deploy/cloudflare`. The app is then offline until the next deploy.

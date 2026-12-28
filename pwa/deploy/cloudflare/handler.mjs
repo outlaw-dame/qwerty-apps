@@ -1,9 +1,10 @@
 // Request handling for the qwertysns.com /app/* Worker. worker.mjs wires it to the generated header table; the tests build their own.
 //
-// The routes in wrangler.jsonc only send five kinds of request here: / (sent on to /app/), /app, /app/*, and the two Apple/Google association files.
+// The route in wrangler.jsonc sends the whole host here. The Worker answers / (sent on to /app/), /app, /app/* and the two
+// Apple/Google association files.
 // Everything under /app/* is answered from the Static Assets binding or with an error. It is never handed to an
 // origin server behind the domain, not even when the asset store fails, because that would answer with something else.
-// Any other path that reaches the Worker anyway is passed through untouched.
+// Any other path is passed through untouched.
 
 const PREFIX = '/app';
 const ALLOW = 'GET, HEAD';

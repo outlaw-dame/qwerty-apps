@@ -2,18 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-// wrangler.jsonc is JSON with comments. These checks keep the routes narrow so every other path stays free for a server behind the domain.
+// wrangler.jsonc is JSON with comments. The route covers the whole host; worker.test.mjs checks that paths the app does not own are passed through.
 const text = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
 const cfg = JSON.parse(text.split('\n').filter(l => !/^\s*\/\//.test(l)).join('\n'));
 
-test('routes are exactly the five narrow patterns in the qwertysns.com zone', () => {
-  assert.deepEqual(cfg.routes, [
-    { pattern: 'qwertysns.com/', zone_name: 'qwertysns.com' },
-    { pattern: 'qwertysns.com/app', zone_name: 'qwertysns.com' },
-    { pattern: 'qwertysns.com/app/*', zone_name: 'qwertysns.com' },
-    { pattern: 'qwertysns.com/.well-known/apple-app-site-association', zone_name: 'qwertysns.com' },
-    { pattern: 'qwertysns.com/.well-known/assetlinks.json', zone_name: 'qwertysns.com' }
-  ]);
+test('one route covers the host, so / is matched with a query string too, and only in the qwertysns.com zone', () => {
+  assert.deepEqual(cfg.routes, [{ pattern: 'qwertysns.com/*', zone_name: 'qwertysns.com' }]);
   assert.equal(cfg.route, undefined);
 });
 
