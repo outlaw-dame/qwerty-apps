@@ -83,7 +83,7 @@ export const RULES = [
   { paths: ['/', '/index.html', '/index.js'], csp: NO_EVAL, frame: 'DENY', cache: CACHE.noCache },
   { paths: ['/Onboarding.dc.html'], csp: ONBOARDING, frame: 'SAMEORIGIN', cache: CACHE.noCache },
   { paths: ['/AniF7v4.dc.html', '/AniF7v4 Newsfeed.dc.html'], csp: APP, frame: 'DENY', cache: CACHE.noCache },
-  { paths: ['/support.js', '/live-core.js'], csp: STRICT, frame: 'DENY', cache: CACHE.noCache },
+  { paths: ['/support.js', '/live-core.js', '/live-app.js'], csp: STRICT, frame: 'DENY', cache: CACHE.noCache },
   { paths: ['/oauth/callback.html', '/oauth/callback.js'], csp: NO_EVAL, frame: 'DENY', cache: CACHE.noCache },
   { paths: ['/oauth/client.json', '/manifest.webmanifest'], csp: NO_EVAL, frame: 'DENY', cache: CACHE.short },
   { paths: ['/vendor/*'], csp: STRICT, frame: 'DENY', cache: CACHE.immutable },

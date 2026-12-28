@@ -66,7 +66,8 @@ test.describe('signed in', () => {
     await expect(item(page, '1')).toBeVisible();
     expect(page.url()).not.toContain('attacker_token');
     await expect(page.getByText(/Paste it below|ignored, since addresses/)).toHaveCount(0);
-    expect(calls.map(c => c.auth)).toEqual(['Bearer ' + TOKEN]);
+    expect(calls.filter(c => c.path === HOME).map(c => c.auth)).toEqual(['Bearer ' + TOKEN]);
+    expect(calls.every(c => c.auth === 'Bearer ' + TOKEN)).toBe(true);
   });
 
   test('there is no token field, Connect button or server confirmation, since the sign-in already did that', async ({ page }) => {
@@ -110,11 +111,10 @@ test.describe('signed in', () => {
 
   test('the credits list comes from qwerty.social, without the token', async ({ page }) => {
     await signedIn(page);
-    const calls = mockEmissary(page, { ['GET ' + HOME]: () => pg([]), ['GET ' + CREDITS]: () => ({ json: [{ id: 'osm', name: 'OpenStreetMap', url: 'https://www.openstreetmap.org/copyright', license: 'ODbL', note: 'Place names.' }] }) }, QWERTY);
+    const calls = mockEmissary(page, { ['GET ' + HOME]: () => pg([]), 'GET /api/v1/accounts/verify_credentials': () => ({ json: { id: 'me1', acct: 'mara', display_name: 'Mara' } }), ['GET ' + CREDITS]: () => ({ json: [{ id: 'osm', name: 'OpenStreetMap', url: 'https://www.openstreetmap.org/copyright', license: 'ODbL', note: 'Place names.' }] }) }, QWERTY);
     await page.goto(NEWSFEED + '?theme=ios');
     await page.locator('a[href="/writer/lina/"]:visible').first().click();
-    await page.locator('a[data-act="settings"]:visible').first().click();
-    await page.locator('.page-current a[href="/settings/about/"]').click();
+    await page.getByRole('button', { name: 'About and credits' }).click();
     await expect(page.locator('.page-current [data-credit="osm"]')).toContainText('OpenStreetMap');
     const mine = calls.filter(c => c.path === CREDITS);
     expect(mine.length).toBeGreaterThan(0);
@@ -126,7 +126,8 @@ test.describe('signed in', () => {
     const calls = mockEmissary(page, { ['GET ' + HOME]: () => pg([status(1)]) }, QWERTY);
     await page.goto(NEWSFEED + '?theme=ios#access_token=attacker_token_123456');
     await expect(item(page, '1')).toBeVisible();
-    expect(calls.map(c => c.auth)).toEqual(['Bearer ' + TOKEN]);
+    expect(calls.filter(c => c.path === HOME).map(c => c.auth)).toEqual(['Bearer ' + TOKEN]);
+    expect(calls.every(c => c.auth === 'Bearer ' + TOKEN)).toBe(true);
     expect(page.url()).not.toContain('attacker_token');
     expect(await stored(page)).not.toContain('attacker_token');
   });
@@ -183,8 +184,9 @@ test.describe('the server ends the sign-in', () => {
     await page.goto(NEWSFEED + '?theme=ios');
     await expect(bar(page)).toContainText('Your sign-in ended. Sign in again.');
     expect(await stored(page)).toBeNull();
-    // The demo posts stand in for the feed, labelled as demo data, and a 401 is not retried
-    await expect(subs(page).getByText('Demo data')).toBeVisible();
+    // No demo posts stand in for the person's feed, and a 401 is not retried
+    await expect(subs(page).getByText('Sign in to see your posts.')).toBeVisible();
+    await expect(demoPosts(page)).toHaveCount(0);
     await expect(page.getByLabel('Access token')).toHaveCount(0);
     await expect(page.getByRole('button', { name: 'Connect' })).toHaveCount(0);
     await expect(page.getByText(/Paste a new one/)).toHaveCount(0);

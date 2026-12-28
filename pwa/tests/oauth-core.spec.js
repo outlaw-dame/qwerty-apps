@@ -245,7 +245,7 @@ test('the link-rule templates are valid JSON, keep their placeholders and claim 
   expect(l[0].relation).toEqual(['delegate_permission/common.handle_all_urls']);
 });
 
-test('a good sign-in trades the code for a token that lives only in sessionStorage, and is not logged', async ({ page }) => {
+test('a good sign-in trades the code for a token, keeps the sign-in in one place, and logs nothing', async ({ page }) => {
   const lines = watchConsole(page), o = mockOAuth(page);
   await comeBack(page, o);
   const got = await take(page);
@@ -266,12 +266,16 @@ test('a good sign-in trades the code for a token that lives only in sessionStora
   expect(sent.headers['content-type']).toMatch(/^application\/x-www-form-urlencoded/);
   expect(Object.keys(sent.headers).filter(h => h === 'authorization' || h === 'cookie' || h.startsWith('x-'))).toEqual([]);
   expect(o.calls.filter(c => c.path === '/oauth/token')[0].headers['authorization']).toBeUndefined();
-  // Stored: the access token in this tab only, never the refresh token, nowhere in the address or the console
+  // Stored: the access token in this tab, the kept sign-in in one localStorage entry, nothing in the address or the console
   const store = await page.evaluate(() => ({ s: JSON.stringify(sessionStorage), l: JSON.stringify(localStorage), href: location.href }));
   expect(store.s).toContain(r.token);
   expect(store.s).not.toContain('rt_');
   expect(store.s).not.toContain(sent.code_verifier);
-  expect(store.l).toBe('{}');
+  expect(Object.keys(JSON.parse(store.l))).toEqual(['qwerty-keep']);
+  const kept = JSON.parse(JSON.parse(store.l)['qwerty-keep']);
+  expect(kept).toMatchObject({ o: QWERTY, t: r.token, c: sent.client_id });
+  expect(kept.r).toMatch(/^rt_/);
+  expect(store.l).not.toContain(sent.code_verifier);
   expect(store.href).not.toContain(r.token);
   const all = lines.join('\n');
   for (const secret of [r.token, sent.code, sent.code_verifier, o.authorizes[0].state, 'rt_yyyy']) expect(all).not.toContain(secret);
@@ -428,12 +432,13 @@ test('signOut() revokes with a plain form POST and forgets the token even if the
     await take(page);
     const tok = await page.evaluate(async () => (await window.QwertyAuth.exchange()).session.token);
     if (round === 1) await page.route(QWERTY + '/oauth/revoke', r => r.abort());
-    const left = await page.evaluate(async () => { const s = window.QwertyAuth.session(); await window.QwertyAuth.signOut(s); return { token: s.token, stored: JSON.stringify(sessionStorage) }; });
+    const left = await page.evaluate(async () => { const s = window.QwertyAuth.session(); await window.QwertyAuth.signOut(s); return { token: s.token, stored: JSON.stringify(sessionStorage) + JSON.stringify(localStorage) }; });
     expect(left.token).toBe('');
     expect(left.stored).not.toContain(tok);
+    expect(left.stored).not.toContain('rt_');
   }
   expect(o.revokes).toHaveLength(1);
-  expect(o.revokes[0].token).toMatch(/^at_/);
+  expect(o.revokes[0].token).toMatch(/^rt_/);
   expect(o.revokes[0].headers['authorization']).toBeUndefined();
   // No referrer: the page address (which can carry a return) is not told to the server
   expect(o.revokes[0].headers['referer']).toBeUndefined();
@@ -624,8 +629,9 @@ test('after a reload the token comes back with the scope the server granted, so 
   expect(second.got.scope).toBe('read write');
 });
 
-test('the stored token carries the time the server says it ends, and a token past that time is not given back or kept', async ({ page }) => {
+test('the stored token carries the time the server says it ends, and without a kept sign-in a token past that time is not given back', async ({ page }) => {
   const { got } = await signedInTab(page);
+  await page.evaluate(() => localStorage.removeItem('qwerty-keep'));
   const stored = await page.evaluate(() => JSON.parse(sessionStorage.getItem('qwerty-live-token')));
   expect(stored.t).toBe(got.token);
   expect(stored.x).toBeGreaterThan(Date.now() + 3500 * 1000);

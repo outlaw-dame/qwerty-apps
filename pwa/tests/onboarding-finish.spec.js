@@ -26,7 +26,8 @@ test.describe('where finishing leads', () => {
     await signedIn(page);
     await page.route(QWERTY + '/**', route => route.abort());
     await page.goto('/Onboarding.dc.html?theme=md&mode=dim');
-    await expect(button(page, 'Get started')).toBeVisible();
+    // Already signed in, so the page opens at the account and not at the welcome page
+    await expect(button(page, 'Skip')).toBeVisible();
     const hits = [];
     page.on('framenavigated', f => { if (f === page.mainFrame()) hits.push(f.url()); });
     await finish(page);
