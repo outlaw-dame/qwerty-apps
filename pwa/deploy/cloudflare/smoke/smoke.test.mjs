@@ -25,7 +25,7 @@ before(async () => {
   const home = mkdtempSync(join(tmpdir(), 'qwerty-wr-'));
   const port = await freePort();
   base = 'http://127.0.0.1:' + port;
-  // wrangler dev rewrites the route host (qwerty.social) to its own address inside response headers, which would hide the real values.
+  // wrangler dev rewrites the route host (qwertysns.com) to its own address inside response headers, which would hide the real values.
   // So the smoke run uses wrangler.jsonc with only the routes removed; the route list itself is checked by test/config.test.mjs.
   const real = JSON.parse(readFileSync(join(dir, 'wrangler.jsonc'), 'utf8').split('\n').filter(l => !/^\s*\/\//.test(l)).join('\n'));
   delete real.routes;

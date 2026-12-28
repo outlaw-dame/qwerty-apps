@@ -108,6 +108,17 @@ test('/app redirects to /app/ with 308 and keeps the query string', async () => 
   }
 });
 
+test('the bare domain redirects to /app/ with a temporary 302, and never reaches the origin or the asset store', async () => {
+  for (const [from, to] of [['/', '/app/'], ['/?x=1', '/app/?x=1']]) for (const method of ['GET', 'HEAD']) {
+    const { res, origin } = await run(complete, env(), HOST + from, { method });
+    assert.equal(res.status, 302, from);
+    assert.equal(res.headers.get('location'), to);
+    assert.deepEqual(origin, []);
+  }
+  const { res } = await run(complete, env(), HOST + '/', { method: 'POST' });
+  assert.equal(res.status, 405);
+});
+
 test('/app/* accepts only GET and HEAD, others get 405 with an Allow header', async () => {
   for (const method of ['POST', 'PUT', 'DELETE', 'PATCH', 'OPTIONS']) {
     for (const path of ['/app/support.js', '/app/nothing', '/app', '/app/', '/app/index.html']) {
@@ -258,7 +269,7 @@ test('association files with placeholders left are 404, never served and never p
 });
 
 test('every other path is passed through untouched', async () => {
-  for (const p of ['/', '/signin', '/@alice', '/application', '/apps', '/appx/y', '/.well-known/webfinger', '/.well-known/assetlinks.json/', '/.well-known/apple-app-site-association/x', '/.well-known/']) {
+  for (const p of ['/signin', '/@alice', '/application', '/apps', '/appx/y', '/.well-known/webfinger', '/.well-known/assetlinks.json/', '/.well-known/apple-app-site-association/x', '/.well-known/']) {
     const e = env();
     const { res, origin } = await run(complete, e, HOST + p);
     assert.equal(await res.text(), 'origin', p);

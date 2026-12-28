@@ -5,7 +5,7 @@
 
    Rules kept here so a page cannot get them wrong:
    - The token is read from the address fragment only, removed from the address bar at once, and kept in sessionStorage
-     (this tab) next to the server it belongs to. On qwerty.social that is shared with every page of the site that opens in
+     (this tab) next to the server it belongs to. On qwertysns.com that is shared with every page of the site that opens in
      the same tab (see NOTES.md, "Same origin as Emissary"), so it also carries the time the server says it ends. It is sent only as a Bearer header to the confirmed origin, never in a
      URL, and nothing here logs it.
    - Every server answer is untrusted. The helpers below turn it into short plain text or an http(s) address, or nothing. */
@@ -287,25 +287,26 @@
   const QWERTY_CONFIG = Object.freeze({
     instance: 'https://qwerty.social',
     scope: 'read write',
-    // The app is served from https://qwerty.social/app/, the same origin as the server, because Emissary refuses cross-origin
-    // writes (follow, unfollow, profile changes). This is also the client_id of the store wrappers, whose own page address is not
+    // The app is served from https://qwertysns.com/app/, another origin than the server. Sign-in and reads work across origins. A
+    // server that refuses cross-origin writes (Emissary's CrossOriginProtection: follow, unfollow, profile changes) answers 403, which
+    // request() reports in plain words without dropping the token. This is also the client_id of the store wrappers, whose own page address is not
     // one the server could fetch a client document from.
-    appClientId: 'https://qwerty.social/app/oauth/client.json',
+    appClientId: 'https://qwertysns.com/app/oauth/client.json',
     // Exactly the redirect_uris in oauth/client.json. The server matches them exactly, and so does begin(), so a page at any
     // other address on the production origin cannot start a sign-in. The callback page is the return address of the iOS app.
-    redirectUris: Object.freeze(['https://qwerty.social/app/Onboarding.dc.html', 'https://qwerty.social/app/oauth/callback.html']),
+    redirectUris: Object.freeze(['https://qwertysns.com/app/Onboarding.dc.html', 'https://qwertysns.com/app/oauth/callback.html']),
     // Where a new person registers. 'next' brings them back to the authorize request once the account exists.
     registerPath: '/register',
     clientDocument: 'oauth/client.json',
     // The address the real app is served from. Demo, frame, embed, step and si flags are for design review hosts and mean
     // nothing here. This list is the only place that says which hosts those are.
-    productionOrigins: Object.freeze(['https://qwerty.social']),
+    productionOrigins: Object.freeze(['https://qwertysns.com']),
     // Other origins that may receive the embed message (exact origins, https only). Empty: only a parent on this page's own origin.
     embedParents: Object.freeze([]),
     attemptMs: 10 * 60 * 1000,
     // Creating an account goes through an emailed link that usually opens in a new tab, where this tab's sessionStorage is not
     // there. So a sign-up attempt waits in localStorage (see begin), for an hour instead of the link's 24, because every
-    // page of qwerty.social can read localStorage. Someone who comes back later signs in; the account exists by then.
+    // page of the app's origin can read localStorage. Someone who comes back later signs in; the account exists by then.
     signUpAttemptMs: 60 * 60 * 1000,
     tokenTimeout: 15000,
     signUpProbeTimeout: 6000,
@@ -416,7 +417,7 @@
   async function begin({ create = false } = {}) {
     if (mode() === 'production' && framed()) throw new Error('Sign-in cannot start inside another page. Open qwerty. in its own tab.');
     const verifier = randomB64(32), state = randomB64(16), redirect = here(), id = clientId();
-    if (!redirectOk(redirect)) throw new Error('Sign-in cannot start from this address. Open qwerty. from qwerty.social/app.');
+    if (!redirectOk(redirect)) throw new Error('Sign-in cannot start from this address. Open qwerty. from qwertysns.com/app.');
     try { dropAttempt(create ? 'signup' : 'signin'); (create ? localStorage : sessionStorage).setItem(create ? SIGNUP_KEY : ATTEMPT_KEY, JSON.stringify({ v: verifier, s: state, r: redirect, c: id, t: Date.now() })); } catch (e) { throw new Error('This browser will not keep the sign-in step. Turn off private storage limits and try again.'); }
     const q = new URLSearchParams({ response_type: 'code', client_id: id, redirect_uri: redirect, scope: QWERTY_CONFIG.scope, state, code_challenge: await challenge(verifier), code_challenge_method: 'S256' });
     const authorize = QWERTY_CONFIG.instance + '/oauth/authorize?' + q;
@@ -427,8 +428,9 @@
   // /register?next= change (outlaw-dame/emissary#63, deploy it first). A server without it answers 404, something that is not a page,
   // or, on Emissary before that change, a page that ignores `next` and leaves the new account on its profile. The page that honors
   // `next` carries it in a hidden form field, so the look asks for /register?next=/oauth/authorize and wants that field back with the
-  // same value. Only on the production origin, where /register is on this page's own site; anywhere else the browser would not let
-  // the page look, so the address is used as it is. Any failure counts as "not there". Nothing is sent but the request.
+  // same value. Only on the production origin. The server is on another origin than the app, so the look only succeeds if the server
+  // lets this origin read /register; without that, sign-up is reported as not available and signing in still works. Any failure counts
+  // as "not there". Nothing is sent but the request.
   async function signUpReachable() {
     if (!isProductionOrigin(location)) return true;
     const ac = new AbortController(), timer = setTimeout(() => ac.abort(), QWERTY_CONFIG.signUpProbeTimeout);

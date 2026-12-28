@@ -1,6 +1,7 @@
 {
-  // Serves the qwerty app under https://qwerty.social/app/ and the two app-association files. Everything else on
-  // qwerty.social keeps going to Emissary, because only these four routes reach the Worker.
+  // Serves the qwerty app under https://qwertysns.com/app/, the two app-association files, and a redirect from / to /app/.
+  // One route for the whole host: a pattern matches the query string too, so an exact "qwertysns.com/" would miss "/?x=1".
+  // The Worker passes any other path through untouched, so a server can be put behind the domain later.
   // No account id here: wrangler reads CLOUDFLARE_ACCOUNT_ID, or the account of `wrangler login`.
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "qwerty-app",
@@ -9,10 +10,7 @@
   "workers_dev": false,
   "preview_urls": false,
   "routes": [
-    { "pattern": "qwerty.social/app", "zone_name": "qwerty.social" },
-    { "pattern": "qwerty.social/app/*", "zone_name": "qwerty.social" },
-    { "pattern": "qwerty.social/.well-known/apple-app-site-association", "zone_name": "qwerty.social" },
-    { "pattern": "qwerty.social/.well-known/assetlinks.json", "zone_name": "qwerty.social" }
+    { "pattern": "qwertysns.com/*", "zone_name": "qwertysns.com" }
   ],
   "assets": {
     "directory": "../dist-cloudflare/assets",

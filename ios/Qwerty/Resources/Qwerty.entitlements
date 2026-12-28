@@ -3,7 +3,7 @@
 <plist version="1.0">
 <dict>
   <key>aps-environment</key><string>development</string>
-  <key>com.apple.developer.associated-domains</key><array><string>applinks:qwerty.social</string><string>webcredentials:qwerty.social</string></array>
+  <key>com.apple.developer.associated-domains</key><array><string>applinks:qwertysns.com</string><string>webcredentials:qwertysns.com</string></array>
   <key>com.apple.security.app-sandbox</key><true/>
   <key>com.apple.security.network.client</key><true/>
 </dict>

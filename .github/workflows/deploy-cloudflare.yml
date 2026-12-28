@@ -87,6 +87,8 @@ jobs:
       # The expression below turns into the text "true" or "false", so the secret itself is never printed or stored.
       - name: Check for a Cloudflare token
         id: token
+        # This step runs before checkout, so the job's default folder does not exist yet.
+        working-directory: .
         env:
           HAS_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN != '' }}
         run: |

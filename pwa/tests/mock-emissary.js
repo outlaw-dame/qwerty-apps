@@ -57,6 +57,8 @@ export function watchConsole(page) {
 // part of the sign-in page and returns the address the browser would be sent back to; how is 'ok', 'deny', 'wrong-state' or
 // 'wrong-iss'. `tokens` lists every /oauth/token body that arrived, `revokes` every /oauth/revoke body.
 export const QWERTY = 'https://qwerty.social';
+// Where the app itself is served in production: another origin than the server it signs in to.
+export const APP = 'https://qwertysns.com';
 export function mockOAuth(page, { tokenStatus = 0, tokenType = 'Bearer', grant = '', routes = {} } = {}) {
   const codes = new Map(), authorizes = [], tokens = [], revokes = [];
   let n = 0;

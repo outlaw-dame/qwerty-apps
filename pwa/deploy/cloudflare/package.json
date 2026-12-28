@@ -1,7 +1,7 @@
 {
   "name": "qwerty-cloudflare-deploy",
   "private": true,
-  "description": "Cloudflare Worker that serves pwa/ at https://qwerty.social/app/ and the app association files",
+  "description": "Cloudflare Worker that serves pwa/ at https://qwertysns.com/app/ and the app association files",
   "type": "module",
   "engines": { "node": ">=22" },
   "scripts": {

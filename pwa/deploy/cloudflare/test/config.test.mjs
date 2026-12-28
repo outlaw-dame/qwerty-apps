@@ -2,17 +2,12 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 
-// wrangler.jsonc is JSON with comments. These checks keep the routes narrow so Emissary keeps every other path.
+// wrangler.jsonc is JSON with comments. The route covers the whole host; worker.test.mjs checks that paths the app does not own are passed through.
 const text = readFileSync(new URL('../wrangler.jsonc', import.meta.url), 'utf8');
 const cfg = JSON.parse(text.split('\n').filter(l => !/^\s*\/\//.test(l)).join('\n'));
 
-test('routes are exactly the four narrow patterns in the qwerty.social zone', () => {
-  assert.deepEqual(cfg.routes, [
-    { pattern: 'qwerty.social/app', zone_name: 'qwerty.social' },
-    { pattern: 'qwerty.social/app/*', zone_name: 'qwerty.social' },
-    { pattern: 'qwerty.social/.well-known/apple-app-site-association', zone_name: 'qwerty.social' },
-    { pattern: 'qwerty.social/.well-known/assetlinks.json', zone_name: 'qwerty.social' }
-  ]);
+test('one route covers the host, so / is matched with a query string too, and only in the qwertysns.com zone', () => {
+  assert.deepEqual(cfg.routes, [{ pattern: 'qwertysns.com/*', zone_name: 'qwertysns.com' }]);
   assert.equal(cfg.route, undefined);
 });
 
@@ -45,6 +40,11 @@ test('the deploy job runs in the production environment and serializes deploys w
   assert.match(deployJob, /\n    concurrency:\n      group: cloudflare-app-deploy\n      cancel-in-progress: false\n/);
   // The workflow-level group still cancels superseded pull request runs only.
   assert.match(workflow, /cancel-in-progress: \$\{\{ github\.event_name == 'pull_request' \}\}/);
+});
+
+test('the token check runs before checkout, so it does not use a folder that is not there yet', () => {
+  const step = deployJob.slice(deployJob.indexOf('- name: Check for a Cloudflare token'), deployJob.indexOf('- uses: actions/checkout'));
+  assert.match(step, /\n        working-directory: \.\n/);
 });
 
 test('the deploy job ships without the association variables and only exports the account id when it has a value', () => {

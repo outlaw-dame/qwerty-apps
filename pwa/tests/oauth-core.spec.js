@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { existsSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { isolate } from './helpers.mjs';
-import { QWERTY, SIGNUP_PAGE, mockOAuth, watchConsole } from './mock-emissary.js';
+import { APP, QWERTY, SIGNUP_PAGE, mockOAuth, watchConsole } from './mock-emissary.js';
 
 // A bare page that only loads live-core.js, so these tests do not depend on what the onboarding page does on load.
 const BLANK = '/blank-auth.html';
@@ -69,10 +69,11 @@ test('client.json, QWERTY_CONFIG and the production origin agree', async ({ page
   const cfg = await page.evaluate(() => JSON.parse(JSON.stringify(QWERTY_CONFIG)));
   const j = JSON.parse(readFileSync(fileURLToPath(new URL('..', import.meta.url)) + 'oauth/client.json', 'utf8'));
   expect(j.client_id).toBe(cfg.appClientId);
-  expect(cfg.productionOrigins).toEqual([cfg.instance]);
-  for (const u of [j.client_id, j.client_uri, j.logo_uri, ...cfg.redirectUris]) expect(new URL(u).origin, u).toBe(cfg.instance);
+  expect(cfg.instance).toBe(QWERTY);
+  expect(cfg.productionOrigins).toEqual([APP]);
+  for (const u of [j.client_id, j.client_uri, j.logo_uri, ...cfg.redirectUris]) expect(new URL(u).origin, u).toBe(APP);
   expect([...j.redirect_uris].sort()).toEqual([...cfg.redirectUris].sort());
-  expect(j.redirect_uris.every(u => /^https:\/\/qwerty\.social\/app\/[^?#]+$/.test(u))).toBe(true);
+  expect(j.redirect_uris.every(u => /^https:\/\/qwertysns\.com\/app\/[^?#]+$/.test(u))).toBe(true);
 });
 
 // Every address in the client document is a file in this repo, served under /app/. A field pointing at a file that does not
@@ -85,7 +86,7 @@ test('every address in client.json resolves to a file here', async () => {
   expect(j.logo_uri).toBeTruthy();
   for (const u of urls) {
     const x = new URL(u);
-    expect(x.host, u).toBe('qwerty.social');
+    expect(x.host, u).toBe('qwertysns.com');
     expect(x.pathname.startsWith('/app/'), u).toBe(true);
     const rel = decodeURIComponent(x.pathname.slice('/app/'.length));
     expect(rel && !rel.split('/').includes('..') && existsSync(root + rel), u).toBe(true);
@@ -94,27 +95,27 @@ test('every address in client.json resolves to a file here', async () => {
   expect(readFileSync(root + 'media/logo.png').subarray(0, 8).toString('hex')).toBe('89504e470d0a1a0a');
 });
 
-// The page under test is served from the production origin at the given path, as the proxy in front of Emissary would.
+// The page under test is served from the production origin at the given path, as the Cloudflare Worker would.
 async function onProduction(page, path) {
-  await page.route(QWERTY + '/app/**', async route => {
+  await page.route(APP + '/app/**', async route => {
     const u = new URL(route.request().url());
     if (u.pathname === BLANK_PROD) return route.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><script src="/app/live-core.js"></script>' });
     const r = await fetch('http://127.0.0.1:8099/' + u.pathname.slice('/app/'.length));
     await route.fulfill({ status: r.status, contentType: r.headers.get('content-type') || 'text/plain', body: Buffer.from(await r.arrayBuffer()) });
   });
-  await page.goto(QWERTY + path);
+  await page.goto(APP + path);
 }
 const BLANK_PROD = '/app/Onboarding.dc.html';
 
 test('on the production origin begin() asks for the registered client and redirect, and takes no other address', async ({ page }) => {
   await onProduction(page, BLANK_PROD);
   const q = new URL(await begin(page)).searchParams;
-  expect(q.get('client_id')).toBe('https://qwerty.social/app/oauth/client.json');
-  expect(q.get('redirect_uri')).toBe('https://qwerty.social/app/Onboarding.dc.html');
+  expect(q.get('client_id')).toBe('https://qwertysns.com/app/oauth/client.json');
+  expect(q.get('redirect_uri')).toBe('https://qwertysns.com/app/Onboarding.dc.html');
   // Another path on the same origin is not a registered redirect, so no sign-in starts from it and nothing is stored
   await page.evaluate(() => sessionStorage.clear());
-  await page.route(QWERTY + '/app/other.html', r => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><script src="/app/live-core.js"></script>' }));
-  await page.goto(QWERTY + '/app/other.html');
+  await page.route(APP + '/app/other.html', r => r.fulfill({ status: 200, contentType: 'text/html', body: '<!doctype html><script src="/app/live-core.js"></script>' }));
+  await page.goto(APP + '/app/other.html');
   expect(await page.evaluate(() => window.QwertyAuth.begin().then(() => 'started', e => e.message))).toMatch(/cannot start from this address/);
   expect(await page.evaluate(() => sessionStorage.getItem('qwerty-oauth-attempt'))).toBeNull();
 });
@@ -123,7 +124,7 @@ test('a return whose stored redirect is not a registered address is refused befo
   const o = mockOAuth(page);
   await onProduction(page, BLANK_PROD);
   await begin(page);
-  await page.evaluate(() => { const a = JSON.parse(sessionStorage.getItem('qwerty-oauth-attempt')); a.r = 'https://qwerty.social/app/evil.html'; sessionStorage.setItem('qwerty-oauth-attempt', JSON.stringify(a)); });
+  await page.evaluate(() => { const a = JSON.parse(sessionStorage.getItem('qwerty-oauth-attempt')); a.r = 'https://qwertysns.com/app/evil.html'; sessionStorage.setItem('qwerty-oauth-attempt', JSON.stringify(a)); });
   const state = await page.evaluate(() => JSON.parse(sessionStorage.getItem('qwerty-oauth-attempt')).s);
   await page.evaluate(([s, iss]) => history.replaceState(null, '', location.pathname + '?code=abc123&state=' + s + '&iss=' + encodeURIComponent(iss)), [state, QWERTY]);
   const got = await take(page);
@@ -460,7 +461,7 @@ test('mode(): production is the default, demo for design review, dev only with ?
   expect(await f('file:///x/Onboarding.dc.html')).toBe('demo');
   expect(await f('http://example.com/Onboarding.dc.html')).toBe('demo');
   expect(await f('capacitor://localhost/onboarding.html')).toBe('demo');
-  expect(await f('https://qwerty.social/app/Onboarding.dc.html')).toBe('production');
+  expect(await f('https://qwertysns.com/app/Onboarding.dc.html')).toBe('production');
 });
 
 // On the real origins the demo flags mean nothing, in any form. This is the one check (QWERTY_CONFIG.productionOrigins).
@@ -474,7 +475,7 @@ test('on a production origin no demo flag works, and the fragment is never read'
   });
   for (const [k, v] of Object.entries(r)) { expect(v[0], k).toBe('production'); expect(v[1], k).not.toMatch(/embed|frame|demo|step|si=/); }
   expect(Object.keys(r).length).toBe(6);
-  const lone = await page.evaluate(() => ['https://qwerty.social/app/x', 'https://qwerty.social.evil.example/x', 'https://app.qwerty.social/x', 'http://qwerty.social/x', 'http://127.0.0.1:8099/x'].map(u => QwertyAuth.isProductionOrigin(new URL(u))));
+  const lone = await page.evaluate(() => ['https://qwertysns.com/app/x', 'https://qwertysns.com.evil.example/x', 'https://app.qwertysns.com/x', 'http://qwertysns.com/x', 'http://127.0.0.1:8099/x'].map(u => QwertyAuth.isProductionOrigin(new URL(u))));
   expect(lone).toEqual([true, false, false, false, false]);
   // Elsewhere the fragment is not a source of flags either
   const hash = await page.evaluate(() => ['', '?live=https%3A%2F%2Femissary.test'].map(q => QwertyAuth.mode(new URL('http://127.0.0.1:8099/Onboarding.dc.html' + q + '#embed=1&step=done&si=1&frame=1'))));
@@ -704,21 +705,21 @@ test('on the production origin ?live= and every other flag is ignored, on /app/ 
     const out = {}, flags = ['live=https%3A%2F%2Fevil.example', 'live=http%3A%2F%2F127.0.0.1%3A8099', 'live=https%3A%2F%2Fqwerty.social', 'demo=1', 'frame=1', 'embed=1', 'step=3', 'si=1', 'live=https%3A%2F%2Fevil.example&step=3&demo=1&embed=1'];
     for (const path of ['/app/Onboarding.dc.html', '/app/AniF7v4%20Newsfeed.dc.html', '/app/', '/', '/somebody', '/@mara/live', '/oauth/authorize'])
       for (const f of flags) {
-        out['q ' + path + '?' + f] = QwertyAuth.mode(new URL('https://qwerty.social' + path + '?' + f));
-        out['h ' + path + '#' + f] = QwertyAuth.mode(new URL('https://qwerty.social' + path + '#' + f));
-        out['b ' + path + '?' + f + '#' + f] = QwertyAuth.mode(new URL('https://qwerty.social' + path + '?' + f + '#' + f));
+        out['q ' + path + '?' + f] = QwertyAuth.mode(new URL('https://qwertysns.com' + path + '?' + f));
+        out['h ' + path + '#' + f] = QwertyAuth.mode(new URL('https://qwertysns.com' + path + '#' + f));
+        out['b ' + path + '?' + f + '#' + f] = QwertyAuth.mode(new URL('https://qwertysns.com' + path + '?' + f + '#' + f));
       }
     return out;
   });
   expect(Object.keys(r).length).toBe(7 * 9 * 3);
   for (const [k, v] of Object.entries(r)) expect(v, k).toBe('production');
   // The settings the page reads keep only the cosmetic ones, live included in what is dropped
-  const kept = await page.evaluate(() => QwertyAuth.params(new URL('https://qwerty.social/app/Onboarding.dc.html?live=https%3A%2F%2Fevil.example&demo=1&theme=ios&accent=blue&mode=dark')).toString());
+  const kept = await page.evaluate(() => QwertyAuth.params(new URL('https://qwertysns.com/app/Onboarding.dc.html?live=https%3A%2F%2Fevil.example&demo=1&theme=ios&accent=blue&mode=dark')).toString());
   expect(kept).toBe('theme=ios&mode=dark&accent=blue');
   // Off the production origin the developer flag still works, so the dev tools are not broken
   expect(await page.evaluate(() => QwertyAuth.mode(new URL('http://127.0.0.1:8099/Onboarding.dc.html?live=https%3A%2F%2Femissary.test')))).toBe('dev');
   // Another origin that merely looks like production is not production
-  expect(await page.evaluate(() => ['https://qwerty.social.evil.example', 'https://app.qwerty.social', 'http://qwerty.social'].map(o => QwertyAuth.mode(new URL(o + '/app/x?live=https%3A%2F%2Fa.example'))))).toEqual(['dev', 'dev', 'dev']);
+  expect(await page.evaluate(() => ['https://qwertysns.com.evil.example', 'https://app.qwertysns.com', 'http://qwertysns.com'].map(o => QwertyAuth.mode(new URL(o + '/app/x?live=https%3A%2F%2Fa.example'))))).toEqual(['dev', 'dev', 'dev']);
 });
 
 // ---- the cleaning of names and bios ----
