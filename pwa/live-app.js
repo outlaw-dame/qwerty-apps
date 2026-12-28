@@ -104,7 +104,8 @@
           const j = (await send('/api/v1/statuses', { body: JSON.stringify({ status, visibility: 'public', ...(to ? { in_reply_to_id: to.id } : {}) }) })).json;
           if (!to) draft = '';
           const p = L.lfStatus(j, 0, { id: '' });
-          if (p && !to && L.lf.feeds.subs.st === 'ok') L.lf.feeds.subs.items.unshift(p);
+          const home = L.lf.feeds.subs;
+          if (p && !to && (home.st === 'ok' || home.st === 'empty')) { home.items.unshift(p); home.st = 'ok'; }
           if (to) to.replies++;
           sheet.close(); L.lfSoon(); L.toast(to ? 'Reply sent.' : 'Posted.');
           if (app.me) app.me.posts++;
@@ -160,7 +161,11 @@
     const row = n => {
       const kind = TYPES[n.type], p = n.post;
       const body = [E('span', 'display:block;font-size:15px;line-height:1.35;color:var(--fg2);overflow-wrap:anywhere', {}, [E('strong', 'color:var(--fg1)', {}, [n.name]), ' ' + kind[1] + ' · ' + L.lfAge(n.ts)])];
-      if (p && p.body.length) body.push(E('div', 'padding-top:6px', {}, L.lfBlocks(p.body.slice(0, 2))));
+      if (p && p.body.length) {
+        const words = E('div', 'padding-top:6px', {}, L.lfBlocks(p.body.slice(0, 2)));
+        // A content warning folds the words away here as it does in the feed
+        body.push(p.spoiler ? E('details', 'margin:0', {}, [E('summary', 'padding-top:8px;font-size:15px;font-weight:600;color:var(--fg2);cursor:pointer', {}, [p.spoiler]), words]) : words);
+      }
       if (p && n.type === 'mention') body.push(app.actions(p));
       return E('div', 'display:flex;gap:12px;padding:14px 20px;border-bottom:1px solid var(--line)', { 'data-la-note': n.type }, [face(n.avatar, 40), E('div', 'flex:1;min-width:0', {}, body), icon('ph ' + kind[0], 'color:var(--fg3)')]);
     };

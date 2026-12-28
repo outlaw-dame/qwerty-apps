@@ -18,7 +18,7 @@ async function kept(page, { left = 3000000, used = 0 } = {}) {
       localStorage.setItem('qwerty-onboarded', '1');
       if (sessionStorage.getItem('seeded') || localStorage.getItem('seeded')) return;
       localStorage.setItem('seeded', '1');
-      localStorage.setItem('qwerty-keep', JSON.stringify({ o, t, r, c, sc: 'read write', x: Date.now() + left, u: Date.now() - used }));
+      localStorage.setItem('qwerty-keep', JSON.stringify({ o, t, r, c, sc: 'read write', g: 'gA', x: Date.now() + left, u: Date.now() - used }));
     } catch (e) { /* no storage */ }
   }, [QWERTY, T0, R0, CLIENT, left, used]);
 }
@@ -101,6 +101,24 @@ test.describe('staying signed in', () => {
     expect((await keep(page)).r).toBe(R0);
   });
 
+  test('a tab left open while another tab signs in as somebody else never acts as that person', async ({ page }) => {
+    await kept(page);
+    const { o } = serve(page, { 'POST /api/v1/statuses': () => ({ json: status(50) }) });
+    await page.goto(FEED);
+    await expect(subs(page).locator('[data-lf-id]')).toHaveCount(2);
+    await page.locator('[data-act="compose"]:visible').first().click();
+    await page.getByLabel('Your post').fill('Written as A');
+    // What a new sign-in in another tab leaves behind
+    await page.evaluate(() => { const k = JSON.parse(localStorage.getItem('qwerty-keep')); localStorage.setItem('qwerty-keep', JSON.stringify({ ...k, g: 'gB', t: 'at_' + 'b'.repeat(24), r: 'rt_' + 'b'.repeat(24) })); });
+    await button(page, 'Post').click();
+    await expect(page.getByText(/Not posted/)).toBeVisible();
+    await expect(subs(page).getByText('Your sign-in ended. Sign in again.')).toBeVisible();
+    expect(at(o, '/api/v1/statuses', 'POST')).toHaveLength(0);
+    expect(o.calls.some(c => c.auth.includes('bbbb'))).toBe(false);
+    // The other tab stays signed in
+    expect((await keep(page)).g).toBe('gB');
+  });
+
   test('a sign-in nobody used for two months is dropped', async ({ page }) => {
     await kept(page, { used: 61 * 86400000 });
     const { o } = serve(page);
@@ -170,6 +188,18 @@ test.describe('the person, not the demo account', () => {
     await expect(all.getByText(/Nothing yet/)).toBeVisible();
   });
 
+  test('a content warning folds a post away in Activity too', async ({ page }) => {
+    await kept(page);
+    serve(page, { 'GET /api/v1/notifications': () => ({ json: [{ id: 'n', type: 'mention', created_at: new Date().toISOString(), account: { acct: 'theo@x.example', display_name: 'Theo' }, status: status(31, { raw: { spoiler_text: 'Film ending' } }) }] }) });
+    await page.goto(FEED);
+    await goTab(page, '#view-activity');
+    const all = page.locator('[data-activity="all"]');
+    await expect(all.getByText('Film ending')).toBeVisible();
+    await expect(all.getByText('Post number 31')).toBeHidden();
+    await all.getByText('Film ending').click();
+    await expect(all.getByText('Post number 31')).toBeVisible();
+  });
+
   test('sections with nothing behind them are not offered, and no demo post shows anywhere', async ({ page }) => {
     await kept(page);
     serve(page, { 'GET /api/v1/bookmarks': () => pg([]) });
@@ -199,6 +229,17 @@ test.describe('doing things', () => {
     const sent = at(o, '/api/v1/statuses', 'POST');
     expect(sent).toHaveLength(1);
     expect(JSON.parse(sent[0].body)).toEqual({ status: 'Hello from the app', visibility: 'public' });
+  });
+
+  test('the first post of an empty feed shows without a refresh', async ({ page }) => {
+    await kept(page);
+    serve(page, { 'GET /api/v1/timelines/home': () => pg([]), 'POST /api/v1/statuses': () => ({ json: status(50) }) });
+    await page.goto(FEED);
+    await expect(subs(page).getByText(/It has no posts yet/)).toBeVisible();
+    await page.locator('[data-act="compose"]:visible').first().click();
+    await page.getByLabel('Your post').fill('First');
+    await button(page, 'Post').click();
+    await expect(subs(page).locator('[data-lf-id="50"]')).toBeVisible();
   });
 
   test('a post the server refuses is not called posted, and the words stay', async ({ page }) => {

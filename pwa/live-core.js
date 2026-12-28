@@ -104,7 +104,8 @@
   function setToken(s, t, scope = '', lifetime = 0) { s.token = t; s.scope = scope; save(s.origin, t, scope, lifetime > 0 ? Date.now() + Math.min(lifetime, 3600) * 1000 : 0); }
 
   function forget(s) {
-    if (s.keep) { s.keep = false; dropKeep(); }
+    // Only this session's own kept sign-in. Another tab may have signed in as somebody else since.
+    if (s.keep) { s.keep = false; if ((readKeep() || {}).g === s.gid) dropKeep(); }
     s.token = ''; s.scope = '';
     try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) { /* nothing stored */ }
   }
@@ -114,12 +115,14 @@
   // visits until they sign out, or do not come back for KEEP_DAYS. Both are kept in localStorage, which only pages of the app's own
   // origin can read. The server swaps the refresh token on every use and cancels the whole sign-in when an old one is used again,
   // so only one tab may refresh at a time (a Web Lock), and the new pair is stored before it is used.
+  // `g` names one sign-in and stays the same through every refresh. A page only ever uses tokens of the sign-in it opened with, so a tab
+  // left open while another tab switched accounts cannot act as the new person.
   const KEEP_KEY = 'qwerty-keep', KEEP_DAYS = 60, EARLY_MS = 60000;
   function readKeep() {
     try {
       const k = JSON.parse(localStorage.getItem(KEEP_KEY) || 'null');
       if (!k) return null;
-      if (k.o === QWERTY_CONFIG.instance && tokenOk(k.t) && tokenOk(k.r) && typeof k.x === 'number' && typeof k.c === 'string' && typeof k.u === 'number' && k.u <= Date.now() + 60000 && Date.now() - k.u < KEEP_DAYS * 86400000) return k;
+      if (k.o === QWERTY_CONFIG.instance && tokenOk(k.t) && tokenOk(k.r) && typeof k.x === 'number' && typeof k.c === 'string' && typeof k.g === 'string' && k.g && typeof k.u === 'number' && k.u <= Date.now() + 60000 && Date.now() - k.u < KEEP_DAYS * 86400000) return k;
       localStorage.removeItem(KEEP_KEY);
     } catch (e) { /* storage is off or unreadable: nothing is kept */ }
     return null;
@@ -130,14 +133,16 @@
   const endOf = secs => Date.now() + Math.min(Number.isFinite(secs) && secs > 0 ? secs : 3600, 3600) * 1000;
 
   // The kept sign-in with an access token that is good for a request, or { status } when there is none: 401 when the sign-in is over,
-  // 0 when the server could not be reached. `refused` is a token the server just turned down, so it is not handed out again.
+  // 0 when the server could not be reached. `gid` is the sign-in the page belongs to. `refused` is a token the server just turned down, so it is not handed out again.
   let renewing = null;
-  async function renew(refused) {
+  async function renew(gid, refused) {
+    const mine = () => { const k = readKeep(); return k && k.g === gid ? k : null; };
     const good = k => k && k.t !== refused && k.x - Date.now() > EARLY_MS;
-    let k = readKeep();
+    let k = mine();
+    if (!k) return { status: 401 };
     if (good(k)) return k;
     const work = async () => {
-      k = readKeep();
+      k = mine();
       if (!k) return { status: 401 };
       if (good(k)) return k; // another tab was faster
       const ac = new AbortController(), timer = setTimeout(() => ac.abort(), QWERTY_CONFIG.tokenTimeout);
@@ -145,10 +150,10 @@
         const r = await fetch(k.o + '/oauth/token', { method: 'POST', body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: k.r, client_id: k.c }), headers: { Accept: 'application/json' }, signal: ac.signal, credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' });
         let j = {};
         try { j = JSON.parse((await r.text()).slice(0, 20000)) || {}; } catch (e) { /* not JSON */ }
-        if (r.status === 400 || r.status === 401 || r.status === 403) { dropKeep(); return { status: 401 }; }
+        if (r.status === 400 || r.status === 401 || r.status === 403) { if (mine()) dropKeep(); return { status: 401 }; }
         if (!r.ok || typeof j.token_type !== 'string' || j.token_type.toLowerCase() !== 'bearer' || !tokenOk(j.access_token)) return { status: r.ok ? 0 : r.status };
-        // Signed out in another tab while this was under way: do not bring the sign-in back.
-        if (!readKeep()) return { status: 401 };
+        // Signed out, or signed in as somebody else, in another tab while this was under way: leave that as it is.
+        if (!mine()) return { status: 401 };
         const n = { ...k, t: j.access_token, r: tokenOk(j.refresh_token) ? j.refresh_token : k.r, x: endOf(j.expires_in), sc: typeof j.scope === 'string' ? j.scope.slice(0, 200) : k.sc, u: Date.now() };
         writeKeep(n);
         return n;
@@ -203,7 +208,7 @@
     for (let i = 0; i < tries; i++) {
       if (gone()) break;
       if (auth && s.keep) {
-        const k = await renew(refused);
+        const k = await renew(s.gid, refused);
         if (gone()) break;
         if (k.t) { s.token = k.t; s.scope = k.sc; }
         else { status = k.status; used = s.token; if (status !== 401 && i < tries - 1) { await new Promise(res => setTimeout(res, 500 * 2 ** i)); continue; } break; }
@@ -552,7 +557,7 @@
     if (s) s.pending = '';
     // A sign-in kept from an earlier visit or another tab. Its access token may be old; request() gets a new one before it is used.
     const k = s && readKeep();
-    if (k) { s.ok = true; s.token = k.t; s.scope = k.sc; s.keep = true; }
+    if (k) { s.ok = true; s.token = k.t; s.scope = k.sc; s.keep = true; s.gid = k.g; }
     return s;
   }
 
@@ -572,9 +577,10 @@
       confirm(s);
       const sc = typeof j.scope === 'string' ? j.scope.slice(0, 200) : '';
       // A new sign-in replaces whatever was kept, also when it comes without a refresh token.
+      const gid = randomB64(12);
       dropKeep(); s.keep = false;
       setToken(s, j.access_token, sc, Number.isFinite(j.expires_in) ? j.expires_in : 0);
-      if (tokenOk(j.refresh_token) && writeKeep({ o: s.origin, t: j.access_token, r: j.refresh_token, x: endOf(j.expires_in), sc, c: w.id, u: Date.now() })) s.keep = true;
+      if (tokenOk(j.refresh_token) && writeKeep({ o: s.origin, t: j.access_token, r: j.refresh_token, x: endOf(j.expires_in), sc, c: w.id, g: gid, u: Date.now() })) { s.keep = true; s.gid = gid; }
       return { session: s };
     } catch (e) {
       return { error: words(0) };
@@ -584,7 +590,7 @@
   // Asks the server to cancel the token, then forgets it here. The server may be unreachable or may not know the token
   // (it answers 404 then), and either way the person is signed out here.
   async function signOut(s) {
-    const k = s && s.keep ? readKeep() : null;
+    const kept = s && s.keep ? readKeep() : null, k = kept && kept.g === s.gid ? kept : null;
     // The server ends the whole sign-in for either token. The refresh token is the one that still works after an hour.
     const t = k ? k.r : s && s.token;
     if (t) {
