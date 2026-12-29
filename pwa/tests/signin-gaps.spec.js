@@ -402,6 +402,17 @@ test.describe('what qwerty.social says about itself', () => {
     await expect(card.locator('b')).toHaveCount(0);
   });
 
+  for (const [what, v1, ni] of [['zero', 0, 0], ['negative', -5, -3]]) {
+    test(`a ${what} user count is not shown as a number of people`, async ({ page }) => {
+      await serve(page, ok(INSTANCE({ registrations: true, stats: { user_count: v1 } })), ok(NODEINFO({ openRegistrations: true, usage: { users: { total: ni } } })));
+      await toServer(page);
+      const card = page.locator('button:has-text("qwerty.social")').first();
+      await expect(card).toContainText('Registration open');
+      await expect(card).not.toContainText(/people|person/);
+      expect(await page.evaluate(() => QwertyAuth.instanceInfo().then(i => i.users))).toBe(0);
+    });
+  }
+
   test('a server that does not say how many people or whether it takes sign-ups is shown as just its name', async ({ page }) => {
     await serve(page, ok(INSTANCE({ registrations: undefined })), { status: 404, json: {} });
     await toServer(page);
@@ -493,7 +504,7 @@ test.describe('the setup store', () => {
     const out = await page.evaluate(() => {
       const s = QwertyAuth.setup, r = {};
       localStorage.setItem('qwerty-onboarded', '1');
-      r.legacySeen = s.seen(); r.legacyState = s.state('qwerty.social/a1');
+      r.legacySeen = s.seen(); r.legacyAnon = [s.mark(s.ANON, 'd'), s.state(s.ANON), localStorage.getItem('qwerty-onboarded')]; r.legacyState = s.state('qwerty.social/a1'); r.legacyNext = s.state('qwerty.social/a2');
       for (let i = 0; i < 25; i++) s.mark('qwerty.social/u' + i, 'd');
       const m = JSON.parse(localStorage.getItem('qwerty-onboarded'));
       r.keys = Object.keys(m); r.has0 = s.state('qwerty.social/u0'); r.has24 = s.state('qwerty.social/u24');
@@ -506,7 +517,10 @@ test.describe('the setup store', () => {
       return r;
     });
     expect(out.legacySeen).toBe(true);
-    expect(out.legacyState).toBe('');
+    // A finish without an account leaves the old flag for whoever signs in next, which gets it, and nobody after that
+    expect(out.legacyAnon).toEqual([true, '', '1']);
+    expect(out.legacyState).toBe('d');
+    expect(out.legacyNext).toBe('');
     expect(out.keys).toHaveLength(20);
     expect(out.keys[0]).toBe('qwerty.social/u5');
     expect(out.has0).toBe('');
@@ -539,5 +553,71 @@ test.describe('the setup store', () => {
     expect(out.badId).toBe('');
     expect(out.afterBad).toBe('qwerty.social/a1');
     expect(out.afterLate).toBe('qwerty.social/a1');
+  });
+});
+
+test.describe('guards that only fail when something unusual happens', () => {
+  test('storage that can be read but not written does not send the feed to onboarding', async ({ page }) => {
+    await open(page, world());
+    // Quota exceeded, or a private mode that lets getItem answer and refuses every setItem on localStorage
+    await page.addInitScript(() => {
+      const set = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (k, v) { if (this === window.localStorage) throw new DOMException('full', 'QuotaExceededError'); return set.call(this, k, v); };
+    });
+    await page.goto(APP + '/app/AniF7v4%20Newsfeed.dc.html');
+    await page.waitForTimeout(700);
+    expect(page.url()).toMatch(FEED);
+    expect(await page.evaluate(() => QwertyAuth.setup.seen())).toBe(true);
+  });
+
+  test('a stored 1 from the old flag counts as done for the first account to sign in, and only that one', async ({ page }) => {
+    const w = world();
+    await open(page, w);
+    await page.goto(APP + '/app/Onboarding.dc.html');
+    await page.evaluate(k => localStorage.setItem(k, '1'), KEY);
+    await signIn(page);
+    // Finished before, so the short way in, not the setup steps
+    await expect(heading(page)).toHaveText('Welcome back, Mara.');
+    expect(await flagMap(page)).toEqual({ 'qwerty.social/a1': 'd' });
+    await button(page, 'Start reading').click();
+    await onFeed(page);
+    // The feed does not send that person to setup either
+    await page.goto(ENTRY);
+    await onFeed(page);
+    // The old flag was handed to Mara. The next person to sign in on this browser has not been through setup.
+    await signOut(page);
+    w.who = B;
+    await button(page, /I already have an account/).click();
+    await button(page, 'Continue to qwerty.social to sign in').click();
+    await expect(heading(page)).toHaveText('Welcome, Bea.');
+  });
+
+  test('a new token starts without an account', async ({ page }) => {
+    await open(page, world());
+    await signIn(page);
+    const out = await page.evaluate(() => {
+      const s = QwertyAuth.session(), before = s.account;
+      QwertyLive.setToken(s, 'tok_somebody_else_1');
+      return { before, after: s.account, stored: JSON.parse(sessionStorage.getItem('qwerty-live-token')).a || '', fresh: QwertyAuth.session().account || '' };
+    });
+    expect(out.before).toBe('qwerty.social/a1');
+    expect(out).toMatchObject({ after: '', stored: '', fresh: '' });
+  });
+
+  test('a late answer for a replaced token is not written onto the new token', async ({ page }) => {
+    const w = world();
+    let release;
+    const held = new Promise(r => { release = r; });
+    await open(page, w, { routes: { 'GET /api/v1/accounts/verify_credentials': async () => { if (w.hold) { w.arrived = true; await held; } return { json: A }; } } });
+    await signIn(page);
+    await page.evaluate(() => { const r = JSON.parse(sessionStorage.getItem('qwerty-live-token')); delete r.a; sessionStorage.setItem('qwerty-live-token', JSON.stringify(r)); });
+    w.hold = true;
+    // Mara's answer is still on its way when the token is replaced
+    await page.evaluate(() => { window.__s = QwertyAuth.session(); window.__asked = QwertyAuth.learnAccount(window.__s); });
+    await expect.poll(() => w.arrived).toBe(true);
+    await page.evaluate(() => QwertyLive.setToken(window.__s, 'tok_somebody_else_1'));
+    release();
+    const out = await page.evaluate(async () => ({ late: await window.__asked, account: window.__s.account || '', stored: JSON.parse(sessionStorage.getItem('qwerty-live-token')).a || '' }));
+    expect(out).toEqual({ late: '', account: '', stored: '' });
   });
 });
