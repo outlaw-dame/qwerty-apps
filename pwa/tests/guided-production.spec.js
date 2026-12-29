@@ -19,7 +19,8 @@ const server = (page, { routes = {}, ...opts } = {}) => qwertyServer(page, { ...
 
 // Right after signing in the person is on About you. Leaving it alone sends nothing.
 const skipAbout = async page => { await expect(heading(page)).toHaveText('About you'); await button(page, 'Set Up Later').click(); };
-const apiCalls = o => o.calls.filter(c => c.path.startsWith('/api/'));
+// The two public reads the instance step makes about qwerty.social itself are not part of signing in, and have their own tests (signin-gaps.spec.js).
+const apiCalls = o => o.calls.filter(c => c.path.startsWith('/api/') && c.path !== '/api/v1/instance');
 
 // Everything the developer token paste puts on the page. None of it may exist in production, whatever the page is saying.
 // The About you step has a name, a bio and two picture pickers on purpose; they sit inside [data-profile] and are left out here.
@@ -47,8 +48,9 @@ test.describe('your instance', () => {
     await button(page, 'Set Up Later').click();
     await expect(heading(page)).toHaveText('Where your account lives');
     await expect(page.getByText('qwerty.social', { exact: true }).first()).toBeVisible();
-    await expect(page.getByText('Official', { exact: true })).toBeVisible();
-    await expect(page.getByText('run by the qwerty. team').first()).toBeVisible();
+    await expect(page.getByText('Home server', { exact: true })).toBeVisible();
+    // Nothing the page cannot know: no member count, and no claim about who runs the server
+    await expect(page.getByText(/48K|run by|qwerty\. team|Official/)).toHaveCount(0);
     // Nothing that takes a server name, and no other server anywhere on the step
     await expect(page.locator('input, textarea, [contenteditable]')).toHaveCount(0);
     await expect(page.getByRole('textbox')).toHaveCount(0);
@@ -72,7 +74,8 @@ test.describe('your instance', () => {
 
   test('never calls anyone but this machine while you read the first steps', async ({ page }) => {
     const out = [];
-    page.on('request', r => { const h = new URL(r.url()).hostname; if (!/^(127\.0\.0\.1|localhost)$/.test(h)) out.push(r.url()); });
+    // The public reads about qwerty.social itself (what it says about its name, people and registration) are the only other calls.
+    page.on('request', r => { const h = new URL(r.url()).hostname; if (!/^(127\.0\.0\.1|localhost)$/.test(h) && !['https://qwerty.social/api/v1/instance', 'https://qwerty.social/nodeinfo/2.0'].includes(r.url())) out.push(r.url()); });
     await toConnect(page);
     await expect(heading(page)).toHaveText('Continue on qwerty.social');
     expect(out).toEqual([]);
@@ -161,7 +164,7 @@ test.describe('the hand-off', () => {
     const { o, registers } = await server(page);
     await toConnect(page);
     await expect(heading(page)).toHaveText('Continue on qwerty.social');
-    await expect(page.getByText('You’ll create your account on qwerty.social. It is run by the qwerty. team.')).toBeVisible();
+    await expect(page.getByText('You’ll create your account on qwerty.social.')).toBeVisible();
     await expect(page.getByText(/never sees your password/)).toBeVisible();
     // Not a promise that sign-up resumes by itself
     await expect(page.getByText(/resume|automatically/i)).toHaveCount(0);
@@ -808,30 +811,33 @@ test.describe('about you', () => {
     expect(await page.evaluate(() => sessionStorage.getItem('qwerty-live-token'))).toBeNull();
   });
 
-  test('a 403 that is only Emissary refusing a cross-origin write keeps the token and offers Retry', async ({ page }) => {
+  test('a 403 that is only Emissary refusing a cross-origin write keeps the token, says why, and offers Skip for now but no Retry', async ({ page }) => {
     const { o, api } = await aboutYou(page);
     api.plan.push({ status: 403, json: { error: 'Cross-origin request blocked' } });
     await fillAndGo(page, { name: 'Marisol' });
-    await expect(page.locator(BAR)).toContainText('would not accept this from here');
+    await expect(page.locator(BAR)).toContainText('does not accept profile changes made from this site');
+    await expect(page.locator(BAR)).toContainText('trying again will not help');
+    await expect(button(page, 'Retry')).toHaveCount(0);
     await expect(page.getByText('Your sign-in ended. Sign in again.')).toHaveCount(0);
     expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('qwerty-live-token')).t)).toMatch(/^at_/);
     expect(patches(o)).toHaveLength(1);
-    await button(page, 'Retry').click();
-    await expect(page.locator(BAR)).toContainText(SAVED);
-    expect(patches(o)).toHaveLength(2);
+    await button(page, 'Skip for now').click();
+    await expect(page.locator(BAR)).toHaveCount(0);
+    expect(patches(o)).toHaveLength(1);
   });
 
-  test('a 422 shows the server’s words as plain text, is not retried, and Edit profile goes back to the form', async ({ page }) => {
+  test('a 422 shows the server’s words as plain text, is not retried, and Skip for now closes the message', async ({ page }) => {
     const { o, api } = await aboutYou(page);
     api.plan.push({ status: 422, json: { error: '<img src=x onerror=alert(1)> is not allowed' } });
     await fillAndGo(page, { name: 'Marisol' });
     await expect(page.locator(BAR)).toContainText('<img src=x onerror=alert(1)> is not allowed');
     await expect(page.locator(BAR + ' img')).toHaveCount(0);
     expect(patches(o)).toHaveLength(1);
-    await button(page, 'Edit profile').click();
-    await expect(heading(page)).toHaveText('About you');
-    await expect(nameBox(page)).toHaveValue('Marisol');
+    await expect(button(page, 'Retry')).toHaveCount(0);
+    await button(page, 'Skip for now').click();
+    await expect(page.locator(BAR)).toHaveCount(0);
     expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('qwerty-live-token')).t)).toMatch(/^at_/);
+    expect(patches(o)).toHaveLength(1);
   });
 
   test('a 400 about a picture is not retried', async ({ page }) => {

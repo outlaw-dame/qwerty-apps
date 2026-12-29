@@ -1,0 +1,543 @@
+import { test, expect } from '@playwright/test';
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { isolate, button, heading, logic } from './helpers.mjs';
+import { APP, status, page as pg, accountApi, qwertyServer } from './mock-emissary.js';
+
+// The way in, driven from /app/ on the live origin the way a phone does it: the entry page, the onboarding page, qwerty.social
+// (played by page.route), setup, the feed. Nothing is seeded by hand except where a test says why. qwerty.social here is the
+// server as it is today: reads work, the extension routes are 404, and a write from another origin is refused.
+const PLAIN = '/api/v1/timelines/home';
+const ENTRY = APP + '/app/';
+const FEED = /\/app\/AniF7v4%20Newsfeed\.dc\.html/;
+const ONBOARDING = /\/app\/Onboarding\.dc\.html/;
+const A = { id: 'a1', username: 'mara', acct: 'mara', display_name: 'Mara', avatar: '', header: '', following_count: 12, followers_count: 3, statuses_count: 40, source: { note: '' } };
+const B = { ...A, id: 'b2', username: 'bea', acct: 'bea', display_name: 'Bea' };
+const KEY = 'qwerty-onboarded';
+const live = page => page.locator('[data-lf="subs"] [data-lf-id]');
+const flag = page => page.evaluate(k => localStorage.getItem(k), KEY);
+const flagMap = async page => JSON.parse(await flag(page));
+
+// One qwerty.social for every tab of a test. `who` is whoever the server will say the token belongs to.
+const world = () => ({ who: A, timeline: [status(2), status(1)], saves: [], patch: null });
+
+// Any answer that came over the network from the live hosts, rather than from page.route. There must be none: these tests never touch the real site.
+const leaks = new WeakMap();
+async function open(page, w, { routes = {} } = {}) {
+  await isolate(page);
+  const leaked = [];
+  leaks.set(page, leaked);
+  page.on('response', async r => { if (/^https:\/\/(qwertysns\.com|qwerty\.social)\//.test(r.url()) && await r.serverAddr().catch(() => null)) leaked.push(r.url()); });
+  // The live origin is served from the pwa folder, under /app/
+  await page.route(APP + '/app/**', async route => {
+    const u = new URL(route.request().url());
+    const r = await fetch('http://127.0.0.1:8099/' + u.pathname.slice('/app/'.length));
+    await route.fulfill({ status: r.status, contentType: r.headers.get('content-type') || 'text/plain', body: Buffer.from(await r.arrayBuffer()) });
+  });
+  const api = accountApi(A);
+  const srv = await qwertyServer(page, {
+    routes: {
+      'GET /api/v1/accounts/verify_credentials': () => ({ json: w.who }),
+      ['GET ' + PLAIN]: () => pg(w.timeline),
+      'PATCH /api/v1/accounts/update_credentials': c => { w.saves.push(c); return w.patch ? w.patch(c) : api.routes['PATCH /api/v1/accounts/update_credentials'](c); },
+      ...routes
+    }
+  });
+  // A redirect fulfilled by page.route is followed without asking page.route again, so a 302 back to the live origin would load the real
+  // qwertysns.com. The sign-in page answers with a page that moves on instead, which page.route does see. (Registered last, so it wins.)
+  await page.route(/^https:\/\/qwerty\.social\/oauth\/authorize/, route => {
+    const to = srv.o.authorize(route.request().url(), srv.ctl.how);
+    return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: '<!doctype html><meta http-equiv="refresh" content="0;url=' + to.replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '">' });
+  });
+  return srv;
+}
+
+// /app/ -> onboarding -> "I already have an account" -> qwerty.social -> back, signed in.
+async function signIn(page) {
+  await page.goto(ENTRY);
+  await page.waitForURL(ONBOARDING);
+  await button(page, /I already have an account/).click();
+  await button(page, 'Continue to qwerty.social to sign in').click();
+  await expect(page.getByText(/You’re signed in as @/)).toBeVisible();
+}
+const onFeed = async page => {
+  await page.waitForURL(FEED);
+  await expect(live(page)).toHaveCount(2);
+  // Long enough for the page to have sent the visitor elsewhere, had it wanted to
+  await page.waitForTimeout(700);
+  await expect(page.locator('iframe')).toHaveCount(0);
+  expect(page.url()).toMatch(FEED);
+};
+// The first sign-in on a browser: Skip on the welcome step finishes setup and opens the feed.
+async function firstSignInAndSkip(page) {
+  await signIn(page);
+  await button(page, 'Set Up Later').click();
+  await onFeed(page);
+}
+// From the onboarding page of a signed-in person back to the start.
+async function signOut(page) {
+  await page.goto(APP + '/app/Onboarding.dc.html');
+  await button(page, 'Sign out').click();
+  await expect(page.getByText('You’re signed out.')).toBeVisible();
+}
+
+test.beforeEach(async ({ page }) => { await isolate(page); });
+test.afterEach(async ({ context }) => { for (const p of context.pages()) expect(leaks.get(p) || []).toEqual([]); });
+
+test.describe('first sign-in and returning, from /app/', () => {
+  test('a first sign-in is offered setup, finishing writes the flag for that account, and the next sign-in is short', async ({ page }) => {
+    await open(page, world());
+    await signIn(page);
+    await expect(heading(page)).toHaveText('Welcome, Mara.');
+    expect(await flag(page)).toBeNull();
+    await button(page, 'Set Up Later').click();
+    await onFeed(page);
+    // The flag is written by finishing, for this account and no other
+    expect(await flagMap(page)).toEqual({ 'qwerty.social/a1': 'd' });
+    await signOut(page);
+    await button(page, /I already have an account/).click();
+    await button(page, 'Continue to qwerty.social to sign in').click();
+    await expect(heading(page)).toHaveText('Welcome back, Mara.');
+    await expect(button(page, 'Go Through Setup')).toBeVisible();
+    await button(page, 'Start reading').click();
+    await onFeed(page);
+  });
+
+  test('going through every step and pressing Start reading writes the flag too', async ({ page }) => {
+    await open(page, world());
+    await signIn(page);
+    await button(page, 'Continue').click();
+    for (let i = 0; i < 5; i++) { const h = await heading(page).innerText(); await button(page, 'Set Up Later').click(); await expect(heading(page)).not.toHaveText(h); }
+    await expect(heading(page)).toHaveText('You’re all set, Mara.');
+    expect(await flag(page)).toBeNull();
+    await button(page, 'Start reading').click();
+    await onFeed(page);
+    expect(await flagMap(page)).toEqual({ 'qwerty.social/a1': 'd' });
+  });
+});
+
+test.describe('setup is per account', () => {
+  test('a second account on the same browser is not treated as set up because the first one finished', async ({ page }) => {
+    const w = world();
+    await open(page, w);
+    await firstSignInAndSkip(page);
+    await signOut(page);
+    // Signing out clears nothing of the setup state
+    expect(await flagMap(page)).toEqual({ 'qwerty.social/a1': 'd' });
+    w.who = B;
+    await button(page, /I already have an account/).click();
+    await button(page, 'Continue to qwerty.social to sign in').click();
+    await expect(heading(page)).toHaveText('Welcome, Bea.');
+    await expect(button(page, 'Go Through Setup')).toHaveCount(0);
+    await button(page, 'Set Up Later').click();
+    await onFeed(page);
+    expect(await flagMap(page)).toEqual({ 'qwerty.social/a1': 'd', 'qwerty.social/b2': 'd' });
+    // And the first person still gets the short way in
+    await signOut(page);
+    w.who = A;
+    await button(page, /I already have an account/).click();
+    await button(page, 'Continue to qwerty.social to sign in').click();
+    await expect(heading(page)).toHaveText('Welcome back, Mara.');
+  });
+
+  test('two tabs of one browser share the setup state, and each tab keeps its own sign-in', async ({ page, context }) => {
+    const w = world();
+    await open(page, w);
+    await firstSignInAndSkip(page);
+    const tab = await context.newPage();
+    await open(tab, w);
+    // No sign-in in the new tab: the entry page sends it to onboarding, not to the feed. The onboarding page remembers (per browser)
+    // that the last visit was a sign-in, so it opens on that step.
+    await tab.goto(ENTRY);
+    await tab.waitForURL(ONBOARDING);
+    await expect(button(tab, 'Continue to qwerty.social to sign in')).toBeVisible();
+    // The feed on its own does not send a signed-out visitor to onboarding either, since this browser has been through it
+    await tab.goto(APP + '/app/AniF7v4%20Newsfeed.dc.html');
+    await tab.waitForTimeout(700);
+    expect(tab.url()).toMatch(FEED);
+    // Signing in as the same person in the second tab is the short way
+    await tab.goto(ENTRY);
+    await button(tab, 'Continue to qwerty.social to sign in').click();
+    await expect(heading(tab)).toHaveText('Welcome back, Mara.');
+    // The first tab was not signed out by any of this
+    await page.reload();
+    await expect(live(page)).toHaveCount(2);
+  });
+
+  test('a sign-in with no setup state for the account is offered setup once, and the feed is not left again after that', async ({ page }) => {
+    await open(page, world());
+    await signIn(page);
+    // Signed in, nothing finished, nothing written. The person opens the app instead of finishing.
+    expect(await flag(page)).toBeNull();
+    await page.goto(ENTRY);
+    await page.waitForURL(/\/app\/Onboarding\.dc\.html\?go=back$/);
+    await expect(heading(page)).toHaveText('Welcome, Mara.');
+    await expect(button(page, 'Set Up Later')).toBeVisible();
+    expect(await flagMap(page)).toEqual({ 'qwerty.social/a1': 'o' });
+    // Once. Opening the app again stays on the feed, with no frame and no second trip to onboarding
+    await page.goto(ENTRY);
+    await onFeed(page);
+    expect(await flagMap(page)).toEqual({ 'qwerty.social/a1': 'o' });
+    // Finishing later still marks it done
+    await signOut(page);
+    expect(await flagMap(page)).toEqual({ 'qwerty.social/a1': 'o' });
+  });
+
+  test('a session the page has no account for asks the server who it is, then offers setup once', async ({ page }) => {
+    await open(page, world());
+    await signIn(page);
+    // As an older build left it: a token and no account
+    await page.evaluate(() => { const r = JSON.parse(sessionStorage.getItem('qwerty-live-token')); delete r.a; sessionStorage.setItem('qwerty-live-token', JSON.stringify(r)); });
+    await page.goto(APP + '/app/AniF7v4%20Newsfeed.dc.html');
+    await page.waitForURL(/\/app\/Onboarding\.dc\.html\?go=back$/);
+    expect(await flagMap(page)).toEqual({ 'qwerty.social/a1': 'o' });
+  });
+});
+
+test.describe('the feed never frames the onboarding on the live origin', () => {
+  test('"Build your feed" and "Pick interests" leave the page for the step they name, with no frame', async ({ page }) => {
+    const w = world();
+    await open(page, w);
+    await firstSignInAndSkip(page);
+    w.timeline = [];
+    await page.goto(ENTRY);
+    await page.waitForURL(FEED);
+    await expect(page.getByText('Your feed is quiet.')).toBeVisible();
+    await button(page, 'Build your feed').click();
+    await page.waitForURL(/\/app\/Onboarding\.dc\.html\?go=feed$/);
+    await expect(page.locator('iframe')).toHaveCount(0);
+    await expect(heading(page)).toHaveText('Build your feed');
+    await page.goto(ENTRY);
+    await page.waitForURL(FEED);
+    await button(page, 'Pick interests').click();
+    await page.waitForURL(/\/app\/Onboarding\.dc\.html\?go=interests$/);
+    await expect(page.locator('iframe')).toHaveCount(0);
+    await expect(heading(page)).toHaveText('What are you into?');
+  });
+
+  test('the onboarding page ignores go when nobody is signed in, and anything but its three names', async ({ page }) => {
+    await open(page, world());
+    await page.goto(APP + '/app/Onboarding.dc.html?go=feed');
+    await expect(button(page, 'Get started')).toBeVisible();
+    await page.goto(APP + '/app/Onboarding.dc.html?go=%3Cscript%3E');
+    await expect(button(page, 'Get started')).toBeVisible();
+    expect(await page.evaluate(() => QwertyAuth.params(new URL('https://qwertysns.com/app/Onboarding.dc.html?go=done&theme=md')).toString())).toBe('theme=md');
+  });
+
+  test('the demo shell on the live origin goes to the onboarding page too, and never frames it', async ({ page }) => {
+    await open(page, world());
+    await page.addInitScript(() => { try { localStorage.setItem('qwerty-onboarded', '1'); } catch (e) { /* no storage */ } });
+    await page.goto(APP + '/app/AniF7v4.dc.html');
+    await expect(page.locator('[data-feed], [data-act]').first()).toBeVisible();
+    await logic(page, l => l.onboard('b', 'feed'));
+    await page.waitForURL(ONBOARDING);
+    await expect(page.locator('iframe')).toHaveCount(0);
+  });
+
+  test('a preview host behaves like the live origin: without demo flags the Newsfeed and the demo shell both go to onboarding', async ({ page }) => {
+    const seen = [];
+    page.on('framenavigated', f => { if (f === page.mainFrame()) seen.push(new URL(f.url()).pathname); });
+    // The Newsfeed goes straight to the onboarding page, and the demo shell goes through the entry page, exactly as on qwertysns.com
+    for (const [path, via] of [['/AniF7v4%20Newsfeed.dc.html', ['/AniF7v4%20Newsfeed.dc.html', '/Onboarding.dc.html']], ['/AniF7v4.dc.html', ['/AniF7v4.dc.html', '/', '/Onboarding.dc.html']]]) {
+      seen.length = 0;
+      await page.goto(path + '?theme=ios');
+      await page.waitForURL(/\/Onboarding\.dc\.html$/);
+      await expect(button(page, 'Get started')).toBeVisible();
+      await expect(page.locator('iframe')).toHaveCount(0);
+      expect(seen).toEqual(via);
+    }
+    // With the design review flag the shell is the demo and frames the onboarding, as it always did
+    await page.goto('/AniF7v4.dc.html?theme=ios&demo=1');
+    await expect(page.locator('iframe[data-onboarding]')).toHaveCount(1);
+  });
+});
+
+test.describe('broken ground', () => {
+  test('an expired token on /app/ goes to onboarding, drops the token, and does not bounce', async ({ page }) => {
+    await open(page, world());
+    await firstSignInAndSkip(page);
+    await page.evaluate(() => { const r = JSON.parse(sessionStorage.getItem('qwerty-live-token')); r.x = Date.now() - 1000; sessionStorage.setItem('qwerty-live-token', JSON.stringify(r)); });
+    await page.goto(ENTRY);
+    await page.waitForURL(ONBOARDING);
+    await page.waitForTimeout(700);
+    expect(page.url()).toMatch(ONBOARDING);
+    expect(await page.evaluate(() => sessionStorage.getItem('qwerty-live-token'))).toBeNull();
+    // The same person signing in again is the short way: the setup state outlived the token
+    await button(page, 'Continue to qwerty.social to sign in').click();
+    await expect(heading(page)).toHaveText('Welcome back, Mara.');
+  });
+
+  test('blocked localStorage: sign-in and the feed still work, and nothing bounces between the pages', async ({ page }) => {
+    await open(page, world());
+    await page.addInitScript(() => { Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('denied', 'SecurityError'); } }); });
+    const loads = [];
+    page.on('framenavigated', f => { if (f === page.mainFrame() && /Onboarding\.dc\.html/.test(f.url())) loads.push(f.url()); });
+    await signIn(page);
+    // Without localStorage the page cannot remember that this was a sign-in rather than a new account, so it goes on to the setup
+    // steps of a new account. Every one of them can be skipped, and the last one opens the feed.
+    for (let i = 0; i < 8 && !FEED.test(page.url()); i++) {
+      const h = await heading(page).innerText();
+      await button(page, h === 'You’re all set, Mara.' ? 'Start reading' : 'Set Up Later').click();
+      await expect.poll(async () => FEED.test(page.url()) || await heading(page).innerText().catch(() => h) !== h).toBe(true);
+    }
+    await onFeed(page);
+    // Setup could not be remembered, so the feed does not send the person back to be offered it again
+    await page.goto(ENTRY);
+    await onFeed(page);
+    expect(loads.length).toBeLessThanOrEqual(4);
+  });
+
+  test('blocked sessionStorage: sign-in says it cannot keep its step, and leaves for nowhere', async ({ page }) => {
+    await open(page, world());
+    await page.addInitScript(() => { Object.defineProperty(window, 'sessionStorage', { get() { throw new DOMException('denied', 'SecurityError'); } }); });
+    await page.goto(ENTRY);
+    await page.waitForURL(ONBOARDING);
+    await button(page, /I already have an account/).click();
+    await button(page, 'Continue to qwerty.social to sign in').click();
+    await expect(page.getByText(/will not keep the sign-in step/)).toBeVisible();
+    expect(page.url()).toMatch(ONBOARDING);
+  });
+
+  test('Back from the feed after Start reading lands on onboarding and stays; Forward returns to the feed', async ({ page }) => {
+    await open(page, world());
+    await firstSignInAndSkip(page);
+    await page.goBack();
+    await page.waitForURL(ONBOARDING);
+    await page.waitForTimeout(700);
+    expect(page.url()).toMatch(ONBOARDING);
+    await expect(heading(page)).toBeVisible();
+    await page.goForward();
+    await onFeed(page);
+  });
+
+  test('sign-in is not asked twice: one authorize request for the whole first sign-in', async ({ page }) => {
+    const { o } = await open(page, world());
+    await firstSignInAndSkip(page);
+    await page.goto(ENTRY);
+    await onFeed(page);
+    expect(o.authorizes).toHaveLength(1);
+  });
+});
+
+test.describe('About you when the server will not take the write', () => {
+  // The first sign-in path: Continue, skip the interests, and stand on About you with a name typed.
+  async function toAbout(page, plan) {
+    const w = world();
+    w.patch = () => plan.shift() || { json: { ...A, display_name: 'Marisol' } };
+    await open(page, w);
+    await signIn(page);
+    await button(page, 'Continue').click();
+    await button(page, 'Set Up Later').click();
+    await expect(heading(page)).toHaveText('About you');
+    await page.getByLabel('Display name').fill('Marisol');
+    await button(page, 'Continue').click();
+    return w;
+  }
+  const BAR = '[data-live-bar]';
+  // The line of the strip that carries the profile message (the strip has others, such as collections that are not on this server).
+  const row = (page, re) => page.locator(BAR + ' > div').filter({ hasText: re });
+
+  for (const [name, plan, why] of [
+    ['the cross-origin refusal', [{ status: 403, json: { error: 'Cross-origin request blocked' } }], /does not accept profile changes made from this site/],
+    ['a 401', [{ status: 401, json: { error: 'The access token is invalid' } }], /your sign-in ended/],
+    ['a 422', [{ status: 422, json: { error: 'display_name is not valid' } }], /would not save your profile: display_name is not valid/]
+  ]) {
+    test(name + ' is said plainly, offers Skip for now, and is not sent twice', async ({ page }) => {
+      const w = await toAbout(page, plan);
+      await expect(page.locator(BAR)).toContainText(why);
+      await expect(row(page, why).getByRole('button')).toHaveText(['Skip for now']);
+      await row(page, why).getByRole('button', { name: 'Skip for now' }).click();
+      await expect(page.getByText(why)).toHaveCount(0);
+      await page.waitForTimeout(500);
+      expect(w.saves).toHaveLength(1);
+    });
+  }
+
+  test('a server error still offers Retry, after the page has tried three times', async ({ page }) => {
+    const e = () => ({ status: 503, json: {} });
+    const w = await toAbout(page, [e(), e(), e()]);
+    const r = row(page, /Your profile was not saved/);
+    await expect(r.getByRole('button', { name: 'Retry' })).toBeVisible({ timeout: 15000 });
+    await expect(r).toContainText('The server had a problem (503).');
+    expect(w.saves).toHaveLength(3);
+    await r.getByRole('button', { name: 'Retry' }).click();
+    await expect(page.locator(BAR)).toContainText('Your profile is saved.');
+    expect(w.saves).toHaveLength(4);
+  });
+});
+
+test.describe('what qwerty.social says about itself', () => {
+  const OB = '/Onboarding.dc.html';
+  const INSTANCE = (o = {}) => ({ uri: 'qwerty.social', title: 'Qwerty.social', short_description: '', description: '', version: '4.0.0 (compatible; Emissary)', stats: { user_count: 0, status_count: 0, domain_count: 0 }, registrations: false, approval_required: false, ...o });
+  const NODEINFO = (o = {}) => ({ version: '2.0', software: { name: 'emissary', version: '0.9.0' }, openRegistrations: false, usage: { users: { total: 4 } }, metadata: { nodeName: 'Qwerty.social', nodeDescription: '' }, ...o });
+  const serve = (page, inst, node) => qwertyServer(page, { routes: { 'GET /api/v1/instance': () => inst, 'GET /nodeinfo/2.0': () => node } });
+  const ok = json => ({ json });
+  // Get started, skip the interests, and stand on the step that shows the server.
+  async function toServer(page) {
+    await page.goto(OB);
+    await button(page, 'Get started').click();
+    await button(page, 'Set Up Later').click();
+    await expect(heading(page)).toHaveText('Where your account lives');
+  }
+  const FALSE_CLAIMS = /48K|run by|qwerty\. team|Official/;
+
+  test('a server that reports 4 people and closed registration is shown as that, and nothing else is made up', async ({ page }) => {
+    const { o } = await serve(page, ok(INSTANCE()), ok(NODEINFO()));
+    await page.goto(OB);
+    await expect(page.locator('[data-registration-closed]')).toBeVisible();
+    await expect(page.getByText(FALSE_CLAIMS)).toHaveCount(0);
+    // The count comes from the figure that is above zero: /api/v1/instance says 0, nodeinfo says 4
+    expect(o.calls.map(c => c.method + ' ' + c.path).sort()).toEqual(expect.arrayContaining(['GET /api/v1/instance', 'GET /nodeinfo/2.0']));
+    for (const c of o.calls.filter(c => c.path === '/api/v1/instance' || c.path === '/nodeinfo/2.0')) expect(c.auth).toBe('');
+  });
+
+  test('the server step shows the people count, registration, and a short description when the server gives them', async ({ page }) => {
+    await serve(page, ok(INSTANCE({ registrations: true, short_description: '<p>A small <b>test</b> server</p>' })), ok(NODEINFO({ openRegistrations: true })));
+    await toServer(page);
+    const card = page.locator('button:has-text("qwerty.social")').first();
+    await expect(card).toContainText('4 people · Registration open');
+    await expect(card).toContainText('A small test server');
+    await expect(page.getByText(FALSE_CLAIMS)).toHaveCount(0);
+    await expect(card.locator('b')).toHaveCount(0);
+  });
+
+  test('a server that does not say how many people or whether it takes sign-ups is shown as just its name', async ({ page }) => {
+    await serve(page, ok(INSTANCE({ registrations: undefined })), { status: 404, json: {} });
+    await toServer(page);
+    const card = page.locator('button:has-text("qwerty.social")').first();
+    await expect(card).not.toContainText(/people|person|Registration/);
+    await expect(button(page, 'Continue')).toBeVisible();
+  });
+
+  test('when neither answer can be read the page says only qwerty.social, and Get started stays', async ({ page }) => {
+    await serve(page, { status: 500, json: {} }, { status: 500, json: {} });
+    await page.goto(OB);
+    await expect(button(page, 'Get started')).toBeVisible();
+    await expect(page.locator('[data-registration-closed]')).toHaveCount(0);
+    await toServer(page);
+    const card = page.locator('button:has-text("qwerty.social")').first();
+    await expect(card).not.toContainText(/people|person|Registration/);
+    await expect(page.getByText(FALSE_CLAIMS)).toHaveCount(0);
+  });
+
+  test('markup and oversized text from the server is shown as short plain text', async ({ page }) => {
+    await serve(page, ok(INSTANCE({ title: '<img src=x onerror=alert(1)>' + 'x'.repeat(500), registrations: true, short_description: '<script>alert(1)</script>Hello ' + 'y'.repeat(900) })), ok(NODEINFO({ openRegistrations: true, usage: { users: { total: 'lots' } } })));
+    await toServer(page);
+    const card = page.locator('button:has-text("qwerty.social")').first();
+    await expect(card).toContainText('Hello');
+    await expect(card.locator('img[src="x"], script')).toHaveCount(0);
+    const text = await card.innerText();
+    expect(text.length).toBeLessThan(500);
+    expect(text).not.toMatch(/people|person/);
+  });
+
+  test('when registration is closed Create account is replaced by a plain explanation and Sign in', async ({ page }) => {
+    await serve(page, ok(INSTANCE()), ok(NODEINFO()));
+    await page.goto(OB);
+    const closed = page.locator('[data-registration-closed]');
+    await expect(closed).toContainText('New accounts on qwerty.social are closed right now');
+    await expect(button(page, 'Get started')).toHaveCount(0);
+    await expect(button(page, /Create account/)).toHaveCount(0);
+    await closed.getByRole('button', { name: 'Sign in' }).click();
+    await expect(button(page, 'Continue to qwerty.social to sign in')).toBeVisible();
+  });
+
+  test('registration open keeps Get started', async ({ page }) => {
+    await serve(page, ok(INSTANCE({ registrations: true })), ok(NODEINFO({ openRegistrations: true })));
+    await page.goto(OB);
+    await expect(button(page, 'Get started')).toBeVisible();
+    await expect(page.locator('[data-registration-closed]')).toHaveCount(0);
+  });
+
+  test('a person who reaches the create step while registration is closed is told so and goes nowhere', async ({ page }) => {
+    const { o, registers } = await serve(page, ok(INSTANCE()), ok(NODEINFO()));
+    // Where a person left off last time: the create-account step
+    await page.addInitScript(() => { try { localStorage.setItem('qwerty-ob-pos-b', JSON.stringify({ path: 'new', page: 'connect' })); } catch (e) { /* no storage */ } });
+    await page.goto(OB);
+    await expect(heading(page)).toHaveText('Continue on qwerty.social');
+    await expect(page.locator('[data-registration-closed], [data-handoff]').first()).toBeVisible();
+    await expect.poll(() => o.calls.some(c => c.path === '/nodeinfo/2.0')).toBe(true);
+    await page.waitForTimeout(300);
+    await button(page, 'Continue to qwerty.social to create your account').click();
+    await expect(page.getByText(/not taking new accounts/)).toBeVisible();
+    await expect(button(page, 'Sign in instead')).toBeVisible();
+    expect(registers).toEqual([]);
+    expect(o.authorizes).toHaveLength(0);
+  });
+
+  test('no page of the app says 48K people, "run by", or "qwerty. team" about the server', async ({ page }) => {
+    await serve(page, ok(INSTANCE({ registrations: true })), ok(NODEINFO({ openRegistrations: true })));
+    await toServer(page);
+    await expect(page.getByText(FALSE_CLAIMS)).toHaveCount(0);
+    await button(page, /I agree to these rules/).click();
+    await button(page, 'Continue').click();
+    await expect(heading(page)).toHaveText('Continue on qwerty.social');
+    await expect(page.getByText(FALSE_CLAIMS)).toHaveCount(0);
+    await expect(page.getByText('You’ll create your account on qwerty.social.')).toBeVisible();
+  });
+});
+
+test('the shipped copy makes no claim the server does not: no 48K people, and nobody said to run it', () => {
+  const here = fileURLToPath(new URL('.', import.meta.url));
+  for (const f of ['../Onboarding.dc.html', '../../ios/Qwerty/Features/Onboarding/OnboardingView.swift']) {
+    const src = readFileSync(join(here, f), 'utf8');
+    expect(src, f).not.toMatch(/48K people|qwerty\. · 48K|run by the qwerty\. team|qwerty\. team/);
+    expect(src, f).not.toMatch(/"Official"|'Official'/);
+  }
+});
+
+test.describe('the setup store', () => {
+  test('keeps at most twenty accounts, drops the oldest, never turns done into offered, and ignores what it cannot read', async ({ page }) => {
+    await page.goto('/Onboarding.dc.html');
+    const out = await page.evaluate(() => {
+      const s = QwertyAuth.setup, r = {};
+      localStorage.setItem('qwerty-onboarded', '1');
+      r.legacySeen = s.seen(); r.legacyState = s.state('qwerty.social/a1');
+      for (let i = 0; i < 25; i++) s.mark('qwerty.social/u' + i, 'd');
+      const m = JSON.parse(localStorage.getItem('qwerty-onboarded'));
+      r.keys = Object.keys(m); r.has0 = s.state('qwerty.social/u0'); r.has24 = s.state('qwerty.social/u24');
+      s.mark('qwerty.social/u24', 'o'); r.noDowngrade = s.state('qwerty.social/u24');
+      r.bad = [s.mark('', 'd'), s.mark('qwerty.social/x', 'z'), s.mark('x'.repeat(300), 'd'), s.state(''), s.state(undefined), s.state('__proto__'), s.state('constructor')];
+      localStorage.setItem('qwerty-onboarded', '{"qwerty.social/a":"d","qwerty.social/b":"yes","__proto__":"d"}');
+      r.odd = [s.state('qwerty.social/a'), s.state('qwerty.social/b'), s.seen()];
+      localStorage.setItem('qwerty-onboarded', 'not json'); r.junk = [s.seen(), s.state('qwerty.social/a')];
+      localStorage.removeItem('qwerty-onboarded'); r.empty = s.seen();
+      return r;
+    });
+    expect(out.legacySeen).toBe(true);
+    expect(out.legacyState).toBe('');
+    expect(out.keys).toHaveLength(20);
+    expect(out.keys[0]).toBe('qwerty.social/u5');
+    expect(out.has0).toBe('');
+    expect(out.has24).toBe('d');
+    expect(out.noDowngrade).toBe('d');
+    expect(out.bad).toEqual([false, false, false, '', '', '', '']);
+    expect(out.odd).toEqual(['d', '', true]);
+    expect(out.junk).toEqual([true, '']);
+    expect(out.empty).toBe(false);
+  });
+
+  test('an account is recorded against its own token only, and a new token starts without one', async ({ page }) => {
+    await open(page, world());
+    await signIn(page);
+    const out = await page.evaluate(() => {
+      const r = {}, rec = () => JSON.parse(sessionStorage.getItem('qwerty-live-token'));
+      r.stored = rec().a;
+      const s = QwertyAuth.session();
+      r.read = s.account;
+      r.badId = QwertyAuth.noteAccount(s, 'a b/../c');
+      r.afterBad = rec().a;
+      // A late answer for a token that is no longer the stored one changes nothing
+      const old = { ...s, token: 'tok_another_token_1' };
+      QwertyAuth.noteAccount(old, 'zzz');
+      r.afterLate = rec().a;
+      return r;
+    });
+    expect(out.stored).toBe('qwerty.social/a1');
+    expect(out.read).toBe('qwerty.social/a1');
+    expect(out.badId).toBe('');
+    expect(out.afterBad).toBe('qwerty.social/a1');
+    expect(out.afterLate).toBe('qwerty.social/a1');
+  });
+});

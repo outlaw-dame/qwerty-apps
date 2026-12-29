@@ -2224,10 +2224,20 @@ class Component extends DCLogic {
     });
     ov.querySelector('[data-vclose]').focus();
   }
+  // The live app's front door for setup. Nobody signed in and nothing remembered about this browser: the onboarding page, as a page of its
+  // own. Signed in: the feed stays, and setup is offered once for an account that has no setup state yet (the offer is written down
+  // before leaving, and only if it could be, so a browser that cannot remember it can never bounce between the two pages).
+  setupGate() {
+    const setup = QwertyAuth.setup;
+    if (!this.lfOn()) { if (!setup.seen()) location.replace('Onboarding.dc.html'); return; }
+    const sess = this.lf.sess, offer = key => { if (key && !this._gone && !setup.state(key) && setup.mark(key, 'o')) location.replace('Onboarding.dc.html?go=back'); };
+    if (sess.account) offer(sess.account); else QwertyAuth.learnAccount(sess).then(offer);
+  }
   onboard(flow, step) {
     if (this.obEl) return;
-    // The live onboarding signs people in, so it refuses to run in a frame. There it is a page of its own.
-    if (QwertyAuth.mode() === 'production') { location.assign('Onboarding.dc.html'); return; }
+    // The live onboarding signs people in, so it refuses to run in a frame. There it is a page of its own. `step` is where a signed-in
+    // person should land (the onboarding page only takes feed and interests, and ignores them for someone who is not signed in).
+    if (QwertyAuth.isLiveApp()) { location.assign('Onboarding.dc.html' + (step === 'feed' || step === 'interests' ? '?go=' + step : '')); return; }
     const p = this.params(), f = document.createElement('iframe');
     f.src = 'Onboarding.dc.html?embed=1&flow=' + flow + '&theme=' + p.theme + '&mode=' + (this.mode || 'light') + '&accent=' + (this.accent || 'purple') + (p.framed ? '&frame=1' : '') + (step ? '&path=link&step=' + step + '&until=feed' : '');
     f.title = 'Welcome to qwerty.'; f.setAttribute('data-onboarding', '');
@@ -6057,8 +6067,7 @@ class Component extends DCLogic {
     if (vq && this.VID[vq]) setTimeout(() => { const p = this.prog[vq]; this.np = { id: vq, t: p ? p.t : 0, playing: false, mode: 'video' }; document.documentElement.classList.add('ani-np'); this.forceUpdate(); this.vpOpen(); const vpp = this.qp().get('vpp'); if (vpp) { const [kd, sz] = vpp.split('-'); this.vpPanel(kd, sz || 'half'); } }, 400);
     root.addEventListener('timeupdate', ev => { const v = ev.target; if (!v.matches || !v.matches('[data-vprev]') || !v.duration) return; const b = v.parentNode.querySelector('[data-vbar]'); if (b) b.style.width = (v.currentTime / v.duration * 100) + '%'; }, true);
     const ob = this.qp().get('onboard'); let seen = true; try { seen = !!localStorage.getItem('qwerty-onboarded'); } catch (e) {}
-    // The live app: someone signed in stays here with their feed. Only a first visit without a sign-in goes to the onboarding page.
-    if (QwertyAuth.mode() === 'production') { if (!seen && !this.lfOn() && window.parent === window) location.replace('Onboarding.dc.html'); }
+    if (QwertyAuth.isLiveApp()) { if (window.parent === window) this.setupGate(); }
     else if (ob) this.onboard(ob === 'a' ? 'a' : 'b');
     else if (!seen && window.parent === window && !this.qp().get('route')) this.onboard('b');
     root.addEventListener('pointerdown', e => {

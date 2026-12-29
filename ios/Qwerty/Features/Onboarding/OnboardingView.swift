@@ -141,10 +141,10 @@ struct OnboardingView: View {
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .firstTextBaseline) {
                 Text(QwertyOAuth.instanceName).font(.headline).foregroundStyle(p.fg1)
-                Text("Official").font(.caption.weight(.bold)).textCase(.uppercase).padding(.horizontal, 8).padding(.vertical, 3)
+                Text("Home server").font(.caption.weight(.bold)).textCase(.uppercase).padding(.horizontal, 8).padding(.vertical, 3)
                     .background(p.accent.opacity(0.14), in: Capsule()).foregroundStyle(p.fg1)
             }
-            Text("The main server for readers and writers, run by the qwerty. team.").font(.subheadline).foregroundStyle(p.fg2)
+            Text("The server your qwerty. account lives on.").font(.subheadline).foregroundStyle(p.fg2)
             Link("Read the qwerty.social rules", destination: QwertyOAuth.rulesURL).font(.subheadline.weight(.semibold))
                 .frame(minHeight: 44, alignment: .leading)
         }
@@ -155,7 +155,7 @@ struct OnboardingView: View {
 
     private var handoffPoints: some View {
         let first = intent == .create
-            ? ["You’ll create your account on qwerty.social. It is run by the qwerty. team.", "Then qwerty.social will ask you to allow qwerty. to read and write for you. If you finish creating the account and land on a sign-in page, sign in there and the same question follows."]
+            ? ["You’ll create your account on qwerty.social.", "Then qwerty.social will ask you to allow qwerty. to read and write for you. If you finish creating the account and land on a sign-in page, sign in there and the same question follows."]
             : ["You’ll sign in on qwerty.social, which is where your account lives.", "Then qwerty.social will ask you to allow qwerty. to read and write for you."]
         return VStack(alignment: .leading, spacing: 8) {
             ForEach(first + ["qwerty. never sees your password. You can sign out here whenever you like."], id: \.self) { line in
