@@ -10,14 +10,14 @@ const live = page => page.locator('[data-lf="subs"] [data-lf-id]');
 
 test.beforeEach(async ({ page }) => { await isolate(page); });
 
-// qwerty.social as it is today: the plain home timeline, and 404 for the routes only our own Emissary has.
+// qwertysns.com as it is today: the plain home timeline, and 404 for the routes only our own Emissary has.
 async function signIn(page) {
   const api = accountApi({ display_name: 'Mara' });
   const srv = await qwertyServer(page, { routes: { ...api.routes, ['GET ' + PLAIN]: () => pg([status(2), status(1)]) } });
   await page.goto(OB);
   await button(page, /I already have an account/).click();
-  await button(page, 'Continue to qwerty.social to sign in').click();
-  await expect(page.getByText('You’re signed in as @mara@qwerty.social.')).toBeVisible();
+  await button(page, 'Continue to qwertysns.com to sign in').click();
+  await expect(page.getByText('You’re signed in as @mara@qwertysns.com.')).toBeVisible();
   return { ...srv, api };
 }
 async function onFeed(page) {

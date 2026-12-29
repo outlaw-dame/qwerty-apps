@@ -39,7 +39,7 @@ After the files are live, `curl -sI https://qwertysns.com/.well-known/apple-app-
 
 ## Cloudflare Worker
 
-`cloudflare/` serves the app at `https://qwertysns.com/app/` and the two association files from Cloudflare's edge. People sign in to `qwerty.social`, a separate server this project does not run; nothing here is deployed to it. Nothing in this folder has been deployed yet. It needs a Cloudflare account, and the code was only run locally (tests, `wrangler deploy --dry-run` and `wrangler dev --local`).
+The Worker serves `https://qwertysns.com/app/` and the two association files. Sign-in and API routes pass through to the Railway origin on the same host. Keep the Worker route and proxied origin together. Do not enable public registration as part of an app deployment.
 
 What it does:
 

@@ -2,7 +2,7 @@
 
 `Onboarding.dc.html` has three ways to run:
 
-- **Production (no query).** The guided onboarding. qwerty.social is the only server. The person signs in or creates an account on qwerty.social with OAuth 2 (authorization code, PKCE S256) and the page gets an access token for `read write`. There is no token field and no Connect button. See "Production sign-in" below.
+- **Production (no query).** The guided onboarding. qwertysns.com is the only server. The person signs in or creates an account on qwertysns.com with OAuth 2 (authorization code, PKCE S256) and the page gets an access token for `read write`. There is no token field and no Connect button. See "Production sign-in" below.
 - **Demo (`?demo=1`, `step=`, `frame=1`, `embed=1`).** The design on sample data. No server calls.
 - **Developer mode (`?live=<server address>`).** Sections 1 to 4 below describe this mode: you paste an access token for any Emissary server you control. It is for testing against a dev server and is **not what people use**. It shows a "Developer mode: token paste. Not used in production." line. Without `?live=` none of it is reachable.
 
@@ -18,18 +18,22 @@ If a call fails after three tries, or the server has nothing to suggest, that li
 
 ## Production sign-in
 
+The browser app now uses qwertysns.com for authorization, token exchange and API calls. Accounts on qwerty.social are separate. Users must sign in again with an existing account on the new server. Never forward a previous token or copy credentials between servers. Leave registration closed during acceptance.
+
+Before rollout, open /app/ in a clean browser. Check the sign-in form, cancellation and return with a test member, then verify refresh, a second tab, sign-out and the absence of credentials in URLs and logs. Use disposable data for write tests. A successful Worker deployment alone cannot establish that the server accepted a sign-in.
+
 The page is a public client. Its `client_id` is the address of `pwa/oauth/client.json` as served next to the page, and Emissary fetches that document at the consent screen, so nothing is registered and no secret is involved. The flow, step by step:
 
-1. Get started goes to `https://qwerty.social/register?next=...`, which returns to the authorize request below once the account exists. I already have an account goes straight to `https://qwerty.social/oauth/authorize` with `response_type=code`, `scope=read write`, `state`, a PKCE S256 `code_challenge` and the page's own address as `redirect_uri`.
+1. Get started goes to `https://qwertysns.com/register?next=...`, which returns to the authorize request below once the account exists. I already have an account goes straight to `https://qwertysns.com/oauth/authorize` with `response_type=code`, `scope=read write`, `state`, a PKCE S256 `code_challenge` and the page's own address as `redirect_uri`.
 2. If the person is signed out, Emissary shows its own sign-in page and then the consent screen. The page never sees a password.
 3. Emissary sends the browser back with `code`, `state` and `iss`. The page checks `state` and `iss`, removes them from the address bar, and trades the code at `POST /oauth/token` (one form POST, no custom headers, so no preflight). The access token is kept in `sessionStorage` for the tab. No refresh token is kept: after an hour the page shows "Your sign-in ended. Sign in again."
 4. Sign out calls `POST /oauth/revoke` and forgets the token.
 
 To try it, the page has to be on https, or on localhost or 127.0.0.1 so that Emissary can fetch the client document from it. In production the page is served at `https://qwertysns.com/app/` and `oauth/client.json` already names those addresses; the `client_id` inside the file must be the exact address it is fetched from and each `redirect_uris` entry an exact return address. Create account goes to `/register?next=<the authorize request>` first. More in `NOTES.md`, "Guided onboarding (production)".
 
-Checks that need no server: `tests/oauth-core.spec.js` (the exchange against a mock that checks PKCE the way Emissary does) and `tests/guided-production.spec.js` (the steps around it, with `page.route` standing in for qwerty.social).
+Checks that need no server: `tests/oauth-core.spec.js` (the exchange against a mock that checks PKCE the way Emissary does) and `tests/guided-production.spec.js` (the steps around it, with `page.route` standing in for qwertysns.com).
 
-**Against a real Emissary.** The page's instance is fixed to `https://qwerty.social`, so to point it at a local Emissary you need a copy of the page with `QWERTY_CONFIG.instance` set to the local address (for example `http://localhost:8080`) and a copy of `oauth/client.json` naming the address that copy is served from. Do not commit either. Create a user with a password through Emissary's admin and password-reset forms, since a default local server has no sign-up. Then walk through sign-in, consent, the return, a deny, a revoke (`POST /oauth/revoke`) and a reload. What happened on 16 Dec 2026 is in `NOTES.md`. One result matters for anyone testing this: **a POST from the page to Emissary on another origin is refused with 403**, so follow and unfollow only work when the page is served from the same origin as Emissary (section 1). Reads work.
+**Against a real Emissary.** The page's instance is fixed to `https://qwertysns.com`, so to point it at a local Emissary you need a copy of the page with `QWERTY_CONFIG.instance` set to the local address (for example `http://localhost:8080`) and a copy of `oauth/client.json` naming the address that copy is served from. Do not commit either. Create a user with a password through Emissary's admin and password-reset forms, since a default local server has no sign-up. Then walk through sign-in, consent, the return, a deny, a revoke (`POST /oauth/revoke`) and a reload. What happened on 16 Dec 2026 is in `NOTES.md`. One result matters for anyone testing this: **a POST from the page to Emissary on another origin is refused with 403**, so follow and unfollow only work when the page is served from the same origin as Emissary (section 1). Reads work.
 
 ## 1. Same origin (needed for follow and dismiss; developer mode and real-server checks)
 

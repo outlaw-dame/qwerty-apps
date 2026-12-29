@@ -117,9 +117,9 @@ test.describe('what the policy allows', () => {
     expect(wav.subarray(44).every(b => b === 0x80)).toBe(true);
   });
 
-  test('the onboarding page reaches qwerty.social and nobody else', () => {
-    expect(onboarding['connect-src']).toEqual(["'self'", 'https://qwerty.social']);
-    expect(onboarding['img-src']).toEqual(["'self'", 'data:', 'blob:', 'https://qwerty.social']);
+  test('the onboarding page reaches qwertysns.com and nobody else', () => {
+    expect(onboarding['connect-src']).toEqual(["'self'", 'https://qwertysns.com']);
+    expect(onboarding['img-src']).toEqual(["'self'", 'data:', 'blob:', 'https://qwertysns.com']);
     expect(onboarding['frame-ancestors']).toEqual(["'self'"]);
     expect(headersFor('/Onboarding.dc.html')['X-Frame-Options']).toBe('SAMEORIGIN');
   });

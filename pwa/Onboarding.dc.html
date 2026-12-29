@@ -275,7 +275,7 @@ button:focus-visible,a:focus-visible,[data-focus-msg]:focus-visible{outline:2px 
                   <button onClick="{{ pickRec }}" style="{{ v.recStyle }}">
                     <span style="display:flex;align-items:center;gap:12px;width:100%">
                       <img src="media/photos/qwerty-srv-120x120.avif" alt="" style="flex:none;width:40px;height:40px;border-radius:12px;object-fit:cover;background:var(--bg-elevated)">
-                      <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><span style="font-size:17px;font-weight:600;line-height:1.25">qwerty.social</span><span style="font-size:13px;line-height:1.35;color:var(--fg3)">{{ v.recMeta }}</span></span>
+                      <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><span style="font-size:17px;font-weight:600;line-height:1.25">qwertysns.com</span><span style="font-size:13px;line-height:1.35;color:var(--fg3)">{{ v.recMeta }}</span></span>
                       <i class="{{ v.recRadio }}" style="flex:none;font-size:24px;color:var(--fg1)"></i>
                     </span>
                     <span style="display:flex;align-items:center;gap:8px;width:100%;flex-wrap:wrap"><span style="height:22px;padding:0 8px;border-radius:999px;display:flex;align-items:center;background:color-mix(in srgb,var(--ani-accent) 12%,transparent);font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--fg1)">{{ v.recBadge }}</span><span style="flex:1;min-width:180px;font-size:14px;line-height:1.4;color:var(--fg2);text-wrap:pretty">{{ v.recText }}</span></span>
@@ -427,7 +427,7 @@ button:focus-visible,a:focus-visible,[data-focus-msg]:focus-visible{outline:2px 
                     <input value="{{ name }}" onChange="{{ setName }}" onKeyDown="{{ keyNext }}" type="text" autoComplete="name" aria-label="Display name" placeholder="Display name" style="flex:1;min-width:0;height:100%;border:0;outline:none;background:transparent;font-family:inherit;font-size:17px;color:var(--fg1)">
                   </div>
                   <sc-if value="{{ v.pfProblem }}"><div data-profile-problem role="alert" style="padding:0 4px;font-size:14px;font-weight:500;color:var(--sys-red,#C0392B)">{{ v.pfProblem }}</div></sc-if>
-                  <sc-if value="{{ v.pfHandle }}"><div style="padding:0 4px;font-size:14px;color:var(--fg3)">Your username is {{ v.pfHandle }}. It is set on qwerty.social.</div></sc-if>
+                  <sc-if value="{{ v.pfHandle }}"><div style="padding:0 4px;font-size:14px;color:var(--fg3)">Your username is {{ v.pfHandle }}. It is set on qwertysns.com.</div></sc-if>
                   <sc-if value="{{ v.showHandle }}">
                   <div style="height:56px;border-radius:16px;background:var(--bg-recess);box-shadow:inset 0 0 0 1px var(--line);display:flex;align-items:center;gap:2px;padding:0 16px">
                     <span style="flex:none;font-size:17px;color:var(--fg3)">@</span>
@@ -930,7 +930,7 @@ class Component extends DCLogic {
   avSwap = im => { const fb = im && im.tagName === 'IMG' && im.getAttribute('data-fallback'); if (!fb || fb.indexOf('{{') >= 0 || im.dataset.fb) return; im.dataset.fb = '1'; im.src = fb; };
   onImgErr = e => this.avSwap(e.target);
   SRV = [
-    { d: 'qwerty.social', desc: 'A server for readers and writers, running Emissary.', members: '', lang: 'English', cat: 'Writing' },
+    { d: 'qwertysns.com', desc: 'A server for readers and writers, running Emissary.', members: '', lang: 'English', cat: 'Writing' },
     { d: 'writers.pub', desc: 'A small server for working writers, editors and translators.', members: '6.2K', lang: 'English', cat: 'Writing', approval: true },
     { d: 'journa.host', desc: 'For journalists and newsrooms. Verified members only.', members: '9.8K', lang: 'English', cat: 'Journalism', approval: true },
     { d: 'mastodon.social', desc: 'The original Mastodon server, run by Mastodon gGmbH.', members: '2.6M', lang: 'Many languages', cat: 'General' },
@@ -942,7 +942,7 @@ class Component extends DCLogic {
   HOSTS = [
     ['mastodon.social', 'Mastodon · 2.6M people', 'fedi'], ['mastodon.online', 'Mastodon · 190K people', 'fedi'], ['mas.to', 'Mastodon · 180K people', 'fedi'], ['mstdn.social', 'Mastodon · 230K people', 'fedi'],
     ['hachyderm.io', 'Mastodon · 52K people', 'fedi'], ['fosstodon.org', 'Mastodon · 60K people', 'fedi'], ['mastodon.art', 'Mastodon · 31K people', 'fedi'], ['social.coop', 'Mastodon · 4.1K people', 'fedi'],
-    ['qwerty.social', 'Emissary', 'fedi'], ['ani.social', 'qwerty. · 12K people', 'fedi'], ['writing.exchange', 'Mastodon · 9K people', 'fedi'], ['pixelfed.social', 'Pixelfed · 110K people', 'fedi'],
+    ['qwertysns.com', 'Emissary', 'fedi'], ['ani.social', 'qwerty. · 12K people', 'fedi'], ['writing.exchange', 'Mastodon · 9K people', 'fedi'], ['pixelfed.social', 'Pixelfed · 110K people', 'fedi'],
     ['peertube.film', 'PeerTube · video', 'fedi'], ['misskey.io', 'Misskey · 500K people', 'fedi'], ['bsky.social', 'Bluesky', 'bsky'], ['blacksky.app', 'Bluesky host', 'bsky']
   ];
   XSRV = [
@@ -983,7 +983,7 @@ class Component extends DCLogic {
     const why = [m.length && 'Fits ' + m.slice(0, 2).join(' · '), lm.length && 'In ' + lm.join(' & '), rm.length && rm.join(' · ')].filter(Boolean).join(' · ');
     return { score: m.length + 2 * lm.length + 2 * rm.length, why };
   }
-  SRVT = { 'qwerty.social': ['Essays', 'Fiction', 'Writing', 'Books', 'Podcasts'], 'writers.pub': ['Fiction', 'Writing', 'Essays', 'Academia', 'Books'], 'journa.host': ['Local news', 'Politics', 'Global Politics', 'Criminology'], 'hachyderm.io': ['Tech', 'AI', 'Accessibility'], 'mastodon.art': ['Art', 'Photography', 'Design'], 'social.coop': ['Climate', 'Eco-friendly', 'Business & Finance'], 'mstdn.ca': ['Local news'] };
+  SRVT = { 'qwertysns.com': ['Essays', 'Fiction', 'Writing', 'Books', 'Podcasts'], 'writers.pub': ['Fiction', 'Writing', 'Essays', 'Academia', 'Books'], 'journa.host': ['Local news', 'Politics', 'Global Politics', 'Criminology'], 'hachyderm.io': ['Tech', 'AI', 'Accessibility'], 'mastodon.art': ['Art', 'Photography', 'Design'], 'social.coop': ['Climate', 'Eco-friendly', 'Business & Finance'], 'mstdn.ca': ['Local news'] };
   srvHits(x, s) { return (x.t || this.SRVT[x.d] || []).filter(t => s.topics[t]); }
   BOLD = { color: 'var(--fg1)', fontWeight: 700 };
   REG = { color: 'var(--fg2)' };
@@ -998,7 +998,7 @@ class Component extends DCLogic {
   // The address check, token handling and request with retry are shared with the Newsfeed page: live-core.js.
   lvInit(p) {
     this.lv = null; this.lvBad = false;
-    // Production talks to qwerty.social only. A person who signed in earlier in this tab has their token back; nobody else has one.
+    // Production talks to qwertysns.com only. A person who signed in earlier in this tab has their token back; nobody else has one.
     if (this.prod) { const o = this.guarded ? null : QwertyAuth.session(); if (o) this.lvAdopt({ ...o, ok: true }); return; }
     const o = QwertyLive.open(p.get('live'));
     if (!o) return;
@@ -1143,7 +1143,7 @@ class Component extends DCLogic {
     this.setState(st => ({ [bucket]: { ...st[bucket], [key]: on }, ...(!on && packId ? { packs: { ...st.packs, [packId]: false } } : {}) }));
     return true;
   }
-  // A follow or unfollow that failed. A write that qwerty.social refused as cross-origin (e.crossOrigin) is a 403 too, but the token is
+  // A follow or unfollow that failed. A write that qwertysns.com refused as cross-origin (e.crossOrigin) is a 403 too, but the token is
   // fine there: live-core.js never calls lvForget for it, so the row just offers Retry and the message says nothing was changed.
   lvFail(key, what, e) {
     const lv = this.lv;
@@ -1269,7 +1269,7 @@ class Component extends DCLogic {
     });
     if (lv.note) line(lv.note);
     if (lv.msg) line(lv.msg);
-    return { on: dev || lines.length > 0, dev, title: dev ? 'Live: ' + lv.origin : 'qwerty.social', needToken: dev && lv.ok && !lv.token, needConfirm: dev && !lv.ok, host: lv.origin, lines };
+    return { on: dev || lines.length > 0, dev, title: dev ? 'Live: ' + lv.origin : 'qwertysns.com', needToken: dev && lv.ok && !lv.token, needConfirm: dev && !lv.ok, host: lv.origin, lines };
   }
   lev(a, b) { const m = []; for (let i = 0; i <= a.length; i++) { m[i] = [i]; for (let j = 1; j <= b.length; j++) m[i][j] = i ? Math.min(m[i - 1][j] + 1, m[i][j - 1] + 1, m[i - 1][j - 1] + (a[i - 1] === b[j - 1] ? 0 : 1)) : j; } return m[a.length][b.length]; }
   fz(q, t) {
@@ -1723,24 +1723,24 @@ class Component extends DCLogic {
   };
   BLOCKS = { server: ['server'], rules: ['rules'], account: ['account'], verify: ['verify'], profile: ['profile'], about: ['bio', 'writer'], topics: ['topics'], packs: ['packs'], creators: ['creators'], safety: ['safety'], people: ['people'], notify: ['notify'], appearance: ['appearance'], signin: ['signin'], back: ['back'], done: ['done'], home: ['server', 'rules'], you: ['profile', 'bio', 'writer'], interests: ['topics'], feed: ['packs', 'creators', 'people'], touches: ['notify', 'appearance'] };
   BSTEPS = { new: [['interests', 'Interests'], ['home', 'Server'], ['account', 'Account'], ['verify', 'Verify email'], ['you', 'About you'], ['feed', 'Your feed'], ['safety', 'Curation & safety'], ['touches', 'Finishing touches']], signin: [['signin', 'Sign in'], ['back', 'Your account']], link: [['signin', 'Sign in'], ['back', 'Your account'], ['interests', 'Interests'], ['feed', 'Your feed'], ['safety', 'Curation & safety'], ['touches', 'Finishing touches']] };
-  // Production (the default page): qwerty.social is the only server and the account is made or signed in to there, so the design's
-  // account and email code steps are left out, and the profile step comes after the return. The person leaves for qwerty.social at 'connect' (or 'signin') and comes back.
+  // Production (the default page): qwertysns.com is the only server and the account is made or signed in to there, so the design's
+  // account and email code steps are left out, and the profile step comes after the return. The person leaves for qwertysns.com at 'connect' (or 'signin') and comes back.
   PFLOW = {
     b: { new: ['welcome', 'interests', 'home', 'connect', 'you', 'feed', 'safety', 'touches', 'done'], signin: ['welcome', 'signin', 'back'], link: ['welcome', 'signin', 'back', 'interests', 'you', 'feed', 'safety', 'touches', 'done'] }
   };
   PBSTEPS = { new: [['interests', 'Interests'], ['home', 'Your instance'], ['connect', 'Account'], ['you', 'About you'], ['feed', 'Your feed'], ['safety', 'Curation & safety'], ['touches', 'Finishing touches']], signin: [['signin', 'Sign in'], ['back', 'Your account']], link: [['signin', 'Sign in'], ['back', 'Your account'], ['interests', 'Interests'], ['you', 'About you'], ['feed', 'Your feed'], ['safety', 'Curation & safety'], ['touches', 'Finishing touches']] };
-  // About you keeps the design's name, picture and bio. The username is chosen on qwerty.social, and the writer options are not saved by this step.
+  // About you keeps the design's name, picture and bio. The username is chosen on qwertysns.com, and the writer options are not saved by this step.
   PBLOCKS = { connect: ['handoff'], signin: ['handoff'], you: ['profile', 'bio'] };
   OPTIONAL = ['about', 'interests', 'topics', 'packs', 'creators', 'people', 'safety'];
   TINT = { connect: 'var(--slate-500,#33456E)', server: 'var(--slate-500,#33456E)', home: 'var(--slate-500,#33456E)', rules: 'var(--spine-500,#8E2F2F)', account: 'var(--ochre-500,#9A5410)', verify: 'var(--sage-500,#3F6B4C)', profile: 'var(--slate-500,#33456E)', you: 'var(--slate-500,#33456E)', about: 'var(--spine-500,#8E2F2F)', topics: 'var(--ochre-500,#9A5410)', interests: 'var(--ochre-500,#9A5410)', feed: 'var(--ochre-500,#9A5410)', packs: 'var(--sage-500,#3F6B4C)', creators: 'var(--spine-500,#8E2F2F)', people: 'var(--sage-500,#3F6B4C)', safety: 'var(--spine-500,#8E2F2F)', notify: 'var(--sys-orange,#C9622A)', touches: 'var(--slate-500,#33456E)', appearance: 'var(--slate-500,#33456E)', signin: 'var(--slate-500,#33456E)', done: 'var(--sage-500,#3F6B4C)', back: 'var(--sage-500,#3F6B4C)' };
   ACC = { purple: { l: ['#5865F2', '#FFFFFF', '#5865F2'], d: ['#5865F2', '#FFFFFF', '#949CF7'] }, music: { l: ['#FA243C', '#FFFFFF', '#D61F33'], d: ['#FA243C', '#FFFFFF', '#FF6B7A'] }, ink: { l: ['#14141A', '#F5F4F1', '#3D5A99'], d: ['#EAEAEE', '#101013', '#9DB2E6'] }, claret: { l: ['#8E2F2F', '#FFFFFF', '#8E2F2F'], d: ['#E27C72', '#1A0E0D', '#E9948B'] }, ochre: { l: ['#9A5410', '#FFFFFF', '#9A5410'], d: ['#E8A75A', '#1E1408', '#EDB676'] }, sage: { l: ['#3F6B4C', '#FFFFFF', '#3F6B4C'], d: ['#86BC95', '#0D1A11', '#9CCAA9'] }, slate: { l: ['#33456E', '#FFFFFF', '#33456E'], d: ['#93A6D9', '#0E1322', '#A9B9E3'] }, blue: { l: ['#0060DF', '#FFFFFF', '#0060DF'], d: ['#4C9DFF', '#06101F', '#6AAEFF'] } };
 
-  state = { page: 'welcome', path: 'new', hist: [], w: (typeof window !== 'undefined' && window.innerWidth) || 390, server: 'qwerty.social', srvOpen: false, srvQ: '', srvCat: 'All', what: false, agree: false,
+  state = { page: 'welcome', path: 'new', hist: [], w: (typeof window !== 'undefined' && window.innerWidth) || 390, server: 'qwertysns.com', srvOpen: false, srvQ: '', srvCat: 'All', what: false, agree: false,
     email: '', pw: '', pwShow: false, code: '', resent: false, name: '', handle: '', bio: '', avatar: -1, banner: -1, avUrl: '', hdUrl: '', picErr: '', writer: false, pub: '', pubPaid: false, creator: false, makes: {}, org: false, bot: false, botShow: 'none', botOp: '', botContact: '', packOpen: {}, follows: {}, tagSheet: false, tagAsked: false, tagConsent: null, sens: 'blur', cwMode: 'collapse', filt: { Spoilers: { sem: true, act: 'warn', dur: 'forever', scope: 'all', whole: false, exFollow: true, ctx: { home: true, notif: true, public: true, thread: true, profile: false }, off: {} } }, filtOpen: 'Spoilers', filtQ: '', safe: { newAccts: true, dmFollow: true, quotes: true }, orgName: '', orgKind: 'Newsroom',
     topics: {}, langs: { [({ es: 'Spanish', fr: 'French', de: 'German', it: 'Italian', pt: 'Portuguese', nl: 'Dutch', ja: 'Japanese', cy: 'Welsh', ar: 'Arabic', hi: 'Hindi' })[(navigator.language || 'en').slice(0, 2)] || 'English']: true }, regions: {}, packs: {}, subs: {}, notif: null, nrows: { replies: true, posts: true, follows: false }, look: 'light',
     si: '', siFocus: false, siPw: '', siStage: 'id', auth: null, authBusy: false, perm: false, acct: null };
 
-  // qwerty.social is the only server offered (no suggestions, no other-server picker). The old picker is only for design review:
+  // qwertysns.com is the only server offered (no suggestions, no other-server picker). The old picker is only for design review:
   // ?servers=all brings it back in demo mode, and nowhere else.
   get qOnly() { try { return !(this.om === 'demo' && this.q().get('servers') === 'all'); } catch (e) { return true; } }
   // 'production' (default), 'dev' (?live=, token paste) or 'demo' (design review, no server). live-core.js decides.
@@ -1759,7 +1759,7 @@ class Component extends DCLogic {
       this.FLOW = this.PFLOW; this.BSTEPS = this.PBSTEPS; this.BLOCKS = { ...this.BLOCKS, ...this.PBLOCKS };
       // Read the sign-in answer (if there is one) before anything else looks at the address. It is also removed from the address bar here.
       this.cb = this.guarded ? null : QwertyAuth.takeCallback();
-      // A page restored from the back/forward cache still says "Opening qwerty.social" otherwise.
+      // A page restored from the back/forward cache still says "Opening qwertysns.com" otherwise.
       this.onShow = e => { if (e.persisted) this.setState({ hoBusy: '' }); };
       window.addEventListener('pageshow', this.onShow);
     }
@@ -1851,7 +1851,7 @@ class Component extends DCLogic {
     const m = v.match(/^(@?)([^@\s]+)@([a-z0-9-]+(\.[a-z0-9-]+)+)$/);
     if (m) {
       const [, at, user, dom] = m;
-      if (!at && (this.EMAIL.includes(dom) || dom === 'qwerty.social')) return { kind: 'qwerty', user, domain: dom, email: user + '@' + dom };
+      if (!at && (this.EMAIL.includes(dom) || dom === 'qwertysns.com')) return { kind: 'qwerty', user, domain: dom, email: user + '@' + dom };
       if (isB(dom)) return { kind: 'bsky', user, domain: dom, handle: user + '.' + dom };
       return { kind: 'fedi', user, domain: dom, info: host(dom) };
     }
@@ -1928,7 +1928,7 @@ class Component extends DCLogic {
     }
     this.nextPage();
   };
-  // ---- About you: saving the profile on qwerty.social (production only) ----
+  // ---- About you: saving the profile on qwertysns.com (production only) ----
   // `pf` holds what cannot live in state: the picked pictures (File objects, kept until they are saved) and the request in flight.
   avFileRef = React.createRef();
   hdFileRef = React.createRef();
@@ -1996,25 +1996,25 @@ class Component extends DCLogic {
   pfFail(err) {
     const status = err && err.status, edit = () => { if (this.state.page !== 'you') this.go('you'); }, retry = () => this.pfSave();
     let o;
-    if (err && err.local && status === 403) { this.lvForget(403); o = { text: 'qwerty.social did not give this app permission to change your profile, so nothing was saved. Sign in again and allow read and write.' }; }
+    if (err && err.local && status === 403) { this.lvForget(403); o = { text: 'qwertysns.com did not give this app permission to change your profile, so nothing was saved. Sign in again and allow read and write.' }; }
     else if (err && err.local) o = { text: 'Your profile was not saved because you are not signed in.' };
     else if (err && err.crossOrigin) o = { text: err.message, go: retry, label: 'Retry' };
     else if (status === 401) o = { text: 'Your profile was not saved because your sign-in ended. Sign in again, then fill it in once more.' };
-    else if (status === 403) o = { text: 'qwerty.social did not give this app permission to change your profile, so nothing was saved. Sign in again and allow read and write.' };
-    else if (status === 422) o = { text: 'qwerty.social would not save your profile' + (err.detail ? ': ' + err.detail : '.') + ' Nothing was changed.', go: edit, label: 'Edit profile' };
-    else if (status === 400 || status === 413) o = { text: 'qwerty.social could not use that picture. Nothing was changed.', go: edit, label: 'Edit profile' };
-    else if (status >= 400 && status < 500 && status !== 429) o = { text: 'qwerty.social refused to save your profile (' + status + '). Nothing was changed.', go: edit, label: 'Edit profile' };
+    else if (status === 403) o = { text: 'qwertysns.com did not give this app permission to change your profile, so nothing was saved. Sign in again and allow read and write.' };
+    else if (status === 422) o = { text: 'qwertysns.com would not save your profile' + (err.detail ? ': ' + err.detail : '.') + ' Nothing was changed.', go: edit, label: 'Edit profile' };
+    else if (status === 400 || status === 413) o = { text: 'qwertysns.com could not use that picture. Nothing was changed.', go: edit, label: 'Edit profile' };
+    else if (status >= 400 && status < 500 && status !== 429) o = { text: 'qwertysns.com refused to save your profile (' + status + '). Nothing was changed.', go: edit, label: 'Edit profile' };
     else o = { text: 'Your profile was not saved. ' + QwertyLive.words(status || 0), go: retry, label: 'Retry' };
     this.pfSet({ st: 'error', ...o });
   }
 
-  // ---- Sign in and create account on qwerty.social (production) ----
+  // ---- Sign in and create account on qwertysns.com (production) ----
   choiceKey = 'qwerty-ob-choices';
   // Set once setup is finished or skipped on this device. The first sign-in here goes through setup, later ones go straight to reading.
   setUpKey = 'qwerty-onboarded';
   get isSetUp() { try { return !!localStorage.getItem(this.setUpKey); } catch (e) { return false; } }
   gateOf(path) { return this.FLOW.b[path].includes('connect') ? 'connect' : 'signin'; }
-  // The interests the person picked before leaving for qwerty.social. Only topic names from the page's own list come back, and
+  // The interests the person picked before leaving for qwertysns.com. Only topic names from the page's own list come back, and
   // nothing secret is kept: this is per tab and cleared when the person finishes or signs out.
   saveChoices() {
     const s = this.state;
@@ -2030,7 +2030,7 @@ class Component extends DCLogic {
     } catch (e) { return {}; }
   }
   // Where the person starts in production: the step they were on (only up to the sign-in step unless they are signed in), and
-  // whatever the return from qwerty.social said. A code is traded after the first render (prodExchange).
+  // whatever the return from qwertysns.com said. A code is traded after the first render (prodExchange).
   prodInit(init) {
     const F = this.FLOW.b, cb = this.cb;
     Object.assign(init, this.loadChoices());
@@ -2077,16 +2077,16 @@ class Component extends DCLogic {
     const who = this.lvAcct(raw), n = x => Number.isSafeInteger(x) && x >= 0 ? x : undefined;
     // What the server holds now, so only a real change is sent later. The plain-text bio comes from `source.note`; without it the baseline is empty.
     const profile = { name: QwertyLive.text(raw && raw.display_name, 100), note: QwertyLive.cleanNote(raw && raw.source && raw.source.note).value };
-    if (!who || this.gone) return { error: 'qwerty.social sent an account this page cannot read. Try again.' };
-    const acct = { name: who.name, handle: who.handle, host: 'qwerty.social', via: 'qwerty', avatar: who.avatar, profile, following: n(raw.following_count), followers: n(raw.followers_count), posts: n(raw.statuses_count) };
+    if (!who || this.gone) return { error: 'qwertysns.com sent an account this page cannot read. Try again.' };
+    const acct = { name: who.name, handle: who.handle, host: 'qwertysns.com', via: 'qwerty', avatar: who.avatar, profile, following: n(raw.following_count), followers: n(raw.followers_count), posts: n(raw.statuses_count) };
     this.setState(st => ({ acct, name: st.name || profile.name, bio: st.bio || profile.note }));
     return { acct };
   }
-  // Leaves for qwerty.social. The page only ever goes to the one address QwertyAuth builds for that server.
+  // Leaves for qwertysns.com. The page only ever goes to the one address QwertyAuth builds for that server.
   // `signin` (true) forces the sign-in address, for the "Sign in instead" button shown when sign-up is not available.
   handoff = async signin => {
     if (!this.prod || this.state.hoBusy) return;
-    this.setState({ hoBusy: 'Opening qwerty.social…', ho: null });
+    this.setState({ hoBusy: 'Opening qwertysns.com…', ho: null });
     try {
       this.saveChoices();
       // A new person goes to the sign-up page first and comes back to the same sign-in request afterwards, but only when that page exists.
@@ -2094,7 +2094,7 @@ class Component extends DCLogic {
       if (create && !(await QwertyAuth.signUpReachable())) {
         if (this.gone) return;
         this.focusMsg = true;
-        this.setState({ hoBusy: '', ho: { kind: 'nosignup', text: 'Creating an account is not available from here right now. If you already have an account on qwerty.social, sign in instead. Otherwise try again later.' } });
+        this.setState({ hoBusy: '', ho: { kind: 'nosignup', text: 'Creating an account is not available from here right now. If you already have an account on qwertysns.com, sign in instead. Otherwise try again later.' } });
         return;
       }
       const url = await QwertyAuth.begin({ create });
@@ -2145,7 +2145,7 @@ class Component extends DCLogic {
     const HERO = {
       server: ['ph ph-globe-hemisphere-west', 'Choose where your account lives', 'qwerty. is part of the fediverse. We picked a server that matches your language. You can follow anyone, anywhere, and move later.'],
       interests: ['ph ph-sparkle', 'What are you into?', this.qOnly ? 'Optional. Your interests, languages and region help us suggest writers, collections and people to follow.' : 'Optional. Your interests, languages and region help us suggest a server, then writers, collections and people to follow.'],
-      home: this.qOnly ? ['ph ph-globe-hemisphere-west', 'Where your account lives', 'Your account lives on qwerty.social, a separate server that this app signs in to. You can follow anyone, anywhere, and move later.'] : ['ph ph-globe-hemisphere-west', 'Where your account lives', [s.topics, s.regions].some(o => Object.values(o || {}).some(Boolean)) ? 'We picked a server that matches your language, plus a few that fit your interests, languages and region. You can follow anyone, anywhere, and move later.' : 'We picked a server that matches your language. You can follow anyone, anywhere, and move later.'],
+      home: this.qOnly ? ['ph ph-globe-hemisphere-west', 'Where your account lives', 'Your account lives on qwertysns.com. You can follow anyone, anywhere, and move later.'] : ['ph ph-globe-hemisphere-west', 'Where your account lives', [s.topics, s.regions].some(o => Object.values(o || {}).some(Boolean)) ? 'We picked a server that matches your language, plus a few that fit your interests, languages and region. You can follow anyone, anywhere, and move later.' : 'We picked a server that matches your language. You can follow anyone, anywhere, and move later.'],
       rules: ['ph ph-scroll', srv.d + ' rules', 'Set by the people who run this server. Read them before you join.'],
       account: ['ph ph-envelope-simple', 'Create your account', 'You’ll use your email and password to sign in.'],
       verify: ['ph ph-shield-check', 'Check your email', 'Enter the 6-digit code we sent to ' + (s.email || 'your email') + '.'],
@@ -2162,11 +2162,11 @@ class Component extends DCLogic {
       touches: ['ph ph-sparkle', 'Finishing touches', 'Choose how qwerty. reaches you and how it looks.'],
       appearance: ['ph ph-circle-half', 'Choose a look', 'Light for daytime, Dim for evenings, Dark for night. You can change it in settings.'],
       signin: ['ph ph-sign-in', 'Sign in', 'Use your qwerty. email, a Mastodon or fediverse account, or Bluesky.'],
-      back: ['', prod && !first ? 'Your account' : (s.path === 'link' ? (prod ? 'Welcome, ' : 'Welcome to qwerty. ') : 'Welcome back, ') + first + '.', prod && !s.acct ? 'Asking qwerty.social who you are…' : 'Signed in as ' + (s.acct ? s.acct.handle : '') + '.'],
-      connect: ['ph ph-sign-in', 'Continue on qwerty.social', 'You’ll create your account on qwerty.social, then come back here.'],
+      back: ['', prod && !first ? 'Your account' : (s.path === 'link' ? (prod ? 'Welcome, ' : 'Welcome to qwerty. ') : 'Welcome back, ') + first + '.', prod && !s.acct ? 'Asking qwertysns.com who you are…' : 'Signed in as ' + (s.acct ? s.acct.handle : '') + '.'],
+      connect: ['ph ph-sign-in', 'Continue on qwertysns.com', 'You’ll create your account on qwertysns.com, then come back here.'],
       done: ['ph ph-check-circle', prod && !s.acct ? 'You’re all set.' : 'You’re all set, ' + first + '.', s.path === 'new' ? 'Your account is ready. Here’s what we set up.' : 'Your ' + (s.acct && s.acct.via === 'bsky' ? 'Bluesky' : 'fediverse') + ' account is connected. Here’s what we set up.']
     };
-    if (prod) HERO.signin = ['ph ph-sign-in', 'Sign in', 'You’ll sign in on qwerty.social, then come back here.'];
+    if (prod) HERO.signin = ['ph ph-sign-in', 'Sign in', 'You’ll sign in on qwertysns.com, then come back here.'];
     const h = HERO[page] || ['', '', ''], tint = this.TINT[page] || 'var(--fg1)';
     const centered = isA && ios;
     const steps = this.BSTEPS[s.path], cur = page === 'done' ? steps.length : steps.findIndex(x => x[0] === page);
@@ -2176,14 +2176,14 @@ class Component extends DCLogic {
     const handoffPage = prod && (page === 'connect' || page === 'signin');
     const optional = this.OPTIONAL.includes(page) || page === 'notify';
     const secondaryLabel = page === 'rules' && isA ? 'Disagree' : page === 'notify' && isA ? 'Not now' : (optional && isA) || (isB && ['interests', 'feed', 'safety', 'touches'].includes(page)) || (prod && (page === 'you' || (page === 'back' && s.path === 'link'))) ? (ios ? 'Set Up Later' : 'Skip') : prod && page === 'back' ? 'Go Through Setup' : '';
-    const primaryLabel = handoffPage ? (s.hoBusy ? 'Opening qwerty.social…' : s.path === 'new' ? 'Continue to qwerty.social to create your account' : 'Continue to qwerty.social to sign in') : page === 'rules' && isA ? 'Agree' : page === 'notify' && s.notif !== 'on' ? 'Turn on notifications' : page === 'verify' ? 'Verify' : page === 'done' || (page === 'back' && s.path === 'signin') ? 'Start reading'
+    const primaryLabel = handoffPage ? (s.hoBusy ? 'Opening qwertysns.com…' : s.path === 'new' ? 'Continue to qwertysns.com to create your account' : 'Continue to qwertysns.com to sign in') : page === 'rules' && isA ? 'Agree' : page === 'notify' && s.notif !== 'on' ? 'Turn on notifications' : page === 'verify' ? 'Verify' : page === 'done' || (page === 'back' && s.path === 'signin') ? 'Start reading'
       : page === 'signin' ? (d.kind === 'qwerty' ? (s.siStage === 'pw' ? 'Sign in' : 'Continue') : d.kind === 'bsky' ? 'Continue with Bluesky' : d.kind === 'fedi' ? 'Continue with ' + d.domain : 'Continue') : (md && compact ? 'Next' : 'Continue');
     const dis = !this.canGo();
     const sPrimary = S((compact && ios ? 'min-width:120px;height:48px;padding:0 24px;font-size:17px;' : compact ? 'height:40px;padding:0 24px;font-size:14px;letter-spacing:0.01em;' : 'height:40px;padding:0 22px;font-size:15px;') + 'border:0;border-radius:999px;background:var(--ani-accent);color:var(--ani-on-accent);font-family:inherit;font-weight:' + (ios ? 600 : 500) + ';cursor:' + (dis ? 'default' : 'pointer') + ';opacity:' + (dis ? '0.38' : '1') + ';transition:opacity 140ms cubic-bezier(0.4,0,0.2,1);white-space:nowrap;overflow:hidden;text-overflow:ellipsis' + (handoffPage ? ';white-space:normal;height:auto;min-height:48px;padding:10px 24px;line-height:1.25;text-align:center' : ''));
 
     const pad = compact ? '8px 24px 24px' : split ? '40px 48px 28px' : '36px 40px 28px';
-    const recOn = s.server === 'qwerty.social';
-    const sugg = this.SRV.concat(this.XSRV).filter(x => x.d !== 'qwerty.social').map(x => ({ x, f: this.srvFit(x, s) })).filter(o => o.f.score).sort((a, b) => b.f.score - a.f.score || this.pN(b.x.members || '0') - this.pN(a.x.members || '0')).slice(0, 3)
+    const recOn = s.server === 'qwertysns.com';
+    const sugg = this.SRV.concat(this.XSRV).filter(x => x.d !== 'qwertysns.com').map(x => ({ x, f: this.srvFit(x, s) })).filter(o => o.f.score).sort((a, b) => b.f.score - a.f.score || this.pN(b.x.members || '0') - this.pN(a.x.members || '0')).slice(0, 3)
       .map(({ x, f }) => ({ d: x.d, desc: x.desc, ini: x.d[0].toUpperCase(), approval: !!x.approval, why: f.why, meta: [x.members && x.members + ' people', x.lang].filter(Boolean).join(' · '), radio: s.server === x.d ? 'ph-fill ph-check-circle' : 'ph ph-circle', pick: () => this.setState({ server: x.d, agree: false }) }));
     const card = on => S('display:flex;flex-direction:column;align-items:stretch;gap:10px;width:100%;padding:12px 16px 14px;border:0;border-radius:22px;background:var(--bg-recess);box-shadow:inset 0 0 0 ' + (on ? '2px var(--fg1)' : '1px var(--line)') + ';font-family:inherit;text-align:left;cursor:pointer;color:var(--fg1)');
     const qq = s.srvQ.trim().toLowerCase();
@@ -2217,7 +2217,7 @@ class Component extends DCLogic {
     const creators = lvp ? lvp.slice(0, lvA) : mkAcct(this.CREATORS.filter(c => c.kind === 'writer' || c.kind === 'org'), isFeed ? 4 : 6, true);
     const crList = lvp ? [] : mkAcct(this.CREATORS.filter(c => c.kind === 'creator'), isFeed ? 3 : 4, false);
     const ppList = lvp ? lvp.slice(lvA, lvA + (isFeed ? 3 : 6)) : mkAcct(this.CREATORS.filter(c => c.kind === 'person'), isFeed ? 3 : 4, false);
-    const lvPill = k => { const L = this.lv && this.lv[k]; return !this.lv ? '' : L && L.st === 'ok' ? '' : L && L.st === 'loading' ? 'Loading live data…' : this.realOnly ? (L && L.absent ? 'Not available on qwerty.social' : 'Nothing to suggest yet') : 'Demo data'; };
+    const lvPill = k => { const L = this.lv && this.lv[k]; return !this.lv ? '' : L && L.st === 'ok' ? '' : L && L.st === 'loading' ? 'Loading live data…' : this.realOnly ? (L && L.absent ? 'Not available on qwertysns.com' : 'Nothing to suggest yet') : 'Demo data'; };
     const nrows = [['replies', 'ph ph-chat-circle', 'Replies and mentions'], ['posts', 'ph ph-article', 'New posts from subscriptions'], ['follows', 'ph ph-user-plus', 'New followers']].map(([k, icon, label]) => { const on = !!s.nrows[k], t = sw(on); return { icon, label, on: on ? 'true' : 'false', track: t[0], knob: t[1], toggle: () => this.setState(st => ({ nrows: { ...st.nrows, [k]: !st.nrows[k] } })) }; });
     const seg = (opts, cur, key) => opts.map(([k, label]) => ({ label, on: cur === k ? 'true' : 'false', pick: () => this.setState({ [key]: k }), s: S('flex:1;height:36px;border:0;border-radius:999px;font-family:inherit;font-size:14px;font-weight:600;cursor:pointer;' + (cur === k ? 'background:var(--fg1);color:var(--bg)' : 'background:transparent;color:var(--fg1)')) }));
     const sensSeg = seg([['blur', 'Blur'], ['show', 'Show'], ['hide', 'Hide']], s.sens, 'sens'), cwSeg = seg([['collapse', 'Collapsed'], ['expand', 'Expanded']], s.cwMode, 'cwMode');
@@ -2290,10 +2290,10 @@ class Component extends DCLogic {
       canSignOut: prod && !!(this.lv && this.lv.token) && (page === 'done' || page === 'back'),
       notice: { on: !!s.notice && s.notice.pos === s.path + '/' + page, text: s.notice ? s.notice.text : '', ok: !(s.notice && s.notice.warn), warn: !!(s.notice && s.notice.warn) },
       ho: { msgOn: !!s.ho, msg: s.ho ? s.ho.text : '', guestOn: !!(s.ho && s.ho.kind === 'cancelled'), signinOn: !!(s.ho && s.ho.kind === 'nosignup'), busyOn: !!s.hoBusy, busy: s.hoBusy || '',
-        points: (s.path === 'new' ? [['ph ph-user-plus', 'You’ll create your account on qwerty.social, a separate server this app signs in to.'], ['ph ph-seal-check', 'Then qwerty.social will ask you to allow qwerty. to read and write for you. If you finish creating the account and land on a sign-in page, sign in there and the same question follows.']] : [['ph ph-sign-in', 'You’ll sign in on qwerty.social, which is where your account lives.'], ['ph ph-seal-check', 'Then qwerty.social will ask you to allow qwerty. to read and write for you.']]).concat([['ph ph-lock-key', 'qwerty. never sees your password. You can sign out here whenever you like.']]).map(([icon, text]) => ({ icon, text })) },
+        points: (s.path === 'new' ? [['ph ph-user-plus', 'You’ll create your account on qwertysns.com.'], ['ph ph-seal-check', 'Then qwertysns.com will ask you to allow qwerty. to read and write for you. If you finish creating the account and land on a sign-in page, sign in there and the same question follows.']] : [['ph ph-sign-in', 'You’ll sign in on qwertysns.com, which is where your account lives.'], ['ph ph-seal-check', 'Then qwertysns.com will ask you to allow qwerty. to read and write for you.']]).concat([['ph ph-lock-key', 'qwerty. never sees your password. You can sign out here whenever you like.']]).map(([icon, text]) => ({ icon, text })) },
       backRows: backRows.map(([icon, label]) => ({ icon, label })), backNote: s.path === 'link' ? 'Your profile, follows, lists and blocks come with you from ' + (s.acct ? s.acct.host : '') + '. Next, a few choices to shape your feed.' : via === 'qwerty' ? 'Everything is where you left it.' : 'Your follows stay on ' + (s.acct ? s.acct.host : '') + '. qwerty. reads them from there, it doesn’t copy them.',
       recStyle: card(recOn), recRadio: recOn ? 'ph-fill ph-check-circle' : 'ph ph-circle', otherPicked: !this.qOnly && !recOn && !sugg.some(x => x.d === s.server), hasSugg: !this.qOnly && sugg.length > 0, srvMore: !this.qOnly, recBadge: this.qOnly ? 'Emissary' : 'Recommended', recMeta: 'English', recText: 'A server for readers and writers.',
-      whatText: this.qOnly ? 'An instance is a server that hosts your account, like an email provider. Yours is qwerty.social. From it you can follow and subscribe to anyone on qwerty, Mastodon and the wider Fediverse, and you can move to another instance later and take your followers with you.' : 'An instance is a server that hosts your account, like an email provider. Whichever you pick, you can follow and subscribe to anyone on qwerty, Mastodon and the wider Fediverse. You can move to another instance later and take your followers with you.', sugg, curStyle: S('display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px;box-sizing:border-box;border-radius:22px;background:var(--bg-recess);box-shadow:inset 0 0 0 2px var(--fg1);color:var(--fg1)'),
+      whatText: this.qOnly ? 'An instance is a server that hosts your account, like an email provider. Yours is qwertysns.com. From it you can follow and subscribe to anyone on qwerty, Mastodon and the wider Fediverse, and you can move to another instance later and take your followers with you.' : 'An instance is a server that hosts your account, like an email provider. Whichever you pick, you can follow and subscribe to anyone on qwerty, Mastodon and the wider Fediverse. You can move to another instance later and take your followers with you.', sugg, curStyle: S('display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px;box-sizing:border-box;border-radius:22px;background:var(--bg-recess);box-shadow:inset 0 0 0 2px var(--fg1);color:var(--fg1)'),
       cur: { d: srv.d, desc: srv.desc, ini: srv.d[0].toUpperCase(), meta: [srv.members && srv.members + ' people', srv.lang, srv.approval ? 'Approval needed' : 'Open to everyone'].filter(Boolean).join(' · ') },
       srvToggle: s.srvOpen ? 'Hide other servers' : 'Choose another server', cats, srvList, crList, ppList, srvCustom: custom, hasJm: jmList.length > 0, jmList, jmHead: qq ? 'Matches on joinmastodon.org' : 'Popular on joinmastodon.org', srvCustomD: qq, srvName: srv.d,
       rules, rulesHead: srv.d + ' rules', agreeIcon: s.agree ? 'ph-fill ph-check-square' : 'ph ph-square',
@@ -2328,10 +2328,10 @@ class Component extends DCLogic {
       sLooks: S('display:grid;grid-template-columns:repeat(' + (W < 380 ? 2 : 4) + ',minmax(0,1fr));gap:12px'), looks, lookNote: s.look === 'auto' ? 'Auto follows your device: Light by day, Dim at night.' : s.look === 'dim' ? 'Dim is a soft charcoal that’s easier on the eyes in the evening.' : ' ',
       doneRows: doneRows.map(([icon, label, val]) => ({ icon, label, val })),
       dc: (() => {
-        // In production the card shows the account qwerty.social said this person has, never the demo account.
+        // In production the card shows the account qwertysns.com said this person has, never the demo account.
         const own = prod && !!s.acct, guest = prod && !s.acct, isNew = s.path === 'new' && !own && !guest, full = s.path === 'new' || s.path === 'link', nm = guest ? 'Not signed in' : isNew ? (s.name.trim() || 'Lina Sato') : (s.acct ? s.acct.name : 'Lina Sato');
         const handle = guest ? 'Browsing without an account' : isNew ? '@' + (s.handle || 'lina') + '@' + s.server : (s.acct ? s.acct.handle : '');
-        const host = guest ? 'qwerty.social' : isNew ? s.server : (s.acct && s.acct.host) || (handle.split('@')[2] || 'qwerty.social');
+        const host = guest ? 'qwertysns.com' : isNew ? s.server : (s.acct && s.acct.host) || (handle.split('@')[2] || 'qwertysns.com');
         const av = guest ? '' : own ? (s.acct.avatar || '') : isNew ? (s.avatar >= 0 ? this.AVA(this.AVATARS[s.avatar]) : '') : this.AVA(2);
         const tp = this.TOPICS.filter(([l]) => s.topics[l]), shown = tp.slice(0, 5).map(([label, icon]) => ({ label, icon: 'ph ' + icon }));
         if (tp.length > 5) shown.push({ label: '+' + (tp.length - 5), icon: 'ph ph-plus' });
@@ -2375,7 +2375,7 @@ class Component extends DCLogic {
       setSi: e => this.setState({ si: e.target.value, siStage: 'id', siPw: '', siOpen: true }), siFocusOn: () => this.setState({ siOpen: true }), siFocusOff: () => setTimeout(() => this.setState({ siOpen: false }), 120), clearSi: () => this.setState({ si: '', siStage: 'id', siPw: '' }),
       setSiPw: e => this.setState({ siPw: e.target.value }),
       pickRecent: () => this.setState({ si: '@lina@ani.social', siStage: 'id' }), tryEmail: () => this.setState({ si: 'lina.sato@proton.me', siStage: 'id' }), tryMasto: () => this.setState({ si: '@lina@mastodon.social', siStage: 'id' }), tryBsky: () => this.setState({ si: 'lina.bsky.social', siStage: 'id' }),
-      pickRec: () => this.setState({ server: 'qwerty.social', agree: false }), toggleSrv: () => this.setState(st => ({ srvOpen: !st.srvOpen })), setSrvQ: e => this.setState({ srvQ: e.target.value }),
+      pickRec: () => this.setState({ server: 'qwertysns.com', agree: false }), toggleSrv: () => this.setState(st => ({ srvOpen: !st.srvOpen })), setSrvQ: e => this.setState({ srvQ: e.target.value }),
       useCustom: () => this.setState(st => ({ server: st.srvQ.trim().toLowerCase(), srvQ: '', agree: false })), toggleWhat: () => this.setState(st => ({ what: !st.what })), toggleAgree: () => this.setState(st => ({ agree: !st.agree })),
       setEmail: e => this.setState({ email: e.target.value }), setPw: e => this.setState({ pw: e.target.value }), togglePw: () => this.setState(st => ({ pwShow: !st.pwShow })), suggestPw: () => this.setState({ pw: 'tide-Maple-41-ledger', pwShow: true }),
       setCode: e => this.setState({ code: e.target.value.replace(/\D/g, '').slice(0, 6) }), fillCode: () => this.setState({ code: '482913' }), resend: () => this.setState({ resent: true }),

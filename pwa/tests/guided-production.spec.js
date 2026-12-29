@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { isolate, logic, button, heading, toConnect } from './helpers.mjs';
 import { LIVE, TOKEN, QWERTY, SIGNUP_PAGE, accountApi, mockEmissary, mockOAuth, qwertyServer, packs, suggestions, watchConsole } from './mock-emissary.js';
 
-// The production page: no query at all, so it runs as the default (guided onboarding, qwerty.social only). qwerty.social is
+// The production page: no query at all, so it runs as the default (guided onboarding, qwertysns.com only). qwertysns.com is
 // played by page.route, so nothing leaves the machine and the page itself is exactly what ships.
 const OB = 'http://127.0.0.1:8099/Onboarding.dc.html';
 const ME = { id: 'me1', username: 'mara', acct: 'mara', display_name: 'Mara Okafor', avatar: '', following_count: 12, followers_count: 3, statuses_count: 40 };
@@ -11,7 +11,7 @@ const API = {
   'GET /api/v1/emissary/starter_packs': () => ({ json: packs() }),
   'GET /api/v2/suggestions': () => ({ json: suggestions() })
 };
-const SIGNED = 'You’re signed in as @mara@qwerty.social.';
+const SIGNED = 'You’re signed in as @mara@qwertysns.com.';
 
 test.beforeEach(async ({ page }) => { await isolate(page); });
 
@@ -36,18 +36,18 @@ async function expectNoTokenUi(page) {
   await expect(page.getByText(/Developer mode|Paste an access token|Your access token will be sent to/)).toHaveCount(0);
 }
 
-const CREATE = 'Continue to qwerty.social to create your account';
-const SIGNIN = 'Continue to qwerty.social to sign in';
+const CREATE = 'Continue to qwertysns.com to create your account';
+const SIGNIN = 'Continue to qwertysns.com to sign in';
 
 test.describe('your instance', () => {
-  test('lists qwerty.social alone, with no way to type or search for another server', async ({ page }) => {
+  test('lists qwertysns.com alone, with no way to type or search for another server', async ({ page }) => {
     await page.goto(OB);
     await button(page, 'Get started').click();
     await expect(heading(page)).toHaveText('What are you into?');
     await button(page, 'Set Up Later').click();
     await expect(heading(page)).toHaveText('Where your account lives');
-    await expect(page.getByText('qwerty.social', { exact: true }).first()).toBeVisible();
-    // qwerty.social is somebody else's server: nothing here says who runs it or how many people use it
+    await expect(page.getByText('qwertysns.com', { exact: true }).first()).toBeVisible();
+    // Do not claim a membership count or ownership of members’ accounts.
     await expect(page.getByText(/run by the qwerty|48K|Official/)).toHaveCount(0);
     // Nothing that takes a server name, and no other server anywhere on the step
     await expect(page.locator('input, textarea, [contenteditable]')).toHaveCount(0);
@@ -57,7 +57,7 @@ test.describe('your instance', () => {
     await expect(page.getByText(/mastodon\.social|writers\.pub|joinmastodon/)).toHaveCount(0);
     await expect(page.getByText('Based on your choices')).toHaveCount(0);
     // The rules are there to read before agreeing
-    await expect(page.getByText('qwerty.social rules')).toBeVisible();
+    await expect(page.getByText('qwertysns.com rules')).toBeVisible();
     await expect(page.getByText('Be kind')).toBeVisible();
   });
 
@@ -74,7 +74,7 @@ test.describe('your instance', () => {
     const out = [];
     page.on('request', r => { const h = new URL(r.url()).hostname; if (!/^(127\.0\.0\.1|localhost)$/.test(h)) out.push(r.url()); });
     await toConnect(page);
-    await expect(heading(page)).toHaveText('Continue on qwerty.social');
+    await expect(heading(page)).toHaveText('Continue on qwertysns.com');
     expect(out).toEqual([]);
   });
 });
@@ -106,7 +106,7 @@ test.describe('no token field in production', () => {
     await toConnect(page);
     await button(page, CREATE).click();
     await skipAbout(page);
-    await expect(page.getByText('Not available on qwerty.social').first()).toBeVisible();
+    await expect(page.getByText('Not available on qwertysns.com').first()).toBeVisible();
     await expect(page.getByText(/Demo data/)).toHaveCount(0);
     await expect(page.getByText(/^Follow all/)).toHaveCount(0);
     await expect(page.getByRole('button', { name: /^(Follow|Subscribe)$/ })).toHaveCount(0);
@@ -159,11 +159,11 @@ test.describe('the logo', () => {
 });
 
 test.describe('the hand-off', () => {
-  test('Get started sends the person to qwerty.social with code, S256, state, read write and this page as the client', async ({ page }) => {
+  test('Get started sends the person to qwertysns.com with code, S256, state, read write and this page as the client', async ({ page }) => {
     const { o, registers } = await server(page);
     await toConnect(page);
-    await expect(heading(page)).toHaveText('Continue on qwerty.social');
-    await expect(page.getByText('You’ll create your account on qwerty.social, a separate server this app signs in to.')).toBeVisible();
+    await expect(heading(page)).toHaveText('Continue on qwertysns.com');
+    await expect(page.getByText('You’ll create your account on qwertysns.com.')).toBeVisible();
     await expect(page.getByText(/never sees your password/)).toBeVisible();
     // Not a promise that sign-up resumes by itself
     await expect(page.getByText(/resume|automatically/i)).toHaveCount(0);
@@ -216,20 +216,20 @@ test.describe('the hand-off', () => {
     await page.goto(OB);
     await button(page, /I already have an account/).click();
     await expect(heading(page)).toHaveText('Sign in');
-    await expect(page.getByText('You’ll sign in on qwerty.social, which is where your account lives.')).toBeVisible();
+    await expect(page.getByText('You’ll sign in on qwertysns.com, which is where your account lives.')).toBeVisible();
     await expect(page.locator('input')).toHaveCount(0);
     await button(page, SIGNIN).click();
     // Back, with the person's own name and handle from the server
     await expect(page.getByText(SIGNED)).toBeVisible();
     await expect(heading(page)).toHaveText('Welcome, Mara.');
-    await expect(page.getByText('Signed in as @mara@qwerty.social.', { exact: true })).toBeVisible();
+    await expect(page.getByText('Signed in as @mara@qwertysns.com.', { exact: true })).toBeVisible();
     await expect(page.getByText(SIGNED)).toBeVisible();
     await expect(page.getByText('12 people you follow')).toBeVisible();
     expect(o.authorizes).toHaveLength(1);
     expect(o.authorizes[0].code_challenge_method).toBe('S256');
   });
 
-  test('the person’s interests survive the trip to qwerty.social', async ({ page }) => {
+  test('the person’s interests survive the trip to qwertysns.com', async ({ page }) => {
     await server(page);
     await toConnect(page, ['Essays', 'Books']);
     await button(page, CREATE).click();
@@ -248,7 +248,7 @@ test.describe('the return', () => {
     await button(page, CREATE).click();
     const alert = page.getByRole('alert');
     await expect(alert).toContainText('That sign-in could not be checked, so it was not used. Try again.');
-    await expect(heading(page)).toHaveText('Continue on qwerty.social');
+    await expect(heading(page)).toHaveText('Continue on qwertysns.com');
     expect(o.tokens).toEqual([]);
     expect(apiCalls(o)).toEqual([]);
     expect(await page.evaluate(() => sessionStorage.getItem('qwerty-live-token'))).toBeNull();
@@ -267,12 +267,12 @@ test.describe('the return', () => {
     expect(o.tokens).toEqual([]);
   });
 
-  test('cancelling on qwerty.social leaves two ways on: try again, or go on without an account', async ({ page }) => {
+  test('cancelling on qwertysns.com leaves two ways on: try again, or go on without an account', async ({ page }) => {
     const { o, ctl } = await server(page, { how: 'deny' });
     await toConnect(page);
     await button(page, CREATE).click();
     await expect(page.getByRole('alert')).toContainText('Sign-in was cancelled. Nothing was changed.');
-    await expect(heading(page)).toHaveText('Continue on qwerty.social');
+    await expect(heading(page)).toHaveText('Continue on qwertysns.com');
     expect(o.tokens).toEqual([]);
     // Try again goes out again, and this time the person says yes
     ctl.how = 'ok';
@@ -282,7 +282,7 @@ test.describe('the return', () => {
     expect(o.authorizes[1].state).not.toBe(o.authorizes[0].state);
   });
 
-  test('going on without an account uses demo lists and sends nothing to qwerty.social', async ({ page }) => {
+  test('going on without an account uses demo lists and sends nothing to qwertysns.com', async ({ page }) => {
     const { o } = await server(page, { how: 'deny' });
     await toConnect(page);
     await button(page, CREATE).click();
@@ -293,12 +293,12 @@ test.describe('the return', () => {
     expect(o.tokens).toEqual([]);
   });
 
-  test('qwerty.social not answering the trade shows plain words and Try again, and does not loop', async ({ page }) => {
+  test('qwertysns.com not answering the trade shows plain words and Try again, and does not loop', async ({ page }) => {
     const { o } = await server(page, { tokenStatus: 500 });
     await toConnect(page);
     await button(page, CREATE).click();
     await expect(page.getByRole('alert')).toContainText('Sign-in did not finish (500). Start again.');
-    await expect(heading(page)).toHaveText('Continue on qwerty.social');
+    await expect(heading(page)).toHaveText('Continue on qwertysns.com');
     await expect(button(page, 'Try again')).toBeVisible();
     await page.waitForTimeout(800);
     expect(o.tokens).toHaveLength(1);
@@ -348,7 +348,7 @@ test.describe('the return', () => {
 
   // Emissary refuses a browser POST or DELETE from another origin with a 403 whose body says so. The token is fine.
   const BLOCKED = { status: 403, json: { error: 'Cross-origin request blocked' } };
-  const SO_WORDS = 'qwerty.social would not accept this from here, so it was not saved. Nothing was changed.';
+  const SO_WORDS = 'qwertysns.com would not accept this from here, so it was not saved. Nothing was changed.';
   const onSignedIn = async (page, routes) => {
     const { o } = await server(page, { routes });
     await toConnect(page);
@@ -398,7 +398,7 @@ test.describe('the return', () => {
     expect(await page.evaluate(() => sessionStorage.getItem('qwerty-live-token'))).toBeNull();
   });
 
-  test('Sign out on the last step asks qwerty.social to cancel the token and forgets it here', async ({ page }) => {
+  test('Sign out on the last step asks qwertysns.com to cancel the token and forgets it here', async ({ page }) => {
     const { o } = await server(page);
     await toConnect(page);
     await button(page, CREATE).click();
@@ -406,7 +406,7 @@ test.describe('the return', () => {
     await skipAbout(page);
     for (const n of [1, 2, 3]) { await button(page, /Set Up Later|Continue/).first().click(); if (n === 3) break; }
     await expect(heading(page)).toHaveText(/You’re all set, Mara\./);
-    await expect(page.getByText('@mara@qwerty.social', { exact: true }).first()).toBeVisible();
+    await expect(page.getByText('@mara@qwertysns.com', { exact: true }).first()).toBeVisible();
     const token = await page.evaluate(() => JSON.parse(sessionStorage.getItem('qwerty-live-token')).t);
     await button(page, 'Sign out').click();
     await expect(page.getByText('You’re signed out.')).toBeVisible();
@@ -440,15 +440,15 @@ test.describe('the return', () => {
     await toConnect(page);
     await page.evaluate(() => localStorage.setItem('qwerty-ob-pos-b', JSON.stringify({ page: 'feed', path: 'new' })));
     await page.reload();
-    await expect(heading(page)).toHaveText('Continue on qwerty.social');
+    await expect(heading(page)).toHaveText('Continue on qwertysns.com');
     expect(await page.evaluate(() => localStorage.getItem('qwerty-ob-pos-b'))).not.toContain('secret');
   });
 });
 
 test.describe('demo mode', () => {
-  test('?demo=1 never talks to qwerty.social', async ({ page }) => {
+  test('?demo=1 never talks to qwertysns.com', async ({ page }) => {
     const seen = [];
-    page.on('request', r => { if (new URL(r.url()).hostname === 'qwerty.social') seen.push(r.url()); });
+    page.on('request', r => { if (new URL(r.url()).hostname === 'qwertysns.com') seen.push(r.url()); });
     await page.goto(OB + '?demo=1&flow=b');
     await button(page, 'Get started').click();
     await expect(heading(page)).toBeVisible();
@@ -490,7 +490,7 @@ test.describe('keyboard and motion', () => {
     await button(page, 'Continue').focus();
     await page.keyboard.press('Enter');
     await expect(heading(page)).toBeFocused();
-    await expect(heading(page)).toHaveText('Continue on qwerty.social');
+    await expect(heading(page)).toHaveText('Continue on qwertysns.com');
     const go = button(page, CREATE);
     await go.focus();
     await expect(go).toBeFocused();
@@ -524,7 +524,7 @@ test.describe('keyboard and motion', () => {
 // ---- Flags, framing and the embed message in production ----
 const PROD_ORIGIN = 'https://qwertysns.com/app';
 // Serves the real files under the production origin, so the page runs exactly as it would there. Call it after server(), so
-// that it is asked before the mock of the rest of qwerty.social.
+// that it is asked before the mock of the rest of qwertysns.com.
 async function asProductionOrigin(page) {
   await page.route(PROD_ORIGIN + '/**', async route => {
     const u = new URL(route.request().url());
@@ -633,7 +633,7 @@ test.describe('the embed message', () => {
   });
 });
 
-// About you: the profile really is saved on qwerty.social (PATCH /api/v1/accounts/update_credentials, same origin as the page in
+// About you: the profile really is saved on qwertysns.com (PATCH /api/v1/accounts/update_credentials, same origin as the page in
 // production). The account half of the server is accountApi in mock-emissary.js, with Emissary's limits.
 test.describe('about you', () => {
   const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
@@ -726,7 +726,7 @@ test.describe('about you', () => {
     expect(save.fields).toEqual({ display_name: 'Marisol' });
     expect(Object.keys(save.files)).toEqual(['avatar']);
     expect(save.files.avatar).toMatchObject({ filename: 'me.png', type: 'image/png' });
-    expect(api.me.avatar).toBe('https://qwerty.social/avatars/mara.webp');
+    expect(api.me.avatar).toBe('https://qwertysns.com/avatars/mara.webp');
     // Saved once: the same picture is not sent again with the next change
     await page.evaluate(() => 0);
     await logic(page, l => l.pfSave());
@@ -907,7 +907,7 @@ test.describe('about you', () => {
     await server(page);
     await page.goto(OB);
     const tryIt = session => page.evaluate(async s => { try { await QwertyLive.updateProfile(s, { display_name: 'X' }); return 'sent'; } catch (e) { return e.local ? 'refused' : 'failed'; } }, session);
-    const good = { origin: 'https://qwerty.social', ok: true, token: 'tok_9f3a1c7e2b5d48a6' };
+    const good = { origin: 'https://qwertysns.com', ok: true, token: 'tok_9f3a1c7e2b5d48a6' };
     expect(await tryIt({ ...good, token: '' })).toBe('refused');
     expect(await tryIt({ ...good, ok: false })).toBe('refused');
     expect(await tryIt({ ...good, origin: 'https://evil.example' })).toBe('refused');
@@ -938,8 +938,8 @@ test.describe('about you', () => {
 });
 
 // ---- Sign-up depends on Emissary's /register?next=, which may not be deployed ----
-test.describe('sign-up when qwerty.social has no sign-up page', () => {
-  const REGISTER = /^https:\/\/qwerty\.social\/register(\?|$)/, AUTHORIZE = /^https:\/\/qwerty\.social\/oauth\/authorize/;
+test.describe('sign-up when qwertysns.com has no sign-up page', () => {
+  const REGISTER = /^https:\/\/qwertysns\.com\/register(\?|$)/, AUTHORIZE = /^https:\/\/qwertysns\.com\/oauth\/authorize/;
   const NOTICE = /Creating an account is not available from here right now/;
   // The probe is a GET of /register?next=/oauth/authorize (no query on the path). The navigation carries the whole authorize request
   // as `next`. Both end on a plain page here, because a browser does not ask the test again once a fulfilled answer redirects it,
@@ -963,7 +963,7 @@ test.describe('sign-up when qwerty.social has no sign-up page', () => {
     ['a 404', r => r.fulfill({ ...CORS, status: 404, contentType: 'text/html', body: '<h1>Not found</h1>' })],
     ['a 500', r => r.fulfill({ ...CORS, status: 500, contentType: 'text/html', body: 'oops' })],
     ['an answer that is not a page', r => r.fulfill({ ...CORS, status: 200, contentType: 'application/json', body: '{}' })],
-    ['a sign-up page this origin may not read (qwerty.social today)', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', headers: { 'Access-Control-Allow-Origin': 'https://other.example' }, body: SIGNUP_PAGE })],
+    ['a sign-up page this origin may not read (qwertysns.com today)', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', headers: { 'Access-Control-Allow-Origin': 'https://other.example' }, body: SIGNUP_PAGE })],
     ['no answer at all', r => r.abort()],
     // Emissary main: a sign-up page, but one that ignores `next`, so a new account would end on its profile
     ['a sign-up page that does not carry next back (Emissary before the signup-return change)', r => r.fulfill({ ...HTML, body: '<h1>Create your account</h1><form method="post"><input name="emailAddress"></form>' })],
@@ -991,9 +991,9 @@ test.describe('sign-up when qwerty.social has no sign-up page', () => {
     const probes = [];
     const sent = await setUp(page, r => r.fulfill({ ...HTML, body: SIGNUP_PAGE }), probes);
     await button(page, CREATE).click();
-    await page.waitForURL(/^https:\/\/qwerty\.social\/register\?next=/);
+    await page.waitForURL(/^https:\/\/qwertysns\.com\/register\?next=/);
     // The look asked for the page with next=/oauth/authorize, and nothing else
-    expect(probes).toEqual(['https://qwerty.social/register?next=%2Foauth%2Fauthorize']);
+    expect(probes).toEqual(['https://qwertysns.com/register?next=%2Foauth%2Fauthorize']);
     expect(sent).toHaveLength(1);
     expect(sent[0].searchParams.get('next')).toMatch(/^\/oauth\/authorize\?/);
     expect((await stored(page))[0]).toBe(true);

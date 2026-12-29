@@ -3,7 +3,7 @@ import { isolate, logic } from './helpers.mjs';
 import { TOKEN, QWERTY, COL, status, fyStatus, page as pg, mockEmissary, watchConsole } from './mock-emissary.js';
 
 // The Newsfeed as the real app runs it: no query at all, so the page is in production mode (QwertyAuth.mode()), and the only
-// server it may talk to is https://qwerty.social, which page.route plays here so nothing leaves the machine. The sign-in itself
+// server it may talk to is https://qwertysns.com, which page.route plays here so nothing leaves the machine. The sign-in itself
 // is covered by guided-production.spec.js; these tests start from what it leaves behind in the tab (the confirmed host and the token).
 const HOME = '/api/v1/emissary/timelines/home';
 const FY = '/api/v1/emissary/timelines/for_you';
@@ -27,7 +27,7 @@ const signedIn = (page, { token = TOKEN, endsInMs = 3600 * 1000 } = {}) => page.
 }, [QWERTY, token, endsInMs]);
 
 // Pictures inside a post may come from anywhere (the mock's posts have some), so only script-made requests are looked at.
-const outside = page => { const urls = []; page.on('request', r => { const h = new URL(r.url()).hostname; if (['fetch', 'xhr', 'websocket', 'eventsource'].includes(r.resourceType()) && !/^(127\.0\.0\.1|localhost|qwerty\.social)$/.test(h)) urls.push(r.url()); }); return urls; };
+const outside = page => { const urls = []; page.on('request', r => { const h = new URL(r.url()).hostname; if (['fetch', 'xhr', 'websocket', 'eventsource'].includes(r.resourceType()) && !/^(127\.0\.0\.1|localhost|qwertysns\.com)$/.test(h)) urls.push(r.url()); }); return urls; };
 
 test.beforeEach(async ({ page }) => {
   await isolate(page);
@@ -35,7 +35,7 @@ test.beforeEach(async ({ page }) => {
 });
 
 test.describe('signed in', () => {
-  test('the Subscriptions tab asks qwerty.social for the home timeline with the bearer token and shows the live posts', async ({ page }) => {
+  test('the Subscriptions tab asks qwertysns.com for the home timeline with the bearer token and shows the live posts', async ({ page }) => {
     const logs = watchConsole(page), elsewhere = outside(page);
     await signedIn(page);
     const calls = mockEmissary(page, { ['GET ' + HOME]: () => pg([status(2, { raw: { collection: COL } }), status(1, { name: 'Theo', acct: 'theo@x.example' })]) }, QWERTY);
@@ -43,7 +43,7 @@ test.describe('signed in', () => {
     await expect(item(page, '2')).toContainText('Post number 2');
     await expect(item(page, '2')).toContainText('via Slow reading');
     await expect(item(page, '1')).toContainText('Theo');
-    await expect(bar(page)).toContainText('Live: qwerty.social');
+    await expect(bar(page)).toContainText('Live: qwertysns.com');
     // Live posts replace the demo posts, they are not shown beside them
     await expect(demoPosts(page)).toHaveCount(0);
     await expect(subs(page).getByText('Demo data')).toHaveCount(0);
@@ -51,7 +51,7 @@ test.describe('signed in', () => {
     expect(home.map(c => c.url)).toEqual([QWERTY + HOME + '?limit=20&segment=subscriptions']);
     expect(home[0].auth).toBe('Bearer ' + TOKEN);
     expect(home[0].method).toBe('GET');
-    // The token goes nowhere else, and nothing but qwerty.social is called
+    // The token goes nowhere else, and nothing but qwertysns.com is called
     expect(calls.map(c => c.url).join('\n')).not.toContain(TOKEN);
     expect(page.url()).not.toContain(TOKEN);
     expect(logs.join('\n')).not.toContain(TOKEN);
@@ -82,7 +82,7 @@ test.describe('signed in', () => {
     await expect(page.getByText(/Nothing is requested until you confirm|Paste a new one|Developer mode/)).toHaveCount(0);
   });
 
-  test('For You loads from qwerty.social only once its tab is opened, with the same token', async ({ page }) => {
+  test('For You loads from qwertysns.com only once its tab is opened, with the same token', async ({ page }) => {
     await signedIn(page);
     const calls = mockEmissary(page, { ['GET ' + HOME]: () => pg([status(1)]), ['GET ' + FY]: () => pg([fyStatus(7)]) }, QWERTY);
     await page.goto(NEWSFEED + '?theme=ios');
@@ -96,7 +96,7 @@ test.describe('signed in', () => {
     expect(fy[0].auth).toBe('Bearer ' + TOKEN);
   });
 
-  test('unsaving a collection posts to qwerty.social with the bearer token', async ({ page }) => {
+  test('unsaving a collection posts to qwertysns.com with the bearer token', async ({ page }) => {
     await signedIn(page);
     const calls = mockEmissary(page, { ['GET ' + HOME]: () => pg([status(2, { raw: { collection: COL } }), status(1)]), ['POST ' + UNSAVE]: () => ({ json: {} }) }, QWERTY);
     await page.goto(NEWSFEED + '?theme=ios');
@@ -109,7 +109,7 @@ test.describe('signed in', () => {
     expect(posts[0].auth).toBe('Bearer ' + TOKEN);
   });
 
-  test('the credits list comes from qwerty.social, without the token', async ({ page }) => {
+  test('the credits list comes from qwertysns.com, without the token', async ({ page }) => {
     await signedIn(page);
     const calls = mockEmissary(page, { ['GET ' + HOME]: () => pg([]), 'GET /api/v1/accounts/verify_credentials': () => ({ json: { id: 'me1', acct: 'mara', display_name: 'Mara' } }), ['GET ' + CREDITS]: () => ({ json: [{ id: 'osm', name: 'OpenStreetMap', url: 'https://www.openstreetmap.org/copyright', license: 'ODbL', note: 'Place names.' }] }) }, QWERTY);
     await page.goto(NEWSFEED + '?theme=ios');
