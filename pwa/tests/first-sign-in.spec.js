@@ -58,7 +58,7 @@ test('a first sign-in goes through every setup step, then to the live feed', asy
 });
 
 test('signing in again on a device that is set up is short, and setup is still offered', async ({ page }) => {
-  await page.addInitScript(() => { try { localStorage.setItem('qwerty-onboarded', '1'); } catch (e) { /* no storage */ } });
+  await page.addInitScript(() => { try { localStorage.setItem('qwerty-onboarded', JSON.stringify({ 'qwerty.social/me1': 'd' })); } catch (e) { /* no storage */ } });
   await signIn(page);
   await expect(heading(page)).toHaveText('Welcome back, Mara.');
   await expect(button(page, 'Go Through Setup')).toBeVisible();
@@ -67,7 +67,7 @@ test('signing in again on a device that is set up is short, and setup is still o
 });
 
 test('Go Through Setup opens the first setup step', async ({ page }) => {
-  await page.addInitScript(() => { try { localStorage.setItem('qwerty-onboarded', '1'); } catch (e) { /* no storage */ } });
+  await page.addInitScript(() => { try { localStorage.setItem('qwerty-onboarded', JSON.stringify({ 'qwerty.social/me1': 'd' })); } catch (e) { /* no storage */ } });
   await signIn(page);
   await button(page, 'Go Through Setup').click();
   await expect(button(page, 'Set Up Later')).toBeVisible();

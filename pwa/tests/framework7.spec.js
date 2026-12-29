@@ -34,7 +34,7 @@ test.describe('vendored Framework7', () => {
   test('the running page fetches the 9.4.0 files and starts Framework7 from them', async ({ page }) => {
     const got = [];
     page.on('response', r => { if (r.url().includes('/vendor/framework7-')) got.push(r.status() + ' ' + new URL(r.url()).pathname); });
-    await page.goto('/AniF7v4.dc.html?theme=ios');
+    await page.goto('/AniF7v4.dc.html?theme=ios&demo=1');
     await page.waitForFunction(() => window.__aniF7 && window.Framework7, null, { timeout: 20000 });
     expect(got).toEqual(expect.arrayContaining(['200 /' + F7_DIR + '/framework7-bundle.min.css', '200 /' + F7_DIR + '/framework7-bundle.min.js']));
     expect(got.filter(g => !g.startsWith('200 ')).length).toBe(0);
