@@ -568,7 +568,7 @@ test('a sign-up attempt that was never finished is deleted when a page starts, a
   await page.goto(BLANK);
   expect(await page.evaluate(() => localStorage.getItem('qwerty-oauth-signup'))).toBeNull();
   // Junk and a time in the future go too, for either kind
-  await page.evaluate(() => { localStorage.setItem('qwerty-oauth-signup', '{not json'); sessionStorage.setItem('qwerty-oauth-attempt', JSON.stringify({ v: 'v', s: 's', t: Date.now() + 3600000 })); });
+  await page.evaluate(() => { localStorage.setItem('qwerty-oauth-signup', '{not json'); sessionStorage.setItem('qwerty-oauth-attempt', JSON.stringify({ issuer: 'https://qwertysns.com', v: 'v', s: 's', t: Date.now() + 3600000 })); });
   expect(await take(page)).toBeNull();
   expect(await page.evaluate(() => [localStorage.getItem('qwerty-oauth-signup'), sessionStorage.getItem('qwerty-oauth-attempt')])).toEqual([null, null]);
 });
@@ -577,7 +577,7 @@ test('a sign-up attempt that was never finished is deleted when a page starts, a
 for (const path of ['/AniF7v4.dc.html', '/AniF7v4%20Newsfeed.dc.html', '/Onboarding.dc.html']) {
   test('opening ' + decodeURIComponent(path) + ' deletes a stale sign-up attempt and keeps a live one', async ({ page }) => {
     await page.goto(BLANK);
-    const seed = age => page.evaluate(age => { localStorage.setItem('qwerty-oauth-signup', JSON.stringify({ v: 'v', s: 's', r: 'r', c: 'c', t: Date.now() - age })); }, age);
+    const seed = age => page.evaluate(age => { localStorage.setItem('qwerty-oauth-signup', JSON.stringify({ issuer: 'https://qwertysns.com', v: 'v', s: 's', r: 'r', c: 'c', t: Date.now() - age })); }, age);
     await seed(30 * 60 * 1000);
     await page.goto(path + '?theme=ios');
     await page.waitForTimeout(300);
@@ -594,7 +594,7 @@ test('answering a sign-in also deletes a stale sign-up attempt that was waiting 
   await page.goto(BLANK);
   const url = await begin(page);
   // The load-time clean-up leaves a page with an answer in its address alone, so this is takeCallback's own purge
-  await page.evaluate(() => localStorage.setItem('qwerty-oauth-signup', JSON.stringify({ v: 'v', s: 'other', t: Date.now() - 2 * 3600 * 1000 })));
+  await page.evaluate(() => localStorage.setItem('qwerty-oauth-signup', JSON.stringify({ issuer: 'https://qwertysns.com', v: 'v', s: 'other', t: Date.now() - 2 * 3600 * 1000 })));
   await page.goto(o.authorize(url));
   expect((await take(page)).code).toMatch(/^code_/);
   expect(await page.evaluate(() => localStorage.getItem('qwerty-oauth-signup'))).toBeNull();
@@ -760,4 +760,13 @@ test('a pending login from the previous issuer cannot redeem a code on this serv
   expect(got.error).toBeTruthy();
   expect(got.kind).toBe('invalid');
   expect(o.tokens).toHaveLength(0);
+});
+
+test('a recent sign-up without an issuer is discarded before it can be used', async ({ page }) => {
+  await page.goto(BLANK);
+  await page.evaluate(() => localStorage.setItem('qwerty-oauth-signup', JSON.stringify({
+    v: 'v', s: 's', r: 'r', c: 'c', t: Date.now(),
+  })));
+  await page.reload();
+  expect(await page.evaluate(() => localStorage.getItem('qwerty-oauth-signup'))).toBeNull();
 });
