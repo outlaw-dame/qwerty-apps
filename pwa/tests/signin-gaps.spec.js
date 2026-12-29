@@ -18,6 +18,7 @@ const KEY = 'qwerty-onboarded';
 const live = page => page.locator('[data-lf="subs"] [data-lf-id]');
 const flag = page => page.evaluate(k => localStorage.getItem(k), KEY);
 const flagMap = async page => JSON.parse(await flag(page));
+const keep = page => page.evaluate(() => JSON.parse(localStorage.getItem('qwerty-keep') || 'null'));
 
 // One qwerty.social for every tab of a test. `who` is whoever the server will say the token belongs to.
 const world = () => ({ who: A, timeline: [status(2), status(1)], saves: [], patch: null });
@@ -141,28 +142,52 @@ test.describe('setup is per account', () => {
     await expect(heading(page)).toHaveText('Welcome back, Mara.');
   });
 
-  test('two tabs of one browser share the setup state, and each tab keeps its own sign-in', async ({ page, context }) => {
+  test('two tabs of one browser share the kept sign-in and the setup state', async ({ page, context }) => {
+    const w = world();
+    await open(page, w);
+    await firstSignInAndSkip(page);
+    // Who the kept sign-in belongs to is stored with it, so another tab knows without the token record of this one
+    expect((await keep(page)).a).toBe('qwerty.social/a1');
+    const tab = await context.newPage();
+    await open(tab, w);
+    // The new tab has no token of its own, but the browser kept the sign-in: it opens the feed as Mara and does not offer setup again
+    await tab.goto(ENTRY);
+    await onFeed(tab);
+    expect(await flagMap(tab)).toEqual({ 'qwerty.social/a1': 'd' });
+    await page.reload();
+    await expect(live(page)).toHaveCount(2);
+    // Signed out in the second tab, nothing is kept. The feed on its own still does not send the visitor to onboarding, since this
+    // browser has been through it.
+    await signOut(tab);
+    expect(await keep(tab)).toBeNull();
+    await tab.goto(APP + '/app/AniF7v4%20Newsfeed.dc.html');
+    await tab.waitForTimeout(700);
+    expect(tab.url()).toMatch(FEED);
+    // The entry page sends it to onboarding, and the same person signing in again is the short way
+    await tab.goto(ENTRY);
+    await tab.waitForURL(ONBOARDING);
+    await button(tab, /I already have an account/).click();
+    await button(tab, 'Continue to qwerty.social to sign in').click();
+    await expect(heading(tab)).toHaveText('Welcome back, Mara.');
+  });
+
+  test('a tab reloaded after another tab signed in as somebody else reads the setup state of the new person', async ({ page, context }) => {
     const w = world();
     await open(page, w);
     await firstSignInAndSkip(page);
     const tab = await context.newPage();
     await open(tab, w);
-    // No sign-in in the new tab: the entry page sends it to onboarding, not to the feed. The onboarding page remembers (per browser)
-    // that the last visit was a sign-in, so it opens on that step.
-    await tab.goto(ENTRY);
-    await tab.waitForURL(ONBOARDING);
-    await expect(button(tab, 'Continue to qwerty.social to sign in')).toBeVisible();
-    // The feed on its own does not send a signed-out visitor to onboarding either, since this browser has been through it
-    await tab.goto(APP + '/app/AniF7v4%20Newsfeed.dc.html');
-    await tab.waitForTimeout(700);
-    expect(tab.url()).toMatch(FEED);
-    // Signing in as the same person in the second tab is the short way
-    await tab.goto(ENTRY);
+    await signOut(tab);
+    w.who = B;
+    await button(tab, /I already have an account/).click();
     await button(tab, 'Continue to qwerty.social to sign in').click();
-    await expect(heading(tab)).toHaveText('Welcome back, Mara.');
-    // The first tab was not signed out by any of this
-    await page.reload();
-    await expect(live(page)).toHaveCount(2);
+    await expect(heading(tab)).toHaveText('Welcome, Bea.');
+    // The first tab still has Mara's token record, but the browser's sign-in is now Bea's. Bea has not been through setup, so she is
+    // offered it, once. Reading Mara's entry would have kept her on the feed.
+    await page.goto(ENTRY);
+    await page.waitForURL(/\/app\/Onboarding\.dc\.html\?go=back$/);
+    await expect(heading(page)).toHaveText('Welcome, Bea.');
+    expect(await flagMap(page)).toEqual({ 'qwerty.social/a1': 'd', 'qwerty.social/b2': 'o' });
   });
 
   test('a sign-in with no setup state for the account is offered setup once, and the feed is not left again after that', async ({ page }) => {
@@ -254,10 +279,24 @@ test.describe('the feed never frames the onboarding on the live origin', () => {
 });
 
 test.describe('broken ground', () => {
-  test('an expired token on /app/ goes to onboarding, drops the token, and does not bounce', async ({ page }) => {
+  test('an expired access token with a kept sign-in is swapped for a new one, and the feed opens', async ({ page }) => {
+    const { o } = await open(page, world());
+    await firstSignInAndSkip(page);
+    await page.evaluate(() => {
+      const r = JSON.parse(sessionStorage.getItem('qwerty-live-token')); r.x = Date.now() - 1000; sessionStorage.setItem('qwerty-live-token', JSON.stringify(r));
+      const k = JSON.parse(localStorage.getItem('qwerty-keep')); k.x = Date.now() - 1000; localStorage.setItem('qwerty-keep', JSON.stringify(k));
+    });
+    await page.goto(ENTRY);
+    await onFeed(page);
+    expect(o.tokens.filter(t => t.grant_type === 'refresh_token')).toHaveLength(1);
+    expect(await flagMap(page)).toEqual({ 'qwerty.social/a1': 'd' });
+  });
+
+  test('an expired token with nothing kept goes to onboarding, drops the token, and does not bounce', async ({ page }) => {
     await open(page, world());
     await firstSignInAndSkip(page);
-    await page.evaluate(() => { const r = JSON.parse(sessionStorage.getItem('qwerty-live-token')); r.x = Date.now() - 1000; sessionStorage.setItem('qwerty-live-token', JSON.stringify(r)); });
+    // A sign-in that came without a refresh token, or a browser that would not store one
+    await page.evaluate(() => { localStorage.removeItem('qwerty-keep'); const r = JSON.parse(sessionStorage.getItem('qwerty-live-token')); r.x = Date.now() - 1000; sessionStorage.setItem('qwerty-live-token', JSON.stringify(r)); });
     await page.goto(ENTRY);
     await page.waitForURL(ONBOARDING);
     await page.waitForTimeout(700);
@@ -338,19 +377,23 @@ test.describe('About you when the server will not take the write', () => {
   // The line of the strip that carries the profile message (the strip has others, such as collections that are not on this server).
   const row = (page, re) => page.locator(BAR + ' > div').filter({ hasText: re });
 
-  for (const [name, plan, why] of [
-    ['the cross-origin refusal', [{ status: 403, json: { error: 'Cross-origin request blocked' } }], /does not accept profile changes made from this site/],
-    ['a 401', [{ status: 401, json: { error: 'The access token is invalid' } }], /your sign-in ended/],
-    ['a 422', [{ status: 422, json: { error: 'display_name is not valid' } }], /would not save your profile: display_name is not valid/]
+  const no401 = () => ({ status: 401, json: { error: 'The access token is invalid' } });
+  // `sends` is how many times the write reaches the server. A 401 on a kept sign-in is sent once more with a new token (the server
+  // did nothing with it); when that one is refused too, the sign-in is over and nothing more is sent.
+  for (const [name, plan, why, sends] of [
+    ['the cross-origin refusal', [{ status: 403, json: { error: 'Cross-origin request blocked' } }], /does not accept profile changes made from this site/, 1],
+    ['a 401', [no401(), no401()], /your sign-in ended/, 2],
+    ['a 422', [{ status: 422, json: { error: 'display_name is not valid' } }], /would not save your profile: display_name is not valid/, 1]
   ]) {
-    test(name + ' is said plainly, offers Skip for now, and is not sent twice', async ({ page }) => {
+    test(name + ' is said plainly, offers Skip for now, and is not sent again', async ({ page }) => {
       const w = await toAbout(page, plan);
       await expect(page.locator(BAR)).toContainText(why);
       await expect(row(page, why).getByRole('button')).toHaveText(['Skip for now']);
       await row(page, why).getByRole('button', { name: 'Skip for now' }).click();
       await expect(page.getByText(why)).toHaveCount(0);
       await page.waitForTimeout(500);
-      expect(w.saves).toHaveLength(1);
+      expect(w.saves).toHaveLength(sends);
+      if (sends === 2) expect(w.saves[1].auth).not.toBe(w.saves[0].auth);
     });
   }
 
@@ -535,9 +578,9 @@ test.describe('the setup store', () => {
   test('an account is recorded against its own token only, and a new token starts without one', async ({ page }) => {
     await open(page, world());
     await signIn(page);
-    const out = await page.evaluate(() => {
-      const r = {}, rec = () => JSON.parse(sessionStorage.getItem('qwerty-live-token'));
-      r.stored = rec().a;
+    const out = await page.evaluate(async () => {
+      const r = {}, rec = () => JSON.parse(sessionStorage.getItem('qwerty-live-token')), kept = () => JSON.parse(localStorage.getItem('qwerty-keep')).a;
+      r.stored = rec().a; r.kept = kept();
       const s = QwertyAuth.session();
       r.read = s.account;
       r.badId = QwertyAuth.noteAccount(s, 'a b/../c');
@@ -545,7 +588,9 @@ test.describe('the setup store', () => {
       // A late answer for a token that is no longer the stored one changes nothing
       const old = { ...s, token: 'tok_another_token_1' };
       QwertyAuth.noteAccount(old, 'zzz');
-      r.afterLate = rec().a;
+      // The kept record is written under the refresh lock, so wait for that lock to be free before reading it
+      await navigator.locks.request('qwerty-renew', () => {});
+      r.afterLate = rec().a; r.keptLate = kept();
       return r;
     });
     expect(out.stored).toBe('qwerty.social/a1');
@@ -553,6 +598,30 @@ test.describe('the setup store', () => {
     expect(out.badId).toBe('');
     expect(out.afterBad).toBe('qwerty.social/a1');
     expect(out.afterLate).toBe('qwerty.social/a1');
+    // The kept sign-in has the same account, and a later answer does not replace it
+    expect(out.kept).toBe('qwerty.social/a1');
+    expect(out.keptLate).toBe('qwerty.social/a1');
+  });
+
+  test('recording the account waits for a refresh under way, so the new tokens and the account are both kept', async ({ page }) => {
+    const { o } = await open(page, world());
+    await signIn(page);
+    let release, arrived = false;
+    const held = new Promise(r => { release = r; });
+    await page.route(/^https:\/\/qwerty\.social\/oauth\/token$/, async route => { if (route.request().method() === 'POST') { arrived = true; await held; } await route.fallback(); });
+    // A kept sign-in with an old access token and no account recorded yet
+    await page.evaluate(() => { const k = JSON.parse(localStorage.getItem('qwerty-keep')); delete k.a; k.x = Date.now() - 1000; localStorage.setItem('qwerty-keep', JSON.stringify(k)); });
+    await page.evaluate(() => { window.__s = QwertyAuth.session(); window.__req = QwertyLive.request(window.__s, '/api/v1/timelines/home').then(() => 'ok', e => e.status); });
+    await expect.poll(() => arrived).toBe(true);
+    // The refresh holds the lock and has read the old pair; the account arrives now
+    await page.evaluate(() => QwertyAuth.noteAccount(window.__s, 'a1'));
+    release();
+    expect(await page.evaluate(() => window.__req)).toBe('ok');
+    await page.evaluate(() => navigator.locks.request('qwerty-renew', () => {}));
+    const k = await keep(page);
+    expect(k.a).toBe('qwerty.social/a1');
+    expect(k.r).toBe(o.refresh.now);
+    expect(o.tokens.filter(x => x.grant_type === 'refresh_token')).toHaveLength(1);
   });
 });
 
@@ -595,7 +664,9 @@ test.describe('guards that only fail when something unusual happens', () => {
   test('a new token starts without an account', async ({ page }) => {
     await open(page, world());
     await signIn(page);
+    // The token record of this tab is what is tested here, so the kept sign-in (which carries its own account) is set aside
     const out = await page.evaluate(() => {
+      localStorage.removeItem('qwerty-keep');
       const s = QwertyAuth.session(), before = s.account;
       QwertyLive.setToken(s, 'tok_somebody_else_1');
       return { before, after: s.account, stored: JSON.parse(sessionStorage.getItem('qwerty-live-token')).a || '', fresh: QwertyAuth.session().account || '' };
@@ -610,7 +681,8 @@ test.describe('guards that only fail when something unusual happens', () => {
     const held = new Promise(r => { release = r; });
     await open(page, w, { routes: { 'GET /api/v1/accounts/verify_credentials': async () => { if (w.hold) { w.arrived = true; await held; } return { json: A }; } } });
     await signIn(page);
-    await page.evaluate(() => { const r = JSON.parse(sessionStorage.getItem('qwerty-live-token')); delete r.a; sessionStorage.setItem('qwerty-live-token', JSON.stringify(r)); });
+    // A sign-in this tab holds on its own, with no account recorded yet
+    await page.evaluate(() => { localStorage.removeItem('qwerty-keep'); const r = JSON.parse(sessionStorage.getItem('qwerty-live-token')); delete r.a; sessionStorage.setItem('qwerty-live-token', JSON.stringify(r)); });
     w.hold = true;
     // Mara's answer is still on its way when the token is replaced
     await page.evaluate(() => { window.__s = QwertyAuth.session(); window.__asked = QwertyAuth.learnAccount(window.__s); });

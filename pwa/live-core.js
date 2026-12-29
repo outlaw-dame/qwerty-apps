@@ -104,7 +104,8 @@
   }
 
   // `lifetime` is the server's expires_in in seconds, when it gave one. It is capped at an hour, so the stored copy never outlives what Emissary issues.
-  function setToken(s, t, scope = '', lifetime = 0) { s.token = t; s.scope = scope; s.account = ''; save(s.origin, t, scope, lifetime > 0 ? Date.now() + Math.min(lifetime, 3600) * 1000 : 0); }
+  // A token set here is not the kept sign-in (exchange() ties the new one to it afterwards), so the session stops using the kept one.
+  function setToken(s, t, scope = '', lifetime = 0) { s.token = t; s.scope = scope; s.account = ''; s.keep = false; save(s.origin, t, scope, lifetime > 0 ? Date.now() + Math.min(lifetime, 3600) * 1000 : 0); }
 
   function forget(s) {
     // Only this session's own kept sign-in. Another tab may have signed in as somebody else since.
@@ -567,7 +568,8 @@
     if (s) s.pending = '';
     // A sign-in kept from an earlier visit or another tab. Its access token may be old; request() gets a new one before it is used.
     const k = s && readKeep();
-    if (k) { s.ok = true; s.token = k.t; s.scope = k.sc; s.keep = true; s.gid = k.g; }
+    // The account comes with the kept sign-in too. What this tab stored may belong to someone another tab has since replaced.
+    if (k) { s.ok = true; s.token = k.t; s.scope = k.sc; s.keep = true; s.gid = k.g; s.account = typeof k.a === 'string' && ACCOUNT_KEY.test(k.a) ? k.a : ''; }
     return s;
   }
 
@@ -583,16 +585,25 @@
       // Only the record of this very token is touched, so a late answer cannot label a newer token with an older person.
       if (sv && sv.t === s.token && sv.o === s.origin) { sv.a = key; sessionStorage.setItem(TOKEN_KEY, JSON.stringify(sv)); }
     } catch (e) { /* the account is kept for this page view only */ }
+    // A kept sign-in changes its token on every refresh, so its account is tied to the sign-in (g) rather than to one token. One
+    // sign-in is one person, so an account already recorded for it is never replaced.
+    // It is written under the refresh lock and read fresh there, so it can never put back a token pair a refresh has just replaced.
+    if (s.keep) {
+      const gid = s.gid, put = () => { const k = readKeep(); if (k && k.g === gid && !k.a) writeKeep({ ...k, a: key }); };
+      if (navigator.locks) navigator.locks.request('qwerty-renew', put).catch(() => { /* the account is looked up again next time */ }); else put();
+    }
     s.account = key;
     return key;
   }
+  // Which sign-in a session is on: the kept one by its id, otherwise the token itself.
+  const signInOf = s => s.keep ? 'g:' + s.gid : 't:' + s.token;
   async function learnAccount(s) {
     if (!s || !s.token) return '';
     if (s.account) return s.account;
-    const used = s.token;
+    const used = signInOf(s);
     try {
       const r = await request(s, '/api/v1/accounts/verify_credentials', { tries: 2 });
-      return s.token === used ? noteAccount(s, r.json && r.json.id) : '';
+      return s.token && signInOf(s) === used ? noteAccount(s, r.json && r.json.id) : '';
     } catch (e) { return ''; }
   }
 

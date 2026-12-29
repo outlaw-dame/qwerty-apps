@@ -6085,7 +6085,7 @@ class Component extends DCLogic {
     const vq = this.qp().get('vp');
     if (vq && this.VID[vq]) setTimeout(() => { const p = this.prog[vq]; this.np = { id: vq, t: p ? p.t : 0, playing: false, mode: 'video' }; document.documentElement.classList.add('ani-np'); this.forceUpdate(); this.vpOpen(); const vpp = this.qp().get('vpp'); if (vpp) { const [kd, sz] = vpp.split('-'); this.vpPanel(kd, sz || 'half'); } }, 400);
     root.addEventListener('timeupdate', ev => { const v = ev.target; if (!v.matches || !v.matches('[data-vprev]') || !v.duration) return; const b = v.parentNode.querySelector('[data-vbar]'); if (b) b.style.width = (v.currentTime / v.duration * 100) + '%'; }, true);
-    const ob = this.qp().get('onboard'); let seen = true; try { seen = !!localStorage.getItem('qwerty-onboarded'); } catch (e) {}
+    const ob = this.qp().get('onboard'); const seen = QwertyAuth.setup.seen();
     if (QwertyAuth.isLiveApp()) { if (window.parent === window) this.setupGate(); }
     else if (ob) this.onboard(ob === 'a' ? 'a' : 'b');
     else if (!seen && window.parent === window && !this.qp().get('route')) this.onboard('b');
