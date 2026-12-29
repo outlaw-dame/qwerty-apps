@@ -939,12 +939,12 @@ test.describe('about you', () => {
 
 // ---- Sign-up depends on Emissary's /register?next=, which may not be deployed ----
 test.describe('sign-up when qwertysns.com has no sign-up page', () => {
-  const REGISTER = /^https:\/\/qwertysns\.com\/register(\?|$)/, AUTHORIZE = /^https:\/\/qwertysns\.com\/oauth\/authorize/;
+  const REGISTER = /^https:\/\/qwertysns\.com\/register(\?|$)/, SIGN_IN_FORM = /^https:\/\/qwertysns\.com\/signin\?next=/;
   const NOTICE = /Creating an account is not available from here right now/;
   // The probe is a GET of /register?next=/oauth/authorize (no query on the path). The navigation carries the whole authorize request
   // as `next`. Both end on a plain page here, because a browser does not ask the test again once a fulfilled answer redirects it,
   // so where the person was sent is read from the address.
-  // The app is on another origin than the server, so these answers allow it to read them: each case then tests the look itself.
+  // Production sign-up is same-origin. An unrelated CORS header cannot block a same-origin response.
   const CORS = { headers: { 'Access-Control-Allow-Origin': '*' } };
   const HTML = { status: 200, contentType: 'text/html; charset=utf-8', ...CORS };
   // Storage belongs to the app's origin, so it is read from a plain file there once the browser has moved on to the server.
@@ -954,7 +954,7 @@ test.describe('sign-up when qwertysns.com has no sign-up page', () => {
     await server(page);
     await asProductionOrigin(page);
     await page.route(REGISTER, route => { const u = new URL(route.request().url()); if (u.searchParams.get('next') === '/oauth/authorize') { probes.push(route.request().url()); return probe(route); } sent.push(u); return route.fulfill({ ...HTML, body: '<h1>Create your account</h1>' }); });
-    await page.route(AUTHORIZE, route => { sent.push(new URL(route.request().url())); return route.fulfill({ status: 200, contentType: 'text/html', body: '<h1>Allow qwerty.?</h1>' }); });
+    await page.route(SIGN_IN_FORM, route => { sent.push(new URL(route.request().url())); return route.fulfill({ status: 200, contentType: 'text/html', body: '<h1>Allow qwerty.?</h1>' }); });
     await toConnect(page, [], PROD_ORIGIN + '/Onboarding.dc.html');
     return sent;
   }
@@ -963,7 +963,6 @@ test.describe('sign-up when qwertysns.com has no sign-up page', () => {
     ['a 404', r => r.fulfill({ ...CORS, status: 404, contentType: 'text/html', body: '<h1>Not found</h1>' })],
     ['a 500', r => r.fulfill({ ...CORS, status: 500, contentType: 'text/html', body: 'oops' })],
     ['an answer that is not a page', r => r.fulfill({ ...CORS, status: 200, contentType: 'application/json', body: '{}' })],
-    ['a sign-up page this origin may not read (qwertysns.com today)', r => r.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', headers: { 'Access-Control-Allow-Origin': 'https://other.example' }, body: SIGNUP_PAGE })],
     ['no answer at all', r => r.abort()],
     // Emissary main: a sign-up page, but one that ignores `next`, so a new account would end on its profile
     ['a sign-up page that does not carry next back (Emissary before the signup-return change)', r => r.fulfill({ ...HTML, body: '<h1>Create your account</h1><form method="post"><input name="emailAddress"></form>' })],
@@ -981,15 +980,16 @@ test.describe('sign-up when qwertysns.com has no sign-up page', () => {
       expect(sent).toEqual([]);
       // Sign in instead goes to the sign-in page, not sign-up
       await page.locator('[data-signin-instead]').click();
-      await page.waitForURL(AUTHORIZE);
-      expect(sent.map(u => u.pathname)).toEqual(['/oauth/authorize']);
+      await page.waitForURL(SIGN_IN_FORM);
+      expect(sent.map(u => u.pathname)).toEqual(['/signin']);
+      expect(sent[0].searchParams.get('next')).toMatch(/^\/oauth\/authorize\?/);
       expect(await stored(page)).toEqual([false, true]);
     });
   }
 
   test('with a real sign-up page the person goes on to it, with the authorize request as next, and no notice shows', async ({ page }) => {
     const probes = [];
-    const sent = await setUp(page, r => r.fulfill({ ...HTML, body: SIGNUP_PAGE }), probes);
+    const sent = await setUp(page, r => r.fulfill({ ...HTML, headers: { 'Access-Control-Allow-Origin': 'https://other.example' }, body: SIGNUP_PAGE }), probes);
     await button(page, CREATE).click();
     await page.waitForURL(/^https:\/\/qwertysns\.com\/register\?next=/);
     // The look asked for the page with next=/oauth/authorize, and nothing else
@@ -1004,11 +1004,11 @@ test.describe('sign-up when qwertysns.com has no sign-up page', () => {
     await server(page);
     await asProductionOrigin(page);
     await page.route(REGISTER, r => { looked.push(r.request().url()); return r.fulfill({ status: 404, body: '' }); });
-    await page.route(AUTHORIZE, r => r.fulfill({ status: 200, contentType: 'text/html', body: 'Allow?' }));
+    await page.route(SIGN_IN_FORM, r => r.fulfill({ status: 200, contentType: 'text/html', body: 'Allow?' }));
     await page.goto(PROD_ORIGIN + '/Onboarding.dc.html');
     await button(page, /I already have an account/).click();
     await button(page, SIGNIN).click();
-    await page.waitForURL(AUTHORIZE);
+    await page.waitForURL(SIGN_IN_FORM);
     expect(looked).toEqual([]);
   });
 

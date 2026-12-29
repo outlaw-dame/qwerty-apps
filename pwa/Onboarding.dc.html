@@ -2099,7 +2099,9 @@ class Component extends DCLogic {
       }
       const url = await QwertyAuth.begin({ create });
       if (url.indexOf(QWERTY_CONFIG.instance + (create ? QWERTY_CONFIG.registerPath + '?next=' : '/oauth/authorize?')) !== 0) throw new Error('Sign-in could not start. Try again.');
-      location.assign(url);
+      // Go directly to the browser form. Keep the PKCE request intact in a same-site return path.
+      const target = new URL(url);
+      location.assign(create ? url : QWERTY_CONFIG.instance + '/signin?next=' + encodeURIComponent(target.pathname + target.search));
     } catch (e) { this.focusMsg = true; this.setState({ hoBusy: '', ho: { kind: 'failed', text: e && e.message ? e.message : 'Sign-in could not start. Try again.' } }); }
   };
   // "Continue without an account": the page goes on with demo lists and nothing is sent to or saved on any server.

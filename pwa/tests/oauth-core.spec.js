@@ -748,3 +748,16 @@ test('zero-width characters and bidi overrides are removed from names and bios, 
   });
   expect(r).toEqual({ zw: 'Mara Okafor', marks: '\u05E9\u05DC\u05D5\u05DD Dana\u200F (\u200E\u0644\u0646\u0627\u200E\u061C)', override: 'Mara Okafor', noteOverride: 'exe.txt', zwj: '👩\u200D👩\u200D👧', zwnj: 'می\u200Cخواهم', note: 'Line one\nLine two\u200F', noteZwj: 'family 👨\u200D👩\u200D👦', spoof: true, server: 'Mara' });
 });
+
+test('a pending login from the previous issuer cannot redeem a code on this server', async ({ page }) => {
+  const o = mockOAuth(page);
+  await onProduction(page, BLANK_PROD);
+  await begin(page);
+  await page.evaluate(() => { const a = JSON.parse(sessionStorage.getItem('qwerty-oauth-attempt')); a.issuer = 'https://qwerty.social'; sessionStorage.setItem('qwerty-oauth-attempt', JSON.stringify(a)); });
+  const state = await page.evaluate(() => JSON.parse(sessionStorage.getItem('qwerty-oauth-attempt')).s);
+  await page.evaluate(([s, iss]) => history.replaceState(null, '', location.pathname + '?code=abc123&state=' + s + '&iss=' + encodeURIComponent(iss)), [state, QWERTY]);
+  const got = await take(page);
+  expect(got.error).toBeTruthy();
+  expect(got.kind).toBe('invalid');
+  expect(o.tokens).toHaveLength(0);
+});

@@ -158,10 +158,14 @@ export function accountApi(initial = {}, { wait = 0 } = {}) {
 
 // What Emissary's sign-up page carries once it honors `next` (_embed/templates/registration-simple/view.html): the value comes back in a hidden field.
 export const SIGNUP_PAGE = '<!doctype html><title>Create your account</title><form method="post"><input type="hidden" name="next" value="/oauth/authorize"></form>';
-// qwertysns.com's sign-in page: answers /oauth/authorize with the redirect back that `ctl.how` asks for.
+// qwertysns.com's sign-in page: passes the nested authorization request through and answers with the redirect back that `ctl.how` asks for.
 export async function qwertyServer(page, { how = 'ok', routes = {}, ...opts } = {}) {
   const ctl = { how }, o = mockOAuth(page, { ...opts, routes });
-  await page.route(/^https:\/\/qwertysns\.com\/oauth\/authorize/, route => route.fulfill({ status: 302, headers: { Location: o.authorize(route.request().url(), ctl.how) } }));
+  await page.route(/^https:\/\/qwertysns\.com\/signin\?next=/, route => {
+    const next = new URL(route.request().url()).searchParams.get('next');
+    if (!next?.startsWith('/oauth/authorize?')) return route.fulfill({ status: 400 });
+    return route.fulfill({ status: 302, headers: { Location: o.authorize(QWERTY + next, ctl.how) } });
+  });
   // Sign-up on qwertysns.com. A browser follows a fulfilled redirect without asking page.route again, so the sign-up page and the
   // authorize request it returns to are answered in one hop.
   // The page's own look at /register?next=/oauth/authorize (live-core.js signUpReachable) is answered like Emissary with the

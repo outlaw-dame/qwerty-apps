@@ -24,7 +24,7 @@ Before rollout, open /app/ in a clean browser. Check the sign-in form, cancellat
 
 The page is a public client. Its `client_id` is the address of `pwa/oauth/client.json` as served next to the page, and Emissary fetches that document at the consent screen, so nothing is registered and no secret is involved. The flow, step by step:
 
-1. Get started goes to `https://qwertysns.com/register?next=...`, which returns to the authorize request below once the account exists. I already have an account goes straight to `https://qwertysns.com/oauth/authorize` with `response_type=code`, `scope=read write`, `state`, a PKCE S256 `code_challenge` and the page's own address as `redirect_uri`.
+1. Get started goes to `https://qwertysns.com/register?next=...`, which returns to the authorize request below once the account exists. I already have an account opens `https://qwertysns.com/signin?next=...`. The form returns to `/oauth/authorize` with `response_type=code`, `scope=read write`, `state`, a PKCE S256 `code_challenge` and the page's own address as `redirect_uri`.
 2. If the person is signed out, Emissary shows its own sign-in page and then the consent screen. The page never sees a password.
 3. Emissary sends the browser back with `code`, `state` and `iss`. The page checks `state` and `iss`, removes them from the address bar, and trades the code at `POST /oauth/token` (one form POST, no custom headers, so no preflight). The access token is kept in `sessionStorage` for the tab. No refresh token is kept: after an hour the page shows "Your sign-in ended. Sign in again."
 4. Sign out calls `POST /oauth/revoke` and forgets the token.
