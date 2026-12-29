@@ -10,7 +10,7 @@ import { createWorker } from '../handler.mjs';
 const origin = 'https://qwertysns.com';
 const files = [
   'index.html', 'index.js', 'Onboarding.dc.html', 'live-core.js', 'live-app.js',
-  'oauth/client.json', 'oauth/callback.html',
+  'oauth/client.json', 'oauth/callback.html', 'oauth/callback.js', 'AniF7v4 Newsfeed.dc.html',
 ];
 const source = file => readFileSync(new URL('../../../' + file, import.meta.url));
 
@@ -20,7 +20,7 @@ async function checkRelease(get) {
   assert.equal(new URL(root.headers.get('location'), origin).href, origin + '/app/?release=check');
 
   for (const file of files) {
-    const path = '/app/' + (file === 'index.html' ? '' : file);
+    const path = '/app/' + (file === 'index.html' ? '' : encodeURI(file));
     const response = await get(path);
     assert.equal(response.status, 200, path);
     const expected = source(file);
@@ -42,7 +42,7 @@ function localWorker(stale) {
   const worker = createWorker({ headers, fallback: fallbackHeaders });
   const ASSETS = {
     fetch(request) {
-      const file = new URL(request.url).pathname.slice('/app/'.length);
+      const file = decodeURIComponent(new URL(request.url).pathname.slice('/app/'.length));
       if (!files.includes(file)) return new Response(null, { status: 404 });
       return new Response(file === stale ? 'old release' : source(file));
     },
@@ -52,9 +52,12 @@ function localWorker(stale) {
 
 test('release check accepts the Worker serving this checkout', () => checkRelease(localWorker()));
 
-test('release check rejects stale app code even with HTTP 200', async () => {
-  await assert.rejects(checkRelease(localWorker('live-app.js')), /live-app\.js differs from checkout/);
-});
+for (const file of ['live-app.js', 'oauth/callback.js', 'AniF7v4 Newsfeed.dc.html']) {
+  test('release check rejects stale ' + file + ' even with HTTP 200', async () => {
+    await assert.rejects(checkRelease(localWorker(file)), error =>
+      error.message === '/app/' + encodeURI(file) + ' differs from checkout');
+  });
+}
 
 if (process.env.QWERTY_CHECK_PUBLIC === '1') {
   test('public app entry, sign-in assets and OAuth metadata match this checkout', async () => {
