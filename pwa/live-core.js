@@ -600,12 +600,12 @@
   // accounts, oldest dropped first. It is never cleared on sign-out. An account only ever reads its own entry, so one person
   // finishing setup says nothing about the next person to sign in on this browser. The ANON entry is for someone with no account
   // (browsing without signing in): it only stops the first-visit redirect. The older flag was a bare '1' for the whole browser; it still
-  // counts as "this browser has seen onboarding" but belongs to no account.
+  // counts as "this browser has seen onboarding", and state() hands it to the first account that asks.
   const SETUP_KEY = 'qwerty-onboarded', SETUP_MAX = 20, ANON = '-';
   function readSetup() {
     let raw;
     try { raw = localStorage.getItem(SETUP_KEY); } catch (e) { return null; }
-    const out = { map: new Map(), legacy: false };
+    const out = { map: new Map(), legacy: false, old: raw === '1' };
     if (raw === null) return out;
     try {
       const j = JSON.parse(raw);
@@ -621,12 +621,22 @@
     ANON,
     // True when this browser has been through or past onboarding, or cannot remember anything (so sending it to onboarding could only loop).
     seen() { const r = readSetup(); return !r || !!(r.legacy || r.map.size) || !storageWritable(); },
-    // 'd', 'o' or '' for this account key (from noteAccount); '' for anyone unknown.
-    state(key) { const r = readSetup(); return r && typeof key === 'string' && key ? r.map.get(key) || '' : ''; },
+    // 'd', 'o' or '' for this account key (from noteAccount); '' for anyone unknown. The old browser-wide flag (a bare '1') counts
+    // as done for the first account that asks and is replaced by that account's own entry, so people who finished setup before the
+    // per-account map are not sent through it again. Accounts after that start from nothing.
+    state(key) {
+      const r = readSetup();
+      if (!r || typeof key !== 'string' || !key) return '';
+      if (r.old && key !== ANON) { setup.mark(key, 'd'); return 'd'; }
+      return r.map.get(key) || '';
+    },
     // Records the state and says whether it was really stored. A finished setup is never turned back into an offer.
     mark(key, st) {
       const r = readSetup();
       if (!r || !key || (st !== 'd' && st !== 'o') || String(key).length > 200) return false;
+      // Someone finishing without an account on a browser that still has the old flag: the flag already stops the first-visit
+      // redirect, and it is kept for the account that signs in next.
+      if (r.old && key === ANON) return true;
       const was = r.map.get(key);
       r.map.delete(key); r.map.set(key, was === 'd' ? 'd' : st);
       while (r.map.size > SETUP_MAX) r.map.delete(r.map.keys().next().value);
