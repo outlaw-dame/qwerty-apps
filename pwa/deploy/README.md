@@ -89,8 +89,8 @@ curl -sI https://qwertysns.com/                         # 302, location: /app/
 Byte ranges: Safari will not play a `<video>` unless the server answers a `Range` request with 206. The Static Assets binding does not do that itself. Before this change, the live site answered `curl -I -H 'Range: bytes=0-9' https://qwertysns.com/app/media/video/flower.mp4` with 200, no `Accept-Ranges` and no `Content-Range`. The Worker now cuts the range itself (`handler.mjs`, `parseRange` and `rangeResponse`):
 
 - It forwards `Range` and `If-Range` to the binding and passes a 206 or 416 through if the binding ever answers one. A 200 is sliced in the Worker, streamed, so the file is not held in memory and the source is no longer read after the last requested byte.
-- One `bytes=a-b`, `bytes=a-` or `bytes=-n` range gives 206 with `Content-Range`, `Content-Length` and `Accept-Ranges: bytes`. A range past the end of the file gives 416 with `Content-Range: bytes */size`.
-- A multi-range request, a malformed or other-unit header, a header over 128 characters, a weak or non-matching `If-Range`, and an encoded response all get the whole file with 200. HEAD gets the same headers without a body.
+- One `bytes=a-b`, `bytes=a-` or `bytes=-n` range gives 206 with `Content-Range`, `Content-Length` and `Accept-Ranges: bytes`. A range past the end of the file gives 416 with `Content-Range: bytes */size` and `Cache-Control: no-store`. The unit name is case-insensitive.
+- A multi-range request, a malformed or other-unit header, a header over 128 characters, a weak or non-matching `If-Range`, and an encoded response all get the whole file with 200. HEAD gets the same headers without a body. A ranged HEAD whose size is not known up front (workerd sends no length for HEAD) gets a plain 200 rather than a full read of the file.
 - Every static response carries `Accept-Ranges: bytes`.
 - workerd's binding sends no `Content-Length`, so the size is counted with one extra plain read of the file that is discarded as it goes (never buffered, skipped over 32 MiB and when the ETag differs between the two reads). If the count fails, the whole file is sent.
 
