@@ -1951,16 +1951,17 @@ class Component extends DCLogic {
     return { name, note, problem: name.problem || note.problem };
   }
   pickPicture(kind) { const r = kind === 'avatar' ? this.avFileRef : this.hdFileRef; if (r.current) r.current.click(); }
-  // A picture chosen from the device: its first bytes must be a real PNG, JPEG, GIF or WebP of an allowed size. It is shown from a
+  // A picture chosen from the device: its first bytes must be a real PNG, JPEG, GIF, WebP or SVG of an allowed size. It is shown from a
   // data: address made here, and kept (as a File) until the profile is saved.
   async onPicture(kind, e) {
     const input = e.target, f = input.files && input.files[0];
     input.value = '';
     if (!f) return;
-    const bad = await QwertyLive.pictureProblem(f);
+    const check = await QwertyLive.pictureCheck(f), bad = check.problem;
     if (this.gone) return;
     if (bad) { this.setState({ picErr: bad }); return; }
-    const url = await new Promise(res => { const r = new FileReader(); r.onload = () => res(typeof r.result === 'string' && /^data:image\/(png|jpeg|gif|webp);base64,/.test(r.result) ? r.result : ''); r.onerror = () => res(''); r.readAsDataURL(f); });
+    // The preview is built from the type found in the file's own bytes (an SVG shown in an <img> cannot run anything), not the browser's guess.
+    const url = await new Promise(res => { const r = new FileReader(); r.onload = () => { const m = typeof r.result === 'string' && /^data:[^,]*;base64,/.test(r.result); res(m && /^image\/(png|jpeg|gif|webp|svg\+xml)$/.test(check.type) ? 'data:' + check.type + ';base64,' + r.result.slice(r.result.indexOf(',') + 1) : ''); }; r.onerror = () => res(''); r.readAsDataURL(f); });
     if (this.gone) return;
     if (!url) { this.setState({ picErr: 'That picture could not be shown. Try another one.' }); return; }
     this.pf[kind] = f;

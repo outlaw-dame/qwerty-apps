@@ -313,18 +313,44 @@
     return { value, problem: Array.from(value).length > PROFILE.noteMax ? 'A bio can be up to ' + PROFILE.noteMax + ' characters.' : '' };
   }
 
-  // Looks at the first bytes of a picked file, not at its name or the type the browser guessed. Resolves '' for a PNG, JPEG, GIF or
-  // WebP of an allowed size, else a sentence for the person. SVG is refused (Emissary does the same).
-  async function pictureProblem(file) {
-    if (!file || typeof file.size !== 'number' || typeof file.slice !== 'function') return 'Choose a picture from your device.';
-    if (file.size === 0) return 'That file is empty.';
-    if (file.size > PROFILE.pictureMax) return 'Pictures can be up to ' + PROFILE.pictureMax / 1048576 + ' MB.';
-    let b;
-    try { b = new Uint8Array(await file.slice(0, 12).arrayBuffer()); } catch (e) { return 'That file could not be read.'; }
-    const at = (i, s) => [...s].every((c, k) => b[i + k] === c.charCodeAt(0));
-    const ok = (b[0] === 0x89 && at(1, 'PNG')) || (b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) || at(0, 'GIF87a') || at(0, 'GIF89a') || (at(0, 'RIFF') && at(8, 'WEBP'));
-    return ok ? '' : 'Use a PNG, JPEG, GIF or WebP picture.';
+  // An SVG picture is held to Emissary's own limit for the document (tools/svgraster: 1 MiB). It is a drawing, not a photograph, and the server
+  // draws it as a PNG, so a bigger file is never useful.
+  const SVG_MAX = 1024 * 1024;
+
+  // True when the start of a text file (a BOM, spaces, an XML declaration, comments and a plain DOCTYPE are skipped) opens an <svg> element.
+  // This only says what the file claims to be. Emissary reads the whole document, refuses anything that can run or fetch, and stores a PNG.
+  function opensSvg(head) {
+    let t = head.replace(/^\uFEFF/, '');
+    for (let n = 0; n < 8; n++) {
+      t = t.replace(/^\s+/, '');
+      const skip = /^<\?xml[^>]*\?>|^<!--[\s\S]*?-->|^<!doctype[^>[\]]*>/i.exec(t);
+      if (!skip) break;
+      t = t.slice(skip[0].length);
+    }
+    return /^<svg(?=[\s/>])/i.test(t);
   }
+
+  // Looks at the first bytes of a picked file, not at its name or the type the browser guessed. Resolves { problem: '', type } for a PNG, JPEG,
+  // GIF, WebP or SVG of an allowed size, where `type` is the real media type, else { problem } with a sentence for the person.
+  async function pictureCheck(file) {
+    if (!file || typeof file.size !== 'number' || typeof file.slice !== 'function') return { problem: 'Choose a picture from your device.' };
+    if (file.size === 0) return { problem: 'That file is empty.' };
+    if (file.size > PROFILE.pictureMax) return { problem: 'Pictures can be up to ' + PROFILE.pictureMax / 1048576 + ' MB.' };
+    let b;
+    try { b = new Uint8Array(await file.slice(0, 512).arrayBuffer()); } catch (e) { return { problem: 'That file could not be read.' }; }
+    const at = (i, s) => [...s].every((c, k) => b[i + k] === c.charCodeAt(0));
+    if (b[0] === 0x89 && at(1, 'PNG')) return { problem: '', type: 'image/png' };
+    if (b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) return { problem: '', type: 'image/jpeg' };
+    if (at(0, 'GIF87a') || at(0, 'GIF89a')) return { problem: '', type: 'image/gif' };
+    if (at(0, 'RIFF') && at(8, 'WEBP')) return { problem: '', type: 'image/webp' };
+    if (opensSvg(new TextDecoder('utf-8').decode(b))) {
+      if (file.size > SVG_MAX) return { problem: 'An SVG picture can be up to ' + SVG_MAX / 1048576 + ' MB.' };
+      return { problem: '', type: 'image/svg+xml' };
+    }
+    return { problem: 'Use a PNG, JPEG, GIF, WebP or SVG picture.' };
+  }
+
+  const pictureProblem = async file => (await pictureCheck(file)).problem;
 
   // Granted scopes are only known for a token this tab got from the server. A token without a recorded scope is left for the server to judge.
   const canWrite = s => !s.scope || s.scope.split(/[\s,]+/).some(x => x === 'write' || x === 'write:accounts');
@@ -780,5 +806,5 @@
   // localStorage for other pages of the site to read. A return address is left alone here: takeCallback reads it first, then purges.
   try { if (!RETURN_KEYS.some(k => new URL(location.href).searchParams.has(k))) purgeAttempts(); } catch (e) { /* no storage or address to look at */ }
 
-  root.QwertyLive = Object.freeze({ origin, tokenOk, open, confirm, setToken, forget, words, request, nextPath, text, plain, url, list, PROFILE, cleanName, cleanNote, pictureProblem, canWrite, updateProfile });
+  root.QwertyLive = Object.freeze({ origin, tokenOk, open, confirm, setToken, forget, words, request, nextPath, text, plain, url, list, PROFILE, cleanName, cleanNote, pictureProblem, pictureCheck, canWrite, updateProfile });
 })(window);
