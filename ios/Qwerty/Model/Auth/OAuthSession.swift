@@ -8,11 +8,11 @@ import SwiftUI
 /// qwerty.social is the only server. The app is a public client, so there is no secret and no app registration call:
 /// the client_id is the address of the hosted client document (pwa/oauth/client.json), which the server fetches.
 ///
-/// redirect_uri is the https address https://qwerty.social/app/oauth/callback.html, taken by the sign-in sheet through
+/// redirect_uri is the https address https://qwertysns.com/app/oauth/callback.html, taken by the sign-in sheet through
 /// `Callback.https(host:path:)` (iOS 17.4 and later; the app needs iOS 26, so there is no custom-scheme fallback). Emissary
 /// matches it exactly, and the hosted document lists it. Unlike a custom scheme, no other app can claim it: iOS only hands
-/// it to this app when https://qwerty.social/.well-known/apple-app-site-association names the app (see
-/// pwa/deploy/README.md) and the app has the webcredentials:qwerty.social entitlement. Until that file is live, sign-in
+/// it to this app when https://qwertysns.com/.well-known/apple-app-site-association names the app (see
+/// pwa/deploy/README.md) and the app has the webcredentials:qwertysns.com entitlement. Until that file is live, sign-in
 /// does not come back to the app. The qwerty:// scheme in Info.plist is still used for links inside the app, not here.
 ///
 /// The browser session is the shared one (`.shared`) on purpose, so signing in to qwerty.social here reuses the Safari
@@ -26,11 +26,11 @@ enum QwertyOAuth {
     static let rulesURL = URL(string: "https://qwerty.social/about")!
     static let scope = "read write"
     /// One place for the client id. Same value as QWERTY_CONFIG.appClientId in pwa/live-core.js.
-    static let clientID = "https://qwerty.social/app/oauth/client.json"
+    static let clientID = "https://qwertysns.com/app/oauth/client.json"
     /// Same as QWERTY_CONFIG.redirectUris in pwa/live-core.js and redirect_uris in pwa/oauth/client.json.
-    static let callbackHost = "qwerty.social"
+    static let callbackHost = "qwertysns.com"
     static let callbackPath = "/app/oauth/callback.html"
-    static let redirectURI = "https://qwerty.social/app/oauth/callback.html"
+    static let redirectURI = "https://qwertysns.com/app/oauth/callback.html"
     static let tokenTimeout: TimeInterval = 15
     static let revokeTimeout: TimeInterval = 5
 }

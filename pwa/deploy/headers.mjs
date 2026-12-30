@@ -80,9 +80,12 @@ export const CACHE = {
 // A path is an exact file inside pwa/ (the app is mounted under PREFIX on the real host); a trailing * means "starts with".
 // Headers that are the same for every file (SECURITY) are not repeated here.
 export const RULES = [
+  // The entry page. "/" is what Caddy and nginx see for /app/ before they pick index.html; the Cloudflare Worker maps /app/ to /index.html itself.
+  // It only redirects, so like the callback page it gets no 'unsafe-eval'.
+  { paths: ['/', '/index.html', '/index.js'], csp: NO_EVAL, frame: 'DENY', cache: CACHE.noCache },
   { paths: ['/Onboarding.dc.html'], csp: ONBOARDING, frame: 'SAMEORIGIN', cache: CACHE.noCache },
   { paths: ['/AniF7v4.dc.html', '/AniF7v4 Newsfeed.dc.html'], csp: APP, frame: 'DENY', cache: CACHE.noCache },
-  { paths: ['/support.js', '/live-core.js'], csp: STRICT, frame: 'DENY', cache: CACHE.noCache },
+  { paths: ['/support.js', '/live-core.js', '/live-app.js'], csp: STRICT, frame: 'DENY', cache: CACHE.noCache },
   { paths: ['/oauth/callback.html', '/oauth/callback.js'], csp: NO_EVAL, frame: 'DENY', cache: CACHE.noCache },
   { paths: ['/oauth/client.json', '/manifest.webmanifest'], csp: NO_EVAL, frame: 'DENY', cache: CACHE.short },
   { paths: ['/vendor/*'], csp: STRICT, frame: 'DENY', cache: CACHE.immutable },
@@ -117,6 +120,10 @@ export function headersFor(path, { connect = [] } = {}) {
   if (connect.length) h['Content-Security-Policy'] = csp({ ...rule.csp, 'connect-src': [...rule.csp['connect-src'], ...connect] });
   return h;
 }
+
+// The headers a response gets when no rule covers the path (a servable file nobody wrote a rule for, or a 404). Same values the
+// Caddy and nginx files give the "unlisted" case. The Cloudflare Worker (deploy/build-cloudflare.mjs) reads these instead of keeping its own copy.
+export const fallbackHeaders = head(DEFAULT_RULE);
 
 // ---- generators ----------------------------------------------------------------------------------------------------
 

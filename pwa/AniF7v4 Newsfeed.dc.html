@@ -10,6 +10,7 @@
 <script src="vendor/react-18.3.1/react-dom.production.min.js"></script>
 <script src="./support.js"></script>
 <script src="./live-core.js"></script>
+<script src="./live-app.js"></script>
 </head>
 <body>
 <x-dc>
@@ -831,36 +832,49 @@ class Component extends DCLogic {
   // then long-form pieces sit between the notes, one after every second post. Same pieces as Read's two tabs.
   NF_ARTS = { 'home-subs': ['a1', 'a2', 'a7', 'a5', 'a8', 'a3'], 'home-foryou': ['a6', 'a11', 'a4', 'a3'] };
   // ---- Live home timeline and For You ----
+  // In production (QwertyAuth.mode()) the same code runs against https://qwerty.social for a person who signed in earlier in this tab
+  // (QwertyAuth.session()); with no session the page stays the demo. ?live= and the token paste are for dev mode only.
   // With ?live=<server> the Subscriptions tab shows the person's real subscriptions from an Emissary server instead of the demo
   // posts, and the For You tab shows their For You (loaded when that tab is first opened). One engine serves both: this.lf holds
   // the session (server, token, generation, saved collections) and this.lf.feeds.subs / .foryou each hold one tab's list and state. Address, token, confirmation and retries come from live-core.js (window.QwertyLive). Everything the server sends is
   // untrusted: lfStatus() keeps a few checked fields, and the DOM is built with createElement and textContent only, so nothing
-  // from the server is ever parsed as markup by this page. Without ?live= none of this runs and no request is made.
+  // from the server is ever parsed as markup by this page. Without ?live= or a production sign-in none of this runs and no request is made.
   LF_HOME = '/api/v1/emissary/timelines/home';
   LF_PLAIN = '/api/v1/timelines/home';
   LF_FY = '/api/v1/emissary/timelines/for_you';
-  LF_KINDS = { following: 'ph-user-check', boost: 'ph-repeat', reaction: 'ph-heart', tag: 'ph-hash' };
+  LF_SAVED = '/api/v1/bookmarks';
+  // The last two are only made by this app (live-app.js forYou), for a server that has no For You of its own.
+  LF_KINDS = { following: 'ph-user-check', boost: 'ph-repeat', reaction: 'ph-heart', tag: 'ph-hash', suggested: 'ph-sparkle', nearby: 'ph-users' };
   LF_FEEDS = { 'home-subs': 'subs', 'home-foryou': 'foryou' };
   LF_ID = /^[0-9a-f]{24}$/;
   LF_MAX_ITEMS = 400;
 
-  // The session, or null when the page was not opened with ?live=. Opened once; QwertyLive.open also takes a token out of the address bar.
+  // The session, or null when the page is the demo. Opened once; open() also takes a token out of the address bar.
+  // Production (see QwertyAuth.mode(), which ignores `live` there) uses the stored qwerty.social sign-in, and only when it holds a token:
+  // signed out is the demo. Anywhere else the session comes from ?live=.
   lfOn() {
     if (this.lf === undefined) {
-      // On the production origin `live` means nothing: the page never opens a session for another server there (see QwertyAuth.mode()).
-      const s = QwertyLive.open(QwertyAuth.isProductionOrigin(location) ? '' : this.qp().get('live'));
+      const prod = QwertyAuth.mode() === 'production';
+      let s = prod ? QwertyAuth.session() : QwertyLive.open(this.qp().get('live'));
+      if (prod && s) s = s.token ? { ...s, note: '' } : null;
       const mk = (id, route) => ({ id, st: 'idle', err: '', items: [], next: '', job: null, kind: '', route, nodes: new Map(), more: '', moreErr: '', lastAt: 0, noSug: false, refreshing: false });
-      this.lf = s && { sess: s, bad: !!s.bad, cols: {}, gen: 0, draft: '', watching: false, feeds: { subs: mk('subs', this.LF_HOME), foryou: mk('foryou', this.LF_FY) } };
+      this.lf = s && { sess: s, prod, bad: !!s.bad, cols: {}, gen: 0, draft: '', watching: false, feeds: { subs: mk('subs', this.LF_HOME), foryou: mk('foryou', this.LF_FY), ...(prod ? { saved: mk('saved', this.LF_SAVED) } : {}) } };
     }
     return !!this.lf;
   }
+  // The parts around the feeds for a person who is signed in to the real app (live-app.js), or null in the demo and in dev mode.
+  liveApp() {
+    if (this._la === undefined) { this._la = null; if (this.lfOn() && this.lf.prod && this.lf.sess.token) this._la = window.QwertyLiveApp.create(this); }
+    return this._la;
+  }
+  lfKey(id) { return this.LF_FEEDS[id] || (id === 'home-saved' && this.liveApp() ? 'saved' : ''); }
   lfSoon() { clearTimeout(this._lfT); this._lfT = setTimeout(() => this.lfPaint(), 0); }
   lfWhy(e, f) {
     if (e && e.status === 404 && f && f.id === 'foryou') return 'This server does not have For You yet.';
     return e && typeof e.status === 'number' ? e.message : QwertyLive.words(0);
   }
   // Is this feed's wrapper in the tab the person is looking at? The connect controls and the For You load depend on it.
-  lfShown(wrap) { const t = wrap && wrap.closest('#home-subs, #home-foryou'); return !!t && t.classList.contains('tab-active'); }
+  lfShown(wrap) { const t = wrap && wrap.closest('#home-subs, #home-foryou, #home-saved'); return !!t && t.classList.contains('tab-active'); }
 
   // Loads a feed's first page once the server is confirmed and a token is there. Until then nothing is requested. Subscriptions
   // loads as soon as the page is painted; For You waits until its tab is on screen.
@@ -905,6 +919,7 @@ class Component extends DCLogic {
     const lf = this.lf;
     try { return this.lfPage(f, await this.lfGet(f.route + '?limit=20' + (f.id === 'subs' && f.route === this.LF_HOME ? '&segment=subscriptions' : ''), gen)); }
     catch (e) {
+      if (e && e.status === 404 && f.id === 'foryou' && lf.gen === gen && this.liveApp()) return this.liveApp().forYou(f);
       if (!e || e.status !== 404 || f.id !== 'subs' || f.route !== this.LF_HOME || lf.gen !== gen) throw e;
       f.route = this.LF_PLAIN;
       return this.lfPage(f, await this.lfGet(f.route + '?limit=20', gen));
@@ -999,7 +1014,7 @@ class Component extends DCLogic {
     lf.gen++;
     Object.values(lf.feeds).forEach(f => {
       f.job = null; f.kind = ''; f.refreshing = false; f.items = []; f.next = ''; f.more = ''; f.st = 'demo';
-      f.err = QwertyLive.words(status) + ' The saved token was removed. Paste a new one to go on.';
+      f.err = lf.prod ? 'Your sign-in ended. Sign in again.' : QwertyLive.words(status) + ' The saved token was removed. Paste a new one to go on.';
     });
     this.lfSoon();
   }
@@ -1017,6 +1032,7 @@ class Component extends DCLogic {
     const f = this.lf.feeds[key];
     if (act === 'lf-confirm') this.lfConfirm();
     else if (act === 'lf-connect') this.lfConnect();
+    else if (act === 'lf-signin') location.assign('Onboarding.dc.html');
     else if (act === 'lf-more') this.lfMore(f);
     else if (act === 'lf-retry' || act === 'lf-refresh') this.lfRefresh(f);
   }
@@ -1040,7 +1056,7 @@ class Component extends DCLogic {
       id: s.id, rb, ts: Date.parse(s.created_at) || 0, spoiler: QwertyLive.text(s.spoiler_text, 300), sensitive: s.sensitive === true,
       body: rb ? [] : this.lfBody(s.content), media: rb ? [] : media,
       name: QwertyLive.text(a.display_name, 80) || acct.split('@')[0] || 'Someone', handle: acct ? '@' + acct + (acct.indexOf('@') < 0 ? '@' + this.lf.sess.host : '') : '',
-      avatar: QwertyLive.url(a.avatar), link: QwertyLive.url(a.url),
+      avatar: QwertyLive.url(a.avatar), link: QwertyLive.url(a.url), link2: QwertyLive.url(s.url), liked: s.favourited === true, boosted: s.reblogged === true, marked: s.bookmarked === true,
       replies: num(s.replies_count), reblogs: num(s.reblogs_count), favs: num(s.favourites_count),
       col: cname && f.route === this.LF_HOME ? { id: cid, name: cname } : null,
       why: why && why.label ? why : null
@@ -1150,7 +1166,8 @@ class Component extends DCLogic {
     else if (v.sensitive && pics) art.append(text, fold('Sensitive media', [pics]));
     else art.append(...[text, pics].filter(Boolean));
     const n = (k, one, many) => k + ' ' + (k === 1 ? one : many);
-    art.append(E('div', 'display:flex;flex-wrap:wrap;gap:4px 16px;padding:12px 20px 0;font-size:14px;color:var(--fg3)', {}, [E('span', '', {}, [n(v.replies, 'reply', 'replies')]), E('span', '', {}, [n(v.reblogs, 'repost', 'reposts')]), E('span', '', {}, [n(v.favs, 'like', 'likes')])]));
+    if (this.liveApp()) art.append(this.liveApp().actions(v));
+    else art.append(E('div', 'display:flex;flex-wrap:wrap;gap:4px 16px;padding:12px 20px 0;font-size:14px;color:var(--fg3)', {}, [E('span', '', {}, [n(v.replies, 'reply', 'replies')]), E('span', '', {}, [n(v.reblogs, 'repost', 'reposts')]), E('span', '', {}, [n(v.favs, 'like', 'likes')])]));
     const g = document.createElement('template'); g.innerHTML = this.groove(); // the page's own constant markup
     return E('div', '', { 'data-lf-id': it.id }, [art, g.content]);
   }
@@ -1172,7 +1189,7 @@ class Component extends DCLogic {
   // tabs never carry the same control twice.
   lfBar(f, bar, mode, shown) {
     const lf = this.lf, s = lf.sess, ready = !lf.bad && s.ok && !!s.token;
-    const sig = JSON.stringify([lf.bad, s.ok, !!s.token, s.note, mode, f.err, f.refreshing, shown]);
+    const sig = JSON.stringify([lf.bad, s.ok, !!s.token, s.note, mode, f.err, f.refreshing, shown, !!f.mixed]);
     if (bar.dataset.sig === sig) return;
     bar.dataset.sig = sig;
     const btn = (label, act, css) => this.lfEl('button', 'width:auto;min-height:44px;padding:0 16px;border:0;border-radius:12px;background:var(--fg1);color:var(--bg);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer' + (css || ''), { type: 'button', 'data-act': act }, [label]);
@@ -1180,7 +1197,7 @@ class Component extends DCLogic {
     const rows = [];
     if (!lf.bad) rows.push(this.lfEl('span', 'font-weight:600;color:var(--fg1)', {}, ['Live: ' + s.host]));
     if (!lf.bad && !s.ok) rows.push(row(['Nothing is requested until you confirm this server.', shown ? btn('Yes, use this server', 'lf-confirm') : null]));
-    if (!lf.bad && s.ok && !s.token && shown) {
+    if (!lf.bad && s.ok && !s.token && shown && !lf.prod) {
       const input = this.lfEl('input', 'flex:1;min-width:0;height:44px;padding:0 12px;border:0;border-radius:12px;background:var(--bg-elevated);font-family:inherit;font-size:16px;color:var(--fg1)', { 'data-lf-key': 'lf-token', type: 'password', 'aria-label': 'Access token', placeholder: 'Access token', autocomplete: 'off', autocapitalize: 'off', spellcheck: 'false' });
       input.value = lf.draft || '';
       input.addEventListener('input', () => { lf.draft = input.value; });
@@ -1188,8 +1205,9 @@ class Component extends DCLogic {
       rows.push(this.lfEl('div', 'display:flex;gap:6px', {}, [input, btn('Connect', 'lf-connect', ';flex:none')]));
     }
     if (s.note) rows.push(this.lfEl('span', '', {}, [s.note]));
-    if (f.err) rows.push(row([f.err, ready && mode !== 'demo' ? btn('Retry', 'lf-retry') : null]));
-    if (mode === 'demo') rows.push(row(['Demo data', ready ? btn('Retry', 'lf-retry') : null]));
+    if (f.err) rows.push(row([f.err, ready && mode !== 'demo' ? btn('Retry', 'lf-retry') : null, lf.prod && !s.token && shown ? btn('Sign in', 'lf-signin') : null]));
+    if (f.mixed && mode === 'live') rows.push(this.lfEl('span', '', {}, [s.host + ' has no For You of its own, so this is put together from hashtags you follow, suggested people and new posts there.']));
+    if (mode === 'demo') rows.push(row([lf.prod ? null : 'Demo data', ready ? btn('Retry', 'lf-retry') : null]));
     if (ready && (mode === 'live' || mode === 'empty')) rows.push(row([f.refreshing ? 'Refreshing…' : null, btn('Refresh', 'lf-refresh', f.refreshing ? ';opacity:0.6' : '')]));
     this.lfKeepFocus(bar, () => bar.replaceChildren(...rows.filter(Boolean)));
     bar.style.cssText = 'outline:none;display:flex;flex-direction:column;gap:4px;padding:6px 12px;background:var(--bg-recess);box-shadow:inset 0 -1px 0 var(--line);font-size:12px;line-height:1.4;color:var(--fg2)';
@@ -1202,10 +1220,13 @@ class Component extends DCLogic {
     return null;
   }
   lfPaintList(f, list, mode) {
-    const lf = this.lf, fy = f.id === 'foryou', fid = fy ? 'home-foryou' : 'home-subs';
+    const lf = this.lf, fy = f.id === 'foryou', saved = f.id === 'saved', fid = fy ? 'home-foryou' : 'home-subs';
     if (list.dataset.mode !== mode) {
       list.replaceChildren(); f.nodes.clear(); list.dataset.mode = mode;
-      if (mode === 'demo') list.innerHTML = this.feedHtmlDemo(fid, f.noSug); // the page's own demo posts, no server text
+      // The real app never falls back to the demo posts: they could be taken for the person's own feed. The bar above says what went wrong.
+      if (mode === 'demo' && lf.prod) list.append(this.lfEl('p', 'margin:0;padding:40px 24px;text-align:center;font-size:15px;color:var(--fg2)', { 'data-lf-none': '' }, [lf.sess.token ? 'Your posts could not be loaded.' : 'Sign in to see your posts.']));
+      else if (mode === 'demo') list.innerHTML = this.feedHtmlDemo(fid, f.noSug); // the page's own demo posts, no server text
+      else if (mode === 'empty' && saved) list.append(this.lfEl('p', 'margin:0;padding:40px 24px;text-align:center;font-size:15px;line-height:1.45;color:var(--fg2)', {}, ['Nothing saved yet. Press the bookmark under a post to keep it here.']));
       else if (mode === 'empty') {
         list.innerHTML = this.emptyHtml(fid, fy ? 'empty' : undefined);
         list.append(this.lfEl('p', 'margin:0;padding:0 24px 24px;text-align:center;font-size:13px;color:var(--fg3)', {}, ['This is your live ' + (fy ? 'For You' : 'home timeline') + ' on ' + lf.sess.host + '. It has no posts yet.']));
@@ -1297,7 +1318,7 @@ class Component extends DCLogic {
   }
   // With ?live= the Subscriptions and For You tabs are live; every other feed, and every page without ?live=, is the demo.
   feedHtml(f, noSug) {
-    const key = this.LF_FEEDS[f];
+    const key = this.lfKey(f);
     if (key && this.lfOn()) { this.lf.feeds[key].noSug = noSug; this.lfSoon(); return this.lfSkeleton(key); }
     return this.feedHtmlDemo(f, noSug);
   }
@@ -2218,8 +2239,20 @@ class Component extends DCLogic {
     });
     ov.querySelector('[data-vclose]').focus();
   }
+  // The live app's front door for setup. Nobody signed in and nothing remembered about this browser: the onboarding page, as a page of its
+  // own. Signed in: the feed stays, and setup is offered once for an account that has no setup state yet (the offer is written down
+  // before leaving, and only if it could be, so a browser that cannot remember it can never bounce between the two pages).
+  setupGate() {
+    const setup = QwertyAuth.setup;
+    if (!this.lfOn()) { if (!setup.seen()) location.replace('Onboarding.dc.html'); return; }
+    const sess = this.lf.sess, offer = key => { if (key && !this._gone && !setup.state(key) && setup.mark(key, 'o')) location.replace('Onboarding.dc.html?go=back'); };
+    if (sess.account) offer(sess.account); else QwertyAuth.learnAccount(sess).then(offer);
+  }
   onboard(flow, step) {
     if (this.obEl) return;
+    // The live onboarding signs people in, so it refuses to run in a frame. There it is a page of its own. `step` is where a signed-in
+    // person should land (the onboarding page only takes feed and interests, and ignores them for someone who is not signed in).
+    if (QwertyAuth.isLiveApp()) { location.assign('Onboarding.dc.html' + (step === 'feed' || step === 'interests' ? '?go=' + step : '')); return; }
     const p = this.params(), f = document.createElement('iframe');
     f.src = 'Onboarding.dc.html?embed=1&flow=' + flow + '&theme=' + p.theme + '&mode=' + (this.mode || 'light') + '&accent=' + (this.accent || 'purple') + (p.framed ? '&frame=1' : '') + (step ? '&path=link&step=' + step + '&until=feed' : '');
     f.title = 'Welcome to qwerty.'; f.setAttribute('data-onboarding', '');
@@ -2787,7 +2820,7 @@ class Component extends DCLogic {
       '<button data-act="act-like" data-i="' + g.id + '" aria-pressed="' + !!liked + '" aria-label="Like" style="width:auto;height:36px;padding:0 10px;border:0;border-radius:999px;background:transparent;color:' + (liked ? '#FF3B30' : 'var(--fg2)') + ';display:flex;align-items:center;gap:6px;font-family:inherit;font-size:14px;cursor:pointer"><i class="' + (liked ? 'ph-fill' : 'ph') + ' ph-heart" style="font-size:19px"></i>' + (liked ? 'Liked' : 'Like') + '</button></div>', g.t === 'mention' || g.t === 'quote' ? '/note/' + this.evNote(ev) + '/' : g.t === 'tip' ? '/writer/' + ev.w + '/' : g.t === 'chat' ? '/writer/' + K + '/' : hrefOn);
   }
   actHead(t, right) { return '<div style="display:flex;align-items:center;gap:12px;padding:22px 20px 8px"><span style="flex:1;font-size:13px;font-weight:600;letter-spacing:0.08em;text-transform:uppercase;color:var(--fg3)">' + t + '</span>' + (right || '') + '</div>'; }
-  fillActivity() { this._fillAct(); this.actFilter(); this.statsBtn(); }
+  fillActivity() { if (this.liveApp()) { this.liveApp().activity(); return; } this._fillAct(); this.actFilter(); this.statsBtn(); }
   statsBtn() { const on = ['writer', 'creator', 'pro', 'org'].includes(this.acctKind()), r = this.appRef.current; if (r) r.querySelectorAll('[data-stats-btn]').forEach(b => { b.style.display = on ? (b.classList.contains('if-md') ? '' : 'grid') : 'none'; }); }
   STATS = {
     writer: { paid: 0, arr: 0, all: 112, views: 3480, start: 84, free: true },
@@ -4637,6 +4670,8 @@ class Component extends DCLogic {
     this.app.actions.create({ buttons: [btns, [{ text: 'Cancel', bold: true }]] }).open();
   }
   composer(mode, id, prefill) {
+    // Signed in, a post is really sent. The sheet below only adds it to the demo feed.
+    if (this.liveApp()) { this.liveApp().compose(); return; }
     const s = id ? this.find(id) : null, w = s ? this.W[s.w] : null;
     const title = mode === 'reply' ? 'Reply' : mode === 'quote' ? 'Quote post' : 'New note';
     const ph = mode === 'reply' ? 'Write your reply…' : mode === 'quote' ? 'Add your thoughts…' : 'What are you reading, thinking, making?';
@@ -4758,6 +4793,7 @@ class Component extends DCLogic {
     if (act.indexOf('lf-') === 0) { if (this.lf) { e.preventDefault(); const w = el.closest('[data-lf]'); this.lfAct(act, w && w.dataset.lf); } return; }
     if (act === 'compose') {
       e.preventDefault();
+      if (this.liveApp()) { this.composer('new'); return; }
       this.app.actions.create({ buttons: [[{ text: 'New', label: true }, { text: 'Write a note', bold: true, onClick: () => this.composer('new') }, { text: 'Write a post' }, { text: 'Record a cast' }], [{ text: 'Cancel', color: 'red' }]] }).open();
     } else if (act === 'unblur') {
       e.preventDefault(); e.stopPropagation(); el.style.filter = el.style.filter === 'none' ? 'blur(6px)' : 'none';
@@ -5942,7 +5978,7 @@ class Component extends DCLogic {
       routes: [
         { path: '/', async({ router, resolve, reject }) { const el = self.rootPages[router.view.el.id]; if (el) resolve({ el }); else reject(); } },
         { path: '/article/:id/', async({ to, resolve }) { resolve({ content: self.has(self.A, to.params.id) ? self.articleHtml(to.params.id) : self.missingHtml() }); } },
-        { path: '/writer/:id/', async({ to, resolve }) { resolve({ content: self.has(self.W, to.params.id) ? self.writerHtml(to.params.id) : self.missingHtml() }); } },
+        { path: '/writer/:id/', on: { pageInit(e, p) { if (self.liveApp()) self.liveApp().profile(p.el.querySelector('[data-la-profile]')); } }, async({ to, resolve }) { if (self.liveApp()) { resolve({ content: self.liveApp().profileHtml() }); return; } resolve({ content: self.has(self.W, to.params.id) ? self.writerHtml(to.params.id) : self.missingHtml() }); } },
         { path: '/note/:id/', async({ to, resolve }) { resolve({ content: self.find(to.params.id) ? self.noteDetailHtml(to.params.id) : self.missingHtml() }); } },
         { path: '/tag/:t/', async({ to, resolve }) { resolve({ content: self.tagHtml(to.params.t) }); } },
         { path: '/bio/:id/', async({ to, resolve }) { resolve({ content: self.has(self.W, to.params.id) && self.has(self.CX, to.params.id) ? self.bioPageHtml(to.params.id) : self.missingHtml() }); } },
@@ -5981,8 +6017,8 @@ class Component extends DCLogic {
     this.app.on('tabShow', tabEl => {
       if (!tabEl || !tabEl.id) return;
       if (tabEl.classList.contains('view')) this.syncCapsule(tabEl.id);
-      if (this.lf && this.LF_FEEDS[tabEl.id]) this.lfSoon();
-      if (tabEl.id === 'view-activity' && !this.actFilled) { this.actFilled = true; try { this.fillActivity(); } catch (err) { console.error('activity', err.message); } }
+      if (this.lf && this.lfKey(tabEl.id)) this.lfSoon();
+      if (tabEl.id === 'view-activity' && (!this.actFilled || this.liveApp())) { this.actFilled = true; try { this.fillActivity(); } catch (err) { console.error('activity', err.message); } }
       this.appRef.current.querySelectorAll(`.segmented a[href="#${tabEl.id}"]`).forEach(a => {
         a.parentElement.querySelectorAll('a').forEach(x => x.classList.remove('button-active'));
         a.classList.add('button-active');
@@ -5991,11 +6027,12 @@ class Component extends DCLogic {
     this.app.on('ptrRefresh', (el, done) => {
       const fin = () => (typeof done === 'function' ? done() : this.app.ptr.done(el));
       // Live: pulling down on the Subscriptions tab fetches the newest posts; otherwise the demo just waits a moment
-      const live = this.lf && (el.querySelector('#home-subs.tab-active') ? this.lf.feeds.subs : el.querySelector('#home-foryou.tab-active') ? this.lf.feeds.foryou : null);
+      const live = this.lf && (el.querySelector('#home-subs.tab-active') ? this.lf.feeds.subs : el.querySelector('#home-foryou.tab-active') ? this.lf.feeds.foryou : el.querySelector('#home-saved.tab-active') ? this.lf.feeds.saved : null);
       if (live) this.lfRefresh(live).finally(fin); else setTimeout(fin, 900);
     });
     this.applyAppearance(mode, accent);
     const root = this.appRef.current;
+    this.liveApp();
     this.fillFeeds();
     { const at = this.qp().get('at'); if (at) setTimeout(() => { const el = [...root.querySelectorAll((at === 'sug' ? '[data-sugsec], ' : '') + '[data-note="' + at + '"], [data-peekrow="' + at + '"], [data-reply="' + at + '"]')].find(x => x.offsetParent && x.closest('.page-current') && !x.closest('.tab:not(.tab-active)')); const pc = el && el.closest('.page-content'); if (pc) pc.scrollTop = el.getBoundingClientRect().top - pc.getBoundingClientRect().top + pc.scrollTop - 110; }, 1500); }
     if (this.qp().get('demo') === 'block') setTimeout(() => this.demoBlock(), 1400);
@@ -6048,8 +6085,9 @@ class Component extends DCLogic {
     const vq = this.qp().get('vp');
     if (vq && this.VID[vq]) setTimeout(() => { const p = this.prog[vq]; this.np = { id: vq, t: p ? p.t : 0, playing: false, mode: 'video' }; document.documentElement.classList.add('ani-np'); this.forceUpdate(); this.vpOpen(); const vpp = this.qp().get('vpp'); if (vpp) { const [kd, sz] = vpp.split('-'); this.vpPanel(kd, sz || 'half'); } }, 400);
     root.addEventListener('timeupdate', ev => { const v = ev.target; if (!v.matches || !v.matches('[data-vprev]') || !v.duration) return; const b = v.parentNode.querySelector('[data-vbar]'); if (b) b.style.width = (v.currentTime / v.duration * 100) + '%'; }, true);
-    const ob = this.qp().get('onboard'); let seen = true; try { seen = !!localStorage.getItem('qwerty-onboarded'); } catch (e) {}
-    if (ob) this.onboard(ob === 'a' ? 'a' : 'b');
+    const ob = this.qp().get('onboard'); const seen = QwertyAuth.setup.seen();
+    if (QwertyAuth.isLiveApp()) { if (window.parent === window) this.setupGate(); }
+    else if (ob) this.onboard(ob === 'a' ? 'a' : 'b');
     else if (!seen && window.parent === window && !this.qp().get('route')) this.onboard('b');
     root.addEventListener('pointerdown', e => {
       const b = e.target.closest('[data-act="like"]'); if (!b) return;
@@ -6073,7 +6111,7 @@ class Component extends DCLogic {
       hasSeg: key === 'home' || key === 'read' || key === 'activity',
       seg: key === 'home' ? [{ id: 'home-subs', label: 'Subscriptions', cls: 'button tab-link tab-link-active button-active' }, { id: 'home-foryou', label: 'For You', cls: 'button tab-link' }, { id: 'home-saved', label: 'Saved', cls: 'button tab-link' }]
         : key === 'read' ? [{ id: 'read-subs', label: 'Subscribed', cls: 'button tab-link tab-link-active button-active' }, { id: 'read-foryou', label: 'For You', cls: 'button tab-link' }, { id: 'read-saved', label: 'Saved', cls: 'button tab-link' }]
-        : key === 'activity' ? [{ id: 'act-all', label: 'All', cls: 'button tab-link tab-link-active button-active' }, { id: 'act-mentions', label: 'Mentions', cls: 'button tab-link' }, ...(this.acct().tab ? [{ id: 'act-subs', label: this.acct().tab, cls: 'button tab-link' }] : [])]
+        : key === 'activity' ? [{ id: 'act-all', label: 'All', cls: 'button tab-link tab-link-active button-active' }, { id: 'act-mentions', label: 'Mentions', cls: 'button tab-link' }, ...(this.acct().tab && !this.liveApp() ? [{ id: 'act-subs', label: this.acct().tab, cls: 'button tab-link' }] : [])]
         : key === 'casts' ? [{ id: 'casts-subs', label: 'Subscribed', cls: 'button tab-link tab-link-active button-active' }, { id: 'casts-foryou', label: 'For You', cls: 'button tab-link' }] : [],
       topAct: key === 'activity' ? 'actsearch' : 'explore', topIcon: key === 'activity' ? 'ph-magnifying-glass' : 'ph-compass', topLabel: key === 'activity' ? 'Search activity' : 'Explore',
       isHome: key === 'home', isRead: key === 'read', isCasts: key === 'casts', isActivity: key === 'activity', isCommunities: key === 'communities'

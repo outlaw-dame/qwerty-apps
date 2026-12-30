@@ -6,6 +6,7 @@ This folder is the source of truth for Qwerty's apps. The native app in [`../ios
 
 | File | What it is |
 | --- | --- |
+| `index.html`, `index.js` | The entry page at `/app/`. It sends a signed-out visitor to `Onboarding.dc.html` and a visitor with a stored session to `AniF7v4 Newsfeed.dc.html`. See `NOTES.md`, "Entry page". |
 | `AniF7v4.dc.html` | The app: home, newsfeed, profiles, articles, Casts (podcast player), compose, activity, settings and the rest, in one page. Framework7 UI with iOS, Material and other themes. |
 | `AniF7v4 Newsfeed.dc.html` | A variant of the app built around the Newsfeed proposal (see `NOTES.md`, "Newsfeed proposal"). |
 | `Onboarding.dc.html` | The first-run flow: sign up or sign in (Mastodon / Bluesky), pick topics and accounts to follow, then hand over to the app. |

@@ -5,7 +5,7 @@
 
    Rules kept here so a page cannot get them wrong:
    - The token is read from the address fragment only, removed from the address bar at once, and kept in sessionStorage
-     (this tab) next to the server it belongs to. On qwerty.social that is shared with every page of the site that opens in
+     (this tab) next to the server it belongs to. On qwertysns.com that is shared with every page of the site that opens in
      the same tab (see NOTES.md, "Same origin as Emissary"), so it also carries the time the server says it ends. It is sent only as a Bearer header to the confirmed origin, never in a
      URL, and nothing here logs it.
    - Every server answer is untrusted. The helpers below turn it into short plain text or an http(s) address, or nothing. */
@@ -15,6 +15,8 @@
   const TOKEN_KEY = 'qwerty-live-token';
   // The one server address the person has confirmed in this tab. A token is only taken for a server that is confirmed.
   const HOST_KEY = 'qwerty-live-host';
+  const IGNORED_KEY = 'qwerty-link-ignored';
+  const IGNORED_MS = 60000; // the entry page forwards a visitor to another page, so the flag has to outlive one navigation, not more
 
   // Only an https address is accepted, or http for a server on this machine.
   function origin(raw) {
@@ -46,15 +48,39 @@
 
   // `x` is when the server says the token ends (ms since 1970), or absent for a token pasted in developer mode, whose age is unknown.
   const save = (o, t, sc = '', x = 0) => { try { sessionStorage.setItem(TOKEN_KEY, JSON.stringify(x ? { o, t, sc, x } : { o, t, sc })); } catch (e) { /* storage is off: the token lives in memory */ } };
+  // Who a stored token belongs to ("qwerty.social/<account id>"), as noteAccount() recorded it after asking the server. A token
+  // has no account until then, and a new token (setToken) starts without one, so one person's account is never read for another's token.
+  const ACCOUNT_KEY = /^[A-Za-z0-9.-]{1,100}\/[A-Za-z0-9_.:-]{1,128}$/;
+
+  // A token that came in the address was dropped on purpose. The page that shows the sign-in may be the next one (the entry page
+  // forwards), so this is also left in tab storage for a minute. Only the fact is kept, never the token.
+  let linkIgnored = false;
+  function noteIgnored() {
+    linkIgnored = true;
+    try { sessionStorage.setItem(IGNORED_KEY, String(Date.now())); } catch (e) { /* this page view still knows */ }
+  }
+  // True once if a link's token was dropped on this page or just before it. Reading it clears it.
+  function takeIgnored() {
+    let was = linkIgnored;
+    linkIgnored = false;
+    try {
+      const t = Number(sessionStorage.getItem(IGNORED_KEY));
+      sessionStorage.removeItem(IGNORED_KEY);
+      if (Number.isFinite(t) && t > 0 && Date.now() - t >= 0 && Date.now() - t < IGNORED_MS) was = true;
+    } catch (e) { /* storage is off */ }
+    return was;
+  }
 
   // Starts a live session from the `live` parameter. Returns null when there is none, { bad: true } when it is not an allowed
   // address, else the session. A token that came in the address waits in `pending` until the person confirms the server.
-  function open(raw) {
+  // `fragmentToken: false` still removes a token from the address bar but never uses it (the production session, see session()).
+  function open(raw, fragmentToken = true) {
     const got = takeToken();
+    if (!fragmentToken && got.token) noteIgnored();
     if (!raw) return null;
     const o = origin(raw);
     if (!o) return { bad: true };
-    let ok = false, token = '', scope = '', pending = tokenOk(got.token) ? got.token : '';
+    let ok = false, token = '', scope = '', account = '', pending = fragmentToken && tokenOk(got.token) ? got.token : '';
     try {
       ok = sessionStorage.getItem(HOST_KEY) === o;
       if (ok && pending) { token = pending; pending = ''; save(o, token); }
@@ -62,10 +88,10 @@
         const sv = JSON.parse(sessionStorage.getItem(TOKEN_KEY) || 'null');
         // A token past its end is useless, so it is not handed back and not left lying in storage.
         if (sv && typeof sv.x === 'number' && !(Date.now() < sv.x)) forget({});
-        else if (sv && sv.o === o && tokenOk(sv.t)) { token = sv.t; scope = typeof sv.sc === 'string' ? sv.sc.slice(0, 200) : ''; }
+        else if (sv && sv.o === o && tokenOk(sv.t)) { token = sv.t; scope = typeof sv.sc === 'string' ? sv.sc.slice(0, 200) : ''; account = typeof sv.a === 'string' && ACCOUNT_KEY.test(sv.a) ? sv.a : ''; }
       }
     } catch (e) { /* no stored state */ }
-    return { origin: o, host: new URL(o).host, ok, pending, token, scope, note: got.inQuery ? 'A token in the address before the # was ignored, since addresses end up in history and logs. Paste it below, or put it after the #.' : '' };
+    return { origin: o, host: new URL(o).host, ok, pending, token, scope, account, note: got.inQuery ? 'A token in the address before the # was ignored, since addresses end up in history and logs. Paste it below, or put it after the #.' : '' };
   }
 
   // The person said yes to this server. Returns the token that was waiting, if any, now in use.
@@ -78,11 +104,67 @@
   }
 
   // `lifetime` is the server's expires_in in seconds, when it gave one. It is capped at an hour, so the stored copy never outlives what Emissary issues.
-  function setToken(s, t, scope = '', lifetime = 0) { s.token = t; s.scope = scope; save(s.origin, t, scope, lifetime > 0 ? Date.now() + Math.min(lifetime, 3600) * 1000 : 0); }
+  // A token set here is not the kept sign-in (exchange() ties the new one to it afterwards), so the session stops using the kept one.
+  function setToken(s, t, scope = '', lifetime = 0) { s.token = t; s.scope = scope; s.account = ''; s.keep = false; save(s.origin, t, scope, lifetime > 0 ? Date.now() + Math.min(lifetime, 3600) * 1000 : 0); }
 
   function forget(s) {
-    s.token = ''; s.scope = '';
+    // Only this session's own kept sign-in. Another tab may have signed in as somebody else since.
+    if (s.keep) { s.keep = false; if ((readKeep() || {}).g === s.gid) dropKeep(); }
+    s.token = ''; s.scope = ''; s.account = '';
     try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) { /* nothing stored */ }
+  }
+
+  // ---- Staying signed in (production only) ----
+  // The access token lasts an hour. The refresh token that comes with it gets the next one, so a person stays signed in across tabs and
+  // visits until they sign out, or do not come back for KEEP_DAYS. Both are kept in localStorage, which only pages of the app's own
+  // origin can read. The server swaps the refresh token on every use and cancels the whole sign-in when an old one is used again,
+  // so only one tab may refresh at a time (a Web Lock), and the new pair is stored before it is used.
+  // `g` names one sign-in and stays the same through every refresh. A page only ever uses tokens of the sign-in it opened with, so a tab
+  // left open while another tab switched accounts cannot act as the new person.
+  const KEEP_KEY = 'qwerty-keep', KEEP_DAYS = 60, EARLY_MS = 60000;
+  function readKeep() {
+    try {
+      const k = JSON.parse(localStorage.getItem(KEEP_KEY) || 'null');
+      if (!k) return null;
+      if (k.o === QWERTY_CONFIG.instance && tokenOk(k.t) && tokenOk(k.r) && typeof k.x === 'number' && typeof k.c === 'string' && typeof k.g === 'string' && k.g && typeof k.u === 'number' && k.u <= Date.now() + 60000 && Date.now() - k.u < KEEP_DAYS * 86400000) return k;
+      localStorage.removeItem(KEEP_KEY);
+    } catch (e) { /* storage is off or unreadable: nothing is kept */ }
+    return null;
+  }
+  // False when the browser will not store it. The sign-in then lasts for this tab and this hour, as without a refresh token.
+  function writeKeep(k) { try { localStorage.setItem(KEEP_KEY, JSON.stringify(k)); return true; } catch (e) { return false; } }
+  function dropKeep() { try { localStorage.removeItem(KEEP_KEY); } catch (e) { /* nothing stored */ } }
+  const endOf = secs => Date.now() + Math.min(Number.isFinite(secs) && secs > 0 ? secs : 3600, 3600) * 1000;
+
+  // The kept sign-in with an access token that is good for a request, or { status } when there is none: 401 when the sign-in is over,
+  // 0 when the server could not be reached. `gid` is the sign-in the page belongs to. `refused` is a token the server just turned down, so it is not handed out again.
+  let renewing = null;
+  async function renew(gid, refused) {
+    const mine = () => { const k = readKeep(); return k && k.g === gid ? k : null; };
+    const good = k => k && k.t !== refused && k.x - Date.now() > EARLY_MS;
+    let k = mine();
+    if (!k) return { status: 401 };
+    if (good(k)) return k;
+    const work = async () => {
+      k = mine();
+      if (!k) return { status: 401 };
+      if (good(k)) return k; // another tab was faster
+      const ac = new AbortController(), timer = setTimeout(() => ac.abort(), QWERTY_CONFIG.tokenTimeout);
+      try {
+        const r = await fetch(k.o + '/oauth/token', { method: 'POST', body: new URLSearchParams({ grant_type: 'refresh_token', refresh_token: k.r, client_id: k.c }), headers: { Accept: 'application/json' }, signal: ac.signal, credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' });
+        let j = {};
+        try { j = JSON.parse((await r.text()).slice(0, 20000)) || {}; } catch (e) { /* not JSON */ }
+        if (r.status === 400 || r.status === 401 || r.status === 403) { if (mine()) dropKeep(); return { status: 401 }; }
+        if (!r.ok || typeof j.token_type !== 'string' || j.token_type.toLowerCase() !== 'bearer' || !tokenOk(j.access_token)) return { status: r.ok ? 0 : r.status };
+        // Signed out, or signed in as somebody else, in another tab while this was under way: leave that as it is.
+        if (!mine()) return { status: 401 };
+        const n = { ...k, t: j.access_token, r: tokenOk(j.refresh_token) ? j.refresh_token : k.r, x: endOf(j.expires_in), sc: typeof j.scope === 'string' ? j.scope.slice(0, 200) : k.sc, u: Date.now() };
+        writeKeep(n);
+        return n;
+      } catch (e) { return { status: 0 }; } finally { clearTimeout(timer); }
+    };
+    if (!renewing) renewing = (navigator.locks ? navigator.locks.request('qwerty-renew', work) : work()).finally(() => { renewing = null; });
+    return renewing;
   }
 
   // What a browser gets when the server refuses a write because the page is on another origin (Emissary's CrossOriginProtection).
@@ -124,11 +206,17 @@
   // request, token included, is ever logged. `path` must be a path on that server; it can never name another host.
   async function request(s, path, { method = 'GET', body, timeout = 10000, tries = 3, idempotent = method === 'GET', okStatus = [], gone = () => false, auth = true, onAuthFail } = {}) {
     if (typeof path !== 'string' || path[0] !== '/' || path[1] === '/' || path.indexOf('\\') >= 0) throw Object.assign(new Error(words(0)), { status: 0 });
-    let status = 0, used = '', crossOrigin = false, detail = '';
+    let status = 0, used = '', crossOrigin = false, detail = '', refused = '';
     if (!auth && method !== 'GET') throw Object.assign(new Error(words(0)), { status: 0 });
     if (!idempotent) tries = 1;
     for (let i = 0; i < tries; i++) {
       if (gone()) break;
+      if (auth && s.keep) {
+        const k = await renew(s.gid, refused);
+        if (gone()) break;
+        if (k.t) { s.token = k.t; s.scope = k.sc; }
+        else { status = k.status; used = s.token; if (status !== 401 && i < tries - 1) { await new Promise(res => setTimeout(res, 500 * 2 ** i)); continue; } break; }
+      }
       used = s.token;
       if (auth && !used) { status = 401; break; }
       const ac = new AbortController(), timer = setTimeout(() => ac.abort(), timeout);
@@ -138,6 +226,9 @@
         status = r.status;
         if (okStatus.includes(status)) return { json: {}, headers: r.headers };
         if (r.ok) { const txt = await r.text(); return { json: txt ? JSON.parse(txt) : {}, headers: r.headers }; }
+        // The server turned down a token this page thought was good. It did nothing with the request, so once, with a new token, any
+        // method may be sent again.
+        if (status === 401 && s.keep && auth && !refused) { refused = used; i--; continue; }
         // A refused write from another origin says nothing about the token, so it is told apart from a real 403 by its body.
         if (status === 403 && auth && method !== 'GET') crossOrigin = crossOriginBody(await r.text().catch(() => ''));
         if (status === 422 && method !== 'GET') detail = serverWords(await r.text().catch(() => ''));
@@ -285,32 +376,34 @@
 
   // ---- Sign in with qwerty.social (OAuth 2 authorization code with PKCE) ----
   // Production talks to one server only. The page is a public client: no secret, no app registration from the browser. Its
-  // client_id is the address of pwa/oauth/client.json, which the server fetches. Nothing is stored except the one-hour access
-  // token (per tab); the refresh token the server also sends is never kept, so when the token runs out the person signs in again.
+  // client_id is the address of pwa/oauth/client.json, which the server fetches. The tokens are kept so the person stays signed in
+  // (see "Staying signed in" above) until they sign out.
   const QWERTY_CONFIG = Object.freeze({
     instance: 'https://qwerty.social',
     scope: 'read write',
-    // The app is served from https://qwerty.social/app/, the same origin as the server, because Emissary refuses cross-origin
-    // writes (follow, unfollow, profile changes). This is also the client_id of the store wrappers, whose own page address is not
+    // The app is served from https://qwertysns.com/app/, another origin than the server. Sign-in and reads work across origins. A
+    // server that refuses cross-origin writes (Emissary's CrossOriginProtection: follow, unfollow, profile changes) answers 403, which
+    // request() reports in plain words without dropping the token. This is also the client_id of the store wrappers, whose own page address is not
     // one the server could fetch a client document from.
-    appClientId: 'https://qwerty.social/app/oauth/client.json',
+    appClientId: 'https://qwertysns.com/app/oauth/client.json',
     // Exactly the redirect_uris in oauth/client.json. The server matches them exactly, and so does begin(), so a page at any
     // other address on the production origin cannot start a sign-in. The callback page is the return address of the iOS app.
-    redirectUris: Object.freeze(['https://qwerty.social/app/Onboarding.dc.html', 'https://qwerty.social/app/oauth/callback.html']),
+    redirectUris: Object.freeze(['https://qwertysns.com/app/Onboarding.dc.html', 'https://qwertysns.com/app/oauth/callback.html']),
     // Where a new person registers. 'next' brings them back to the authorize request once the account exists.
     registerPath: '/register',
     clientDocument: 'oauth/client.json',
     // The address the real app is served from. Demo, frame, embed, step and si flags are for design review hosts and mean
     // nothing here. This list is the only place that says which hosts those are.
-    productionOrigins: Object.freeze(['https://qwerty.social']),
+    productionOrigins: Object.freeze(['https://qwertysns.com']),
     // Other origins that may receive the embed message (exact origins, https only). Empty: only a parent on this page's own origin.
     embedParents: Object.freeze([]),
     attemptMs: 10 * 60 * 1000,
     // Creating an account goes through an emailed link that usually opens in a new tab, where this tab's sessionStorage is not
     // there. So a sign-up attempt waits in localStorage (see begin), for an hour instead of the link's 24, because every
-    // page of qwerty.social can read localStorage. Someone who comes back later signs in; the account exists by then.
+    // page of the app's origin can read localStorage. Someone who comes back later signs in; the account exists by then.
     signUpAttemptMs: 60 * 60 * 1000,
     tokenTimeout: 15000,
+    infoTimeout: 6000,
     signUpProbeTimeout: 6000,
     revokeTimeout: 5000
   });
@@ -341,6 +434,10 @@
     return 'production';
   }
 
+  // True when this page is the real app, whichever host it is on (qwertysns.com, or any other host that is not showing the demo or developer tools).
+  // Every page asks this one question, so the Newsfeed, the demo shell and the onboarding page agree on which host is which.
+  const isLiveApp = (loc = location) => mode(loc) === 'production';
+
   // The one place a page reads its settings from. Query only. In production mode only the cosmetic ones survive, so no flag can
   // reach a production page whatever the address says.
   function params(loc = location) {
@@ -348,6 +445,8 @@
     if (mode(loc) !== 'production') return q;
     const keep = new URLSearchParams();
     for (const k of ['theme', 'mode', 'accent']) if (q.has(k)) keep.set(k, q.get(k));
+    // Where the onboarding page opens for someone who is already signed in. Only these three values, nothing else.
+    if (['back', 'interests', 'feed'].includes(q.get('go'))) keep.set('go', q.get('go'));
     return keep;
   }
 
@@ -419,7 +518,7 @@
   async function begin({ create = false } = {}) {
     if (mode() === 'production' && framed()) throw new Error('Sign-in cannot start inside another page. Open qwerty. in its own tab.');
     const verifier = randomB64(32), state = randomB64(16), redirect = here(), id = clientId();
-    if (!redirectOk(redirect)) throw new Error('Sign-in cannot start from this address. Open qwerty. from qwerty.social/app.');
+    if (!redirectOk(redirect)) throw new Error('Sign-in cannot start from this address. Open qwerty. from qwertysns.com/app.');
     try { dropAttempt(create ? 'signup' : 'signin'); (create ? localStorage : sessionStorage).setItem(create ? SIGNUP_KEY : ATTEMPT_KEY, JSON.stringify({ v: verifier, s: state, r: redirect, c: id, t: Date.now() })); } catch (e) { throw new Error('This browser will not keep the sign-in step. Turn off private storage limits and try again.'); }
     const q = new URLSearchParams({ response_type: 'code', client_id: id, redirect_uri: redirect, scope: QWERTY_CONFIG.scope, state, code_challenge: await challenge(verifier), code_challenge_method: 'S256' });
     const authorize = QWERTY_CONFIG.instance + '/oauth/authorize?' + q;
@@ -430,8 +529,9 @@
   // /register?next= change (outlaw-dame/emissary#63, deploy it first). A server without it answers 404, something that is not a page,
   // or, on Emissary before that change, a page that ignores `next` and leaves the new account on its profile. The page that honors
   // `next` carries it in a hidden form field, so the look asks for /register?next=/oauth/authorize and wants that field back with the
-  // same value. Only on the production origin, where /register is on this page's own site; anywhere else the browser would not let
-  // the page look, so the address is used as it is. Any failure counts as "not there". Nothing is sent but the request.
+  // same value. Only on the production origin. The server is on another origin than the app, so the look only succeeds if the server
+  // lets this origin read /register; without that, sign-up is reported as not available and signing in still works. Any failure counts
+  // as "not there". Nothing is sent but the request.
   async function signUpReachable() {
     if (!isProductionOrigin(location)) return true;
     const ac = new AbortController(), timer = setTimeout(() => ac.abort(), QWERTY_CONFIG.signUpProbeTimeout);
@@ -489,9 +589,134 @@
 
   // The session for the one production server: a person who signed in earlier in this tab has their token back, otherwise none.
   function session() {
-    const s = open(QWERTY_CONFIG.instance);
+    // A token in the address is never taken here: a link must not be able to swap in someone else's token for a signed-in person.
+    const s = open(QWERTY_CONFIG.instance, false);
     if (s) s.pending = '';
+    // A sign-in kept from an earlier visit or another tab. Its access token may be old; request() gets a new one before it is used.
+    const k = s && readKeep();
+    // The account comes with the kept sign-in too. What this tab stored may belong to someone another tab has since replaced.
+    if (k) { s.ok = true; s.token = k.t; s.scope = k.sc; s.keep = true; s.gid = k.g; s.account = typeof k.a === 'string' && ACCOUNT_KEY.test(k.a) ? k.a : ''; }
     return s;
+  }
+
+  // ---- Who is signed in, and whether setup was offered to them ----
+  // The server's own id for the account, tied to the token it was read with. noteAccount() is called with what verify_credentials
+  // said, learnAccount() asks when nobody has yet. Both give '' when there is no usable id, and then no setup state is read or written.
+  const accountKey = id => typeof id === 'string' && /^[A-Za-z0-9_.:-]{1,128}$/.test(id) ? new URL(QWERTY_CONFIG.instance).host + '/' + id : '';
+  function noteAccount(s, id) {
+    const key = accountKey(id);
+    if (!s || !s.token || !key) return '';
+    try {
+      const sv = JSON.parse(sessionStorage.getItem(TOKEN_KEY) || 'null');
+      // Only the record of this very token is touched, so a late answer cannot label a newer token with an older person.
+      if (sv && sv.t === s.token && sv.o === s.origin) { sv.a = key; sessionStorage.setItem(TOKEN_KEY, JSON.stringify(sv)); }
+    } catch (e) { /* the account is kept for this page view only */ }
+    // A kept sign-in changes its token on every refresh, so its account is tied to the sign-in (g) rather than to one token. One
+    // sign-in is one person, so an account already recorded for it is never replaced.
+    // It is written under the refresh lock and read fresh there, so it can never put back a token pair a refresh has just replaced.
+    if (s.keep) {
+      const gid = s.gid, put = () => { const k = readKeep(); if (k && k.g === gid && !k.a) writeKeep({ ...k, a: key }); };
+      if (navigator.locks) navigator.locks.request('qwerty-renew', put).catch(() => { /* the account is looked up again next time */ }); else put();
+    }
+    s.account = key;
+    return key;
+  }
+  // Which sign-in a session is on: the kept one by its id, otherwise the token itself.
+  const signInOf = s => s.keep ? 'g:' + s.gid : 't:' + s.token;
+  async function learnAccount(s) {
+    if (!s || !s.token) return '';
+    if (s.account) return s.account;
+    const used = signInOf(s);
+    try {
+      const r = await request(s, '/api/v1/accounts/verify_credentials', { tries: 2 });
+      return s.token && signInOf(s) === used ? noteAccount(s, r.json && r.json.id) : '';
+    } catch (e) { return ''; }
+  }
+
+  // Setup state lives in one localStorage key, a small map from account to 'o' (offered) or 'd' (done or skipped), at most SETUP_MAX
+  // accounts, oldest dropped first. It is never cleared on sign-out. An account only ever reads its own entry, so one person
+  // finishing setup says nothing about the next person to sign in on this browser. The ANON entry is for someone with no account
+  // (browsing without signing in): it only stops the first-visit redirect. The older flag was a bare '1' for the whole browser; it still
+  // counts as "this browser has seen onboarding", and state() hands it to the first account that asks.
+  const SETUP_KEY = 'qwerty-onboarded', SETUP_MAX = 20, ANON = '-';
+  function readSetup() {
+    let raw;
+    try { raw = localStorage.getItem(SETUP_KEY); } catch (e) { return null; }
+    const out = { map: new Map(), legacy: false, old: raw === '1' };
+    if (raw === null) return out;
+    try {
+      const j = JSON.parse(raw);
+      if (!j || typeof j !== 'object' || Array.isArray(j)) { out.legacy = true; return out; }
+      for (const k of Object.keys(j)) if (k.length <= 200 && (j[k] === 'd' || j[k] === 'o')) out.map.set(k, j[k]);
+    } catch (e) { out.legacy = true; }
+    return out;
+  }
+  function storageWritable() {
+    try { localStorage.setItem('qwerty-probe', '1'); localStorage.removeItem('qwerty-probe'); return true; } catch (e) { return false; }
+  }
+  const setup = Object.freeze({
+    ANON,
+    // True when this browser has been through or past onboarding, or cannot remember anything (so sending it to onboarding could only loop).
+    seen() { const r = readSetup(); return !r || !!(r.legacy || r.map.size) || !storageWritable(); },
+    // 'd', 'o' or '' for this account key (from noteAccount); '' for anyone unknown. The old browser-wide flag (a bare '1') counts
+    // as done for the first account that asks and is replaced by that account's own entry, so people who finished setup before the
+    // per-account map are not sent through it again. Accounts after that start from nothing.
+    state(key) {
+      const r = readSetup();
+      if (!r || typeof key !== 'string' || !key) return '';
+      if (r.old && key !== ANON) { setup.mark(key, 'd'); return 'd'; }
+      return r.map.get(key) || '';
+    },
+    // Records the state and says whether it was really stored. A finished setup is never turned back into an offer.
+    mark(key, st) {
+      const r = readSetup();
+      if (!r || !key || (st !== 'd' && st !== 'o') || String(key).length > 200) return false;
+      // Someone finishing without an account on a browser that still has the old flag: the flag already stops the first-visit
+      // redirect, and it is kept for the account that signs in next.
+      if (r.old && key === ANON) return true;
+      const was = r.map.get(key);
+      r.map.delete(key); r.map.set(key, was === 'd' ? 'd' : st);
+      while (r.map.size > SETUP_MAX) r.map.delete(r.map.keys().next().value);
+      const text = JSON.stringify(Object.fromEntries(r.map));
+      try { localStorage.setItem(SETUP_KEY, text); return localStorage.getItem(SETUP_KEY) === text; } catch (e) { return false; }
+    }
+  });
+
+  // ---- What qwerty.social says about itself ----
+  // GET /api/v1/instance and /nodeinfo/2.0, both public and sent no credentials. Only what the server reports is passed on, as short
+  // plain text or a number, and a number only when it is above zero (Emissary reports 0 users in /api/v1/instance, which is not a count).
+  // Resolves { name, description, users, open } where users is 0 and open is null when the server did not say, or null when
+  // neither answer could be read. One load per page view, shared by every caller.
+  const infoObj = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {};
+  async function infoGet(path) {
+    for (let i = 0; i < 2; i++) {
+      const ac = new AbortController(), timer = setTimeout(() => ac.abort(), QWERTY_CONFIG.infoTimeout);
+      try {
+        const r = await fetch(QWERTY_CONFIG.instance + path, { headers: { Accept: 'application/json' }, signal: ac.signal, credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' });
+        if (r.ok) { const t = await r.text(); return t.length > 300000 ? null : JSON.parse(t); }
+        if (r.status < 500 && r.status !== 429) return null;
+      } catch (e) { if (e instanceof SyntaxError) return null; } finally { clearTimeout(timer); }
+      if (i === 0) await new Promise(res => setTimeout(res, 400 + Math.random() * 400));
+    }
+    return null;
+  }
+  let infoP = null;
+  function instanceInfo() {
+    if (!infoP) infoP = (async () => {
+      const [v1, ni] = await Promise.all([infoGet('/api/v1/instance'), infoGet('/nodeinfo/2.0')]);
+      if (!v1 && !ni) return null;
+      const a = infoObj(v1), n = infoObj(ni), md = infoObj(n.metadata), cnt = x => Number.isSafeInteger(x) && x > 0 ? x : 0;
+      // /api/v1/instance says registrations as a flag (the v2 shape is an object with `enabled`); nodeinfo says openRegistrations.
+      let open = typeof a.registrations === 'boolean' ? a.registrations : infoObj(a.registrations).enabled;
+      if (typeof open !== 'boolean') open = typeof n.openRegistrations === 'boolean' ? n.openRegistrations : null;
+      return {
+        name: text(a.title, 60) || text(md.nodeName, 60),
+        description: plain(a.short_description, 200) || plain(a.description, 200) || plain(md.nodeDescription, 200),
+        users: cnt(infoObj(infoObj(n.usage).users).total) || cnt(infoObj(a.stats).user_count),
+        open
+      };
+    })();
+    return infoP;
   }
 
   // Trades the code for the access token. A code works once, so there is no retry: a failure means starting again. The request
@@ -508,7 +733,12 @@
       if (typeof j.token_type !== 'string' || j.token_type.toLowerCase() !== 'bearer' || !tokenOk(j.access_token)) return { error: 'qwerty.social sent an answer this app cannot use. Start again.' };
       const s = session();
       confirm(s);
-      setToken(s, j.access_token, typeof j.scope === 'string' ? j.scope.slice(0, 200) : '', Number.isFinite(j.expires_in) ? j.expires_in : 0);
+      const sc = typeof j.scope === 'string' ? j.scope.slice(0, 200) : '';
+      // A new sign-in replaces whatever was kept, also when it comes without a refresh token.
+      const gid = randomB64(12);
+      dropKeep(); s.keep = false;
+      setToken(s, j.access_token, sc, Number.isFinite(j.expires_in) ? j.expires_in : 0);
+      if (tokenOk(j.refresh_token) && writeKeep({ o: s.origin, t: j.access_token, r: j.refresh_token, x: endOf(j.expires_in), sc, c: w.id, g: gid, u: Date.now() })) { s.keep = true; s.gid = gid; }
       return { session: s };
     } catch (e) {
       return { error: words(0) };
@@ -518,10 +748,12 @@
   // Asks the server to cancel the token, then forgets it here. The server may be unreachable or may not know the token
   // (it answers 404 then), and either way the person is signed out here.
   async function signOut(s) {
-    const t = s && s.token;
+    const kept = s && s.keep ? readKeep() : null, k = kept && kept.g === s.gid ? kept : null;
+    // The server ends the whole sign-in for either token. The refresh token is the one that still works after an hour.
+    const t = k ? k.r : s && s.token;
     if (t) {
       const ac = new AbortController(), timer = setTimeout(() => ac.abort(), QWERTY_CONFIG.revokeTimeout);
-      try { await fetch(QWERTY_CONFIG.instance + '/oauth/revoke', { method: 'POST', body: new URLSearchParams({ token: t, token_type_hint: 'access_token', client_id: clientId() }), signal: ac.signal, credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' }); }
+      try { await fetch(QWERTY_CONFIG.instance + '/oauth/revoke', { method: 'POST', body: new URLSearchParams({ token: t, token_type_hint: k ? 'refresh_token' : 'access_token', client_id: k ? k.c : clientId() }), signal: ac.signal, credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' }); }
       catch (e) { /* signing out here does not wait on the server */ }
       finally { clearTimeout(timer); }
     }
@@ -567,7 +799,7 @@
   const reEsc = x => String(x).replace(/[.*+?^${}()|[\]\\\/-]/g, '\\$&');
 
   root.QwertyUI = Object.freeze({ guardF7, reEsc });
-  root.QwertyAuth = Object.freeze({ mode, params, framed, embedTargets, isProductionOrigin, begin, signUpAddress, takeCallback, exchange, session, signOut, signUpReachable, challenge });
+  root.QwertyAuth = Object.freeze({ mode, isLiveApp, params, framed, embedTargets, isProductionOrigin, begin, signUpAddress, takeCallback, exchange, session, takeIgnored, signOut, signUpReachable, challenge, noteAccount, learnAccount, setup, instanceInfo });
   root.QWERTY_CONFIG = QWERTY_CONFIG;
 
   // Every page that loads this file clears a sign-up attempt that was left to go stale, so one that was never finished does not wait in

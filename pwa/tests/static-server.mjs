@@ -19,12 +19,14 @@ export const staticHandler = (req, res) => serveFile(req, res, wantCsp());
 
 async function serveFile(req, res, csp) {
   try {
-    const urlPath = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    const asked = decodeURIComponent(new URL(req.url, 'http://x').pathname);
+    // Like the hosts, "/" is the entry page. Its headers are looked up under "/", as Caddy sees it.
+    const urlPath = asked === '/' ? '/index.html' : asked;
     const path = normalize(join(root, urlPath));
     if (path !== root && !path.startsWith(root + sep)) { res.writeHead(403).end(); return; }
     if (path.includes(sep + 'node_modules' + sep) || path.includes(sep + 'tests' + sep)) { res.writeHead(404).end(); return; }
     const body = await readFile(path);
-    const rules = csp ? headersFor(urlPath, csp === true ? {} : { connect: [LIVE] }) : {};
+    const rules = csp ? headersFor(asked, csp === true ? {} : { connect: [LIVE] }) : {};
     if (!rules) { res.writeHead(404).end(); return; }
     res.writeHead(200, { 'Content-Type': types[extname(path)] || 'application/octet-stream', 'Cache-Control': 'no-store', ...rules }).end(body);
   } catch { res.writeHead(404).end(); }

@@ -8,7 +8,7 @@ import Testing
 struct OAuthReturnTests {
     static let state = "st4te-value_123"
     static let iss = "https%3A%2F%2Fqwerty.social"
-    static let base = "https://qwerty.social/app/oauth/callback.html"
+    static let base = "https://qwertysns.com/app/oauth/callback.html"
 
     private func check(_ address: String, state: String = OAuthReturnTests.state) throws -> String {
         try OAuthSession.checkReturn(URL(string: address)!, expectedState: state)
@@ -21,20 +21,20 @@ struct OAuthReturnTests {
     @Test func aGoodReturnGivesTheCode() throws {
         #expect(try check("\(Self.base)?code=abc123&state=\(Self.state)&iss=\(Self.iss)") == "abc123")
         // Host case does not matter, the order of the parameters does not matter
-        #expect(try check("https://QWERTY.social/app/oauth/callback.html?iss=\(Self.iss)&state=\(Self.state)&code=Zz9~.-_") == "Zz9~.-_")
+        #expect(try check("https://QWERTYSNS.com/app/oauth/callback.html?iss=\(Self.iss)&state=\(Self.state)&code=Zz9~.-_") == "Zz9~.-_")
     }
 
     @Test func onlyTheRegisteredAddressIsAccepted() {
         let q = "?code=abc&state=\(Self.state)&iss=\(Self.iss)"
-        refused("http://qwerty.social/app/oauth/callback.html" + q)
+        refused("http://qwertysns.com/app/oauth/callback.html" + q)
         refused("qwerty://oauth/callback" + q)
         refused("https://evil.example/app/oauth/callback.html" + q)
-        refused("https://qwerty.social.evil.example/app/oauth/callback.html" + q)
-        refused("https://qwerty.social:8443/app/oauth/callback.html" + q)
-        refused("https://user:pw@qwerty.social/app/oauth/callback.html" + q)
-        refused("https://qwerty.social/app/Onboarding.dc.html" + q)
-        refused("https://qwerty.social/app/oauth/callback.html/extra" + q)
-        refused("https://qwerty.social/other" + q)
+        refused("https://qwertysns.com.evil.example/app/oauth/callback.html" + q)
+        refused("https://qwertysns.com:8443/app/oauth/callback.html" + q)
+        refused("https://user:pw@qwertysns.com/app/oauth/callback.html" + q)
+        refused("https://qwertysns.com/app/Onboarding.dc.html" + q)
+        refused("https://qwertysns.com/app/oauth/callback.html/extra" + q)
+        refused("https://qwertysns.com/other" + q)
     }
 
     @Test func theStateAndIssuerMustBeExactlyRight() {
