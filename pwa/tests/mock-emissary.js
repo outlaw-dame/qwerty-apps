@@ -139,7 +139,8 @@ export function accountApi(initial = {}, { wait = 0 } = {}) {
       for (const file of Object.values(body.files)) if (!/^image\/(png|jpeg|gif|webp|svg\+xml)$/.test(file.type)) return { status: 400, json: { error: 'not an image' } };
       if (typeof f.display_name === 'string') me.display_name = f.display_name || me.username;
       if (typeof f.note === 'string') me.source = { ...me.source, note: f.note };
-      if (body.files.avatar) me.avatar = 'https://qwerty.social/avatars/mara.webp' // an SVG is stored as a PNG and served as WebP (Emissary tools/svgraster); the client never gets SVG back;
+      // an SVG is stored as a PNG and served as WebP (Emissary tools/svgraster), so the client never gets SVG back
+      if (body.files.avatar) me.avatar = 'https://qwerty.social/avatars/mara.webp';
       if (body.files.header) me.header = 'https://qwerty.social/headers/mara.webp';
       return { json: me };
     }
