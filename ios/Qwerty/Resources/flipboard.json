@@ -4987,6 +4987,20 @@
     "@mjalhassan@flipboard.com"
    ],
    "total": 26
+  },
+  {
+   "id": "fb_accessibility",
+   "name": "Inclusive & accessible",
+   "by": "",
+   "bio": "Accounts writing about inclusion and accessibility.",
+   "tags": [
+    "Accessibility"
+   ],
+   "members": [
+    "@StyleCaster@flipboard.com",
+    "@NowYouKnow@flipboard.com"
+   ],
+   "total": 2
   }
  ]
 }
