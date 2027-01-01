@@ -9,7 +9,7 @@ struct FlipboardTests {
         let c = Flipboard.catalog
         #expect(c.accounts.count == 7)
         #expect(c.creators.filter { $0.id.hasPrefix("fbx_") }.count == 174)
-        #expect(c.packs.count == 34)
+        #expect(c.packs.count == 35)
         #expect(c.magazineHandles.count == 6)
     }
 
