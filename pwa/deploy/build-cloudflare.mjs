@@ -20,6 +20,33 @@ export const MAX_FILE_BYTES = 25 * 1024 * 1024;
 const here = dirname(fileURLToPath(import.meta.url));
 export const DEFAULT_ROOT = resolve(here, '..');
 export const DEFAULT_OUT = join(here, 'dist-cloudflare');
+export const PREVIEW_OUT = join(here, 'dist-preview');
+
+// The preview is the same app at https://qwertysns.com/app/preview/. It has to be on the app's own origin: Emissary refuses writes from
+// any other one (middleware/crossOriginProtection.go), so a preview on another host could not save anything.
+// The server matches client_id and redirect_uris exactly, so these files name the preview's own address. Nothing else is changed.
+const LIVE_APP = 'https://qwertysns.com/app/';
+const PREVIEW_PREFIX = '/app/preview';
+const PREVIEW_APP = 'https://qwertysns.com' + PREVIEW_PREFIX + '/';
+const PREVIEW_REWRITES = {
+  '/live-core.js': t => t.replaceAll(LIVE_APP, PREVIEW_APP),
+  '/oauth/client.json': t => t.replaceAll(LIVE_APP, PREVIEW_APP).replace('"client_name": "qwerty."', '"client_name": "qwerty. preview"'),
+  '/manifest.webmanifest': t => t.replaceAll('"/app/"', '"' + PREVIEW_PREFIX + '/"').replaceAll('"qwerty."', '"qwerty. preview"')
+};
+
+// The text of `path` for the preview, or null when the file is copied as it is. A file that names the live app's address and is not
+// in the list would send a tester to the live app, so it stops the build.
+export function previewText(path, file) {
+  if (!/\.(?:js|mjs|html|json|webmanifest)$/.test(path)) return null;
+  const text = readFileSync(file, 'utf8');
+  if (!Object.hasOwn(PREVIEW_REWRITES, path)) {
+    if (text.includes(LIVE_APP)) throw new Error('The preview does not know how to rewrite ' + path + ', which names ' + LIVE_APP);
+    return null;
+  }
+  const out = PREVIEW_REWRITES[path](text);
+  if (out === text) throw new Error('The preview found nothing to rewrite in ' + path);
+  return out;
+}
 
 const FORMATS = {
   QWERTY_APPLE_TEAM_ID: /^[A-Z0-9]{10}$/,
@@ -89,8 +116,9 @@ export function listPublishable(root) {
   return { files: out, skippedSymlinks: skipped };
 }
 
-export function build({ root = DEFAULT_ROOT, out = DEFAULT_OUT, env = process.env, requireWellKnown = false, maxFiles = MAX_FILES } = {}) {
-  const values = readAssociationValues(env);
+export function build({ root = DEFAULT_ROOT, preview = false, out = preview ? PREVIEW_OUT : DEFAULT_OUT, env = process.env, requireWellKnown = false, maxFiles = MAX_FILES } = {}) {
+  // The association files belong to the whole domain, so the preview never has them.
+  const values = preview ? {} : readAssociationValues(env);
   const { files, skippedSymlinks } = listPublishable(root);
   if (files.length === 0) throw new Error('No publishable files found in ' + root);
   // The two association files count toward the limit too.
@@ -111,23 +139,28 @@ export function build({ root = DEFAULT_ROOT, out = DEFAULT_OUT, env = process.en
   rmSync(target, { recursive: true, force: true });
   const headers = {};
   for (const f of files) {
-    const dest = join(target, 'assets', 'app', ...f.path.slice(1).split('/'));
+    const dest = join(target, 'assets', ...(preview ? PREVIEW_PREFIX : '/app').slice(1).split('/'), ...f.path.slice(1).split('/'));
     mkdirSync(dirname(dest), { recursive: true });
-    copyFileSync(f.file, dest);
+    const text = preview ? previewText(f.path, f.file) : null;
+    if (text === null) copyFileSync(f.file, dest); else writeFileSync(dest, text);
     headers[f.path] = headersFor(f.path) ?? fallbackHeaders;
+    // Keep the preview out of search engines.
+    if (preview) headers[f.path] = { ...headers[f.path], 'X-Robots-Tag': 'noindex' };
   }
   mkdirSync(join(target, 'assets', 'wk'), { recursive: true });
   for (const f of Object.values(wk.files)) writeFileSync(join(target, 'assets', 'wk', f.name), f.text);
-  const config = { fallback: fallbackHeaders, wellKnown: { aasa: Boolean(wk.files.aasa), assetlinks: Boolean(wk.files.assetlinks) }, headers };
+  const config = { ...(preview ? { prefix: PREVIEW_PREFIX } : {}), fallback: fallbackHeaders, wellKnown: { aasa: Boolean(wk.files.aasa), assetlinks: Boolean(wk.files.assetlinks) }, headers };
   writeFileSync(join(target, 'worker-config.json'), JSON.stringify(config, null, 2) + '\n');
   return { files: files.length, wellKnown: config.wellKnown, missing: wk.missing, skippedSymlinks, out: target };
 }
 
 if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.url)) {
   try {
-    const r = build({ requireWellKnown: process.argv.includes('--require-well-known') });
+    const preview = process.argv.includes('--preview');
+    const r = build({ preview, requireWellKnown: process.argv.includes('--require-well-known') });
     console.log('built ' + r.files + ' files into ' + r.out);
     for (const s of r.skippedSymlinks) console.log('skipped symlink ' + s);
+    if (preview) process.exit(0);
     console.log('apple-app-site-association: ' + (r.wellKnown.aasa ? 'published' : 'left out (placeholders remain)'));
     console.log('assetlinks.json: ' + (r.wellKnown.assetlinks ? 'published' : 'left out (placeholders remain)'));
   } catch (e) {

@@ -10,6 +10,9 @@
     "smoke": "node --test --test-force-exit --test-timeout=240000 \"smoke/*.test.mjs\"",
     "dry-run": "npm run build && wrangler deploy --dry-run --outdir ../dist-cloudflare/bundle",
     "deploy": "node ../build-cloudflare.mjs && wrangler deploy",
+    "preview:dry-run": "node ../build-cloudflare.mjs --preview && wrangler deploy --config wrangler.preview.jsonc --dry-run --outdir ../dist-preview/bundle",
+    "preview:deploy": "node ../build-cloudflare.mjs --preview && wrangler deploy --config wrangler.preview.jsonc",
+    "preview:remove": "wrangler delete --config wrangler.preview.jsonc --force",
     "deploy:strict": "node ../build-cloudflare.mjs --require-well-known && wrangler deploy"
   },
   "devDependencies": {

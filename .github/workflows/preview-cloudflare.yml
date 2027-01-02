@@ -1,0 +1,54 @@
+name: Cloudflare app preview
+
+# Puts a branch of the app at https://qwertysns.com/app/preview/ for testing, next to the live app and without changing it.
+# Push a branch named preview/<anything> to deploy it. Run this workflow by hand with "remove" to take the preview down.
+on:
+  push:
+    branches: ['preview/**']
+  workflow_dispatch:
+    inputs:
+      action:
+        description: What to do with the preview
+        type: choice
+        options: [deploy, remove]
+        default: deploy
+
+permissions:
+  contents: read
+
+concurrency:
+  group: cloudflare-app-preview
+  cancel-in-progress: false
+
+jobs:
+  preview:
+    name: Preview on Cloudflare
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    # The preview runs on the live app's address, so it waits for the same approval as a release.
+    environment: production
+    defaults:
+      run:
+        working-directory: pwa/deploy/cloudflare
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: pwa/deploy/cloudflare/package-lock.json
+      - run: npm ci
+      - run: npm test
+        if: inputs.action != 'remove'
+      - name: Deploy or remove the preview
+        run: |
+          # Wrangler reads the account id from the environment, so only export it when the secret has a value.
+          if [ -n "$ACCOUNT_ID" ]; then export CLOUDFLARE_ACCOUNT_ID="$ACCOUNT_ID"; fi
+          if [ "$ACTION" = "remove" ]; then npm run preview:remove; else npm run preview:deploy; fi
+        env:
+          ACTION: ${{ inputs.action }}
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+          WRANGLER_SEND_METRICS: 'false'
