@@ -108,3 +108,14 @@ If the first answers 200, Safari video playback is still broken. Do not treat th
 ### Roll back
 
 Delete the route (Cloudflare dashboard, `qwertysns.com`, Workers Routes) or run `npx wrangler delete` in `pwa/deploy/cloudflare`. The app is then offline until the next deploy.
+
+## Preview
+
+`https://qwertysns.com/app/preview/` can show a branch before it is released, from a second Worker (`wrangler.preview.jsonc`). The live app, its Worker and its files are not touched.
+
+It is a folder on the live address, not its own subdomain, because Emissary refuses writes from any other origin. On a subdomain, sign-in and reading would work but saving would not.
+
+- **Deploy:** push the branch as `preview/<name>` and approve the run (the `production` environment). Or run "Cloudflare app preview" by hand and pick the branch.
+- **Remove:** run "Cloudflare app preview" by hand with `remove`, or `npm run preview:remove` from `cloudflare/`.
+- **Use a separate browser profile or a private window to test.** The preview and the live app share browser storage, because they share an address. A preview that changes how sign-in is stored can sign you out of the live app.
+- The build changes only the addresses in `live-core.js`, `oauth/client.json` and `manifest.webmanifest`, and stops if another file names `https://qwertysns.com/app/`.
