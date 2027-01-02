@@ -1,0 +1,22 @@
+{
+  // A second Worker that serves a branch of the app at https://qwertysns.com/app/preview/ for testing before release.
+  // Cloudflare gives a request to the most specific route, so this one wins over qwertysns.com/* for its own folder only. Deleting
+  // this Worker (npm run preview:remove) removes the route, and the live Worker answers the path with its usual 404 again.
+  // The pattern has no slash before the * so that /app/preview and a query string match too.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "qwerty-app-preview",
+  "main": "worker.preview.mjs",
+  "compatibility_date": "2025-09-01",
+  "workers_dev": false,
+  "preview_urls": false,
+  "routes": [
+    { "pattern": "qwertysns.com/app/preview*", "zone_name": "qwertysns.com" }
+  ],
+  "assets": {
+    "directory": "../dist-preview/assets",
+    "binding": "ASSETS",
+    "run_worker_first": true,
+    "html_handling": "none",
+    "not_found_handling": "none"
+  }
+}

@@ -5,8 +5,10 @@
 // Everything under /app/* is answered from the Static Assets binding or with an error. It is never handed to an
 // origin server behind the domain, not even when the asset store fails, because that would answer with something else.
 // Any other path is passed through untouched.
+//
+// The preview Worker (worker.preview.mjs) uses the same code with `prefix` set to /app/preview. It owns that path and nothing else.
 
-const PREFIX = '/app';
+const DEFAULT_PREFIX = '/app';
 const ALLOW = 'GET, HEAD';
 const ENTRY = '/index.html';
 const WELL_KNOWN = {
@@ -112,6 +114,7 @@ const plain = (status, text, headers, extra = {}) => {
 
 export function createWorker(config) {
   const fallback = config.fallback;
+  const PREFIX = config.prefix ?? DEFAULT_PREFIX;
   const notFound = () => plain(404, 'Not found\n', fallback);
 
   // Counts the bytes of the file `req` asks for, reading it once and keeping nothing. Null when the count cannot be trusted:
@@ -219,6 +222,8 @@ export function createWorker(config) {
       if (p === PREFIX || p.startsWith(PREFIX + '/')) {
         try { return await app(request, env, url); } catch { return plain(500, 'Something went wrong\n', fallback); }
       }
+      // The preview owns its own folder only. Its route also matches names that merely start the same way, and those do not exist.
+      if (PREFIX !== DEFAULT_PREFIX) return notFound();
       // The bare domain opens the app. Temporary (302), so a server can take over / later without a cached redirect in the way.
       if (p === '/') {
         if (request.method !== 'GET' && request.method !== 'HEAD') return plain(405, 'Method not allowed\n', fallback, { Allow: ALLOW });
