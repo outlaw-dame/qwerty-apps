@@ -207,7 +207,8 @@ test('byte ranges on a real mp4 come back as 206, 416 or the whole file as the r
   }
 
   const head = await get(path, { method: 'HEAD', headers: { Range: 'bytes=0-9' } });
-  assert.equal(head.status, 206);
-  assert.equal(head.headers.get('content-length'), '10');
+  // The binding sends no length for HEAD, so the Worker does not read the file to size a range and answers the plain headers.
+  assert.equal(head.status, 200);
+  assert.equal(head.headers.get('content-range'), null);
   assert.equal(await head.text(), '');
 });

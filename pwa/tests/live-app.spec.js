@@ -125,7 +125,9 @@ test.describe('staying signed in', () => {
     await page.goto('/index.html');
     await page.waitForURL(/Onboarding\.dc\.html$/);
     expect(await keep(page)).toBeNull();
-    expect(o.calls).toEqual([]);
+    // The welcome page reads what qwertysns.com says about itself, without credentials. Nothing else is asked, and nothing with the old token.
+    expect(o.calls.filter(c => !['/api/v1/instance', '/nodeinfo/2.0'].includes(c.path))).toEqual([]);
+    expect(o.calls.every(c => c.auth === '' && c.method === 'GET')).toBe(true);
   });
 
   test('signing out from the profile ends the sign-in on the server and here', async ({ page }) => {

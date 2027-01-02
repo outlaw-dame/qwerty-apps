@@ -111,10 +111,18 @@ button:focus-visible,a:focus-visible,[data-focus-msg]:focus-visible{outline:2px 
         <span style="display:block;align-self:flex-start;padding:6px 10px;border-radius:12px;background:#FFFFFF;box-shadow:inset 0 0 0 1px var(--line)"><img src="media/logo.svg" alt="qwerty." width="82" height="25" style="display:block"></span>
         <h1 style="margin:0;font-family:var(--font-display);font-size:34px;font-weight:800;letter-spacing:-0.03em;line-height:1.1;text-wrap:balance">Content and writing worth subscribing to.</h1>
         <p style="margin:0;font-size:17px;line-height:1.45;color:var(--fg2);text-wrap:pretty">Follow creators, publications and writers across Mastodon, Bluesky and the Open Social Web. Support the ones you enjoy.</p>
+        <sc-if value="{{ v.regClosed }}">
+          <div data-registration-closed style="display:flex;flex-direction:column;align-items:flex-start;gap:12px;margin-top:10px">
+            <p style="margin:0;font-size:15px;line-height:1.45;color:var(--fg2);text-wrap:pretty">New accounts on qwertysns.com are closed right now, so there is nothing to sign up for yet. If you already have an account, sign in.</p>
+            <button onClick="{{ startSignin }}" style="flex:none;height:{{ v.btnH }};padding:0 24px;white-space:nowrap;border:0;border-radius:999px;background:var(--ani-accent);color:var(--ani-on-accent);font-family:inherit;font-size:17px;font-weight:600;cursor:pointer">Sign in</button>
+          </div>
+        </sc-if>
+        <sc-if value="{{ v.regOpen }}">
         <div style="display:flex;flex-direction:column;align-items:flex-start;gap:6px;margin-top:10px">
           <button onClick="{{ startNew }}" style="flex:none;height:{{ v.btnH }};padding:0 24px;white-space:nowrap;border:0;border-radius:999px;background:var(--ani-accent);color:var(--ani-on-accent);font-family:inherit;font-size:17px;font-weight:600;cursor:pointer">Get started</button>
           <button onClick="{{ startSignin }}" style="height:44px;padding:0 4px;border:0;background:transparent;color:var(--fg1);font-family:inherit;font-size:16px;font-weight:500;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px">I already have an account <i class="ph ph-arrow-right" style="font-size:16px"></i></button>
         </div>
+        </sc-if>
         <p style="margin:2px 0 0;font-size:13px;line-height:1.4;color:var(--fg3);text-wrap:pretty">By continuing you agree to the <a href="#">Terms</a> and <a href="#">Privacy Policy</a>.</p>
       </div>
     </div>
@@ -275,10 +283,10 @@ button:focus-visible,a:focus-visible,[data-focus-msg]:focus-visible{outline:2px 
                   <button onClick="{{ pickRec }}" style="{{ v.recStyle }}">
                     <span style="display:flex;align-items:center;gap:12px;width:100%">
                       <img src="media/photos/qwerty-srv-120x120.avif" alt="" style="flex:none;width:40px;height:40px;border-radius:12px;object-fit:cover;background:var(--bg-elevated)">
-                      <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><span style="font-size:17px;font-weight:600;line-height:1.25">qwertysns.com</span><span style="font-size:13px;line-height:1.35;color:var(--fg3)">{{ v.recMeta }}</span></span>
+                      <span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:1px"><span style="font-size:17px;font-weight:600;line-height:1.25">qwertysns.com</span><sc-if value="{{ v.hasRecMeta }}"><span style="font-size:13px;line-height:1.35;color:var(--fg3)">{{ v.recMeta }}</span></sc-if></span>
                       <i class="{{ v.recRadio }}" style="flex:none;font-size:24px;color:var(--fg1)"></i>
                     </span>
-                    <span style="display:flex;align-items:center;gap:8px;width:100%;flex-wrap:wrap"><span style="height:22px;padding:0 8px;border-radius:999px;display:flex;align-items:center;background:color-mix(in srgb,var(--ani-accent) 12%,transparent);font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--fg1)">{{ v.recBadge }}</span><span style="flex:1;min-width:180px;font-size:14px;line-height:1.4;color:var(--fg2);text-wrap:pretty">{{ v.recText }}</span></span>
+                    <span style="display:flex;align-items:center;gap:8px;width:100%;flex-wrap:wrap"><span style="height:22px;padding:0 8px;border-radius:999px;display:flex;align-items:center;background:color-mix(in srgb,var(--ani-accent) 12%,transparent);font-size:11px;font-weight:700;letter-spacing:0.06em;text-transform:uppercase;color:var(--fg1)">{{ v.recBadge }}</span><sc-if value="{{ v.hasRecDesc }}"><span style="flex:1;min-width:180px;font-size:14px;line-height:1.4;color:var(--fg2);text-wrap:pretty">{{ v.recDesc }}</span></sc-if></span>
                   </button>
                   <sc-if value="{{ v.hasSugg }}">
                     <div style="display:flex;flex-direction:column;gap:8px">
@@ -930,7 +938,7 @@ class Component extends DCLogic {
   avSwap = im => { const fb = im && im.tagName === 'IMG' && im.getAttribute('data-fallback'); if (!fb || fb.indexOf('{{') >= 0 || im.dataset.fb) return; im.dataset.fb = '1'; im.src = fb; };
   onImgErr = e => this.avSwap(e.target);
   SRV = [
-    { d: 'qwertysns.com', desc: 'A server for readers and writers, running Emissary.', members: '', lang: 'English', cat: 'Writing' },
+    { d: 'qwertysns.com', desc: 'The server your qwerty. account lives on.', members: '', lang: 'English', cat: 'Writing' },
     { d: 'writers.pub', desc: 'A small server for working writers, editors and translators.', members: '6.2K', lang: 'English', cat: 'Writing', approval: true },
     { d: 'journa.host', desc: 'For journalists and newsrooms. Verified members only.', members: '9.8K', lang: 'English', cat: 'Journalism', approval: true },
     { d: 'mastodon.social', desc: 'The original Mastodon server, run by Mastodon gGmbH.', members: '2.6M', lang: 'Many languages', cat: 'General' },
@@ -942,7 +950,7 @@ class Component extends DCLogic {
   HOSTS = [
     ['mastodon.social', 'Mastodon · 2.6M people', 'fedi'], ['mastodon.online', 'Mastodon · 190K people', 'fedi'], ['mas.to', 'Mastodon · 180K people', 'fedi'], ['mstdn.social', 'Mastodon · 230K people', 'fedi'],
     ['hachyderm.io', 'Mastodon · 52K people', 'fedi'], ['fosstodon.org', 'Mastodon · 60K people', 'fedi'], ['mastodon.art', 'Mastodon · 31K people', 'fedi'], ['social.coop', 'Mastodon · 4.1K people', 'fedi'],
-    ['qwertysns.com', 'Emissary', 'fedi'], ['ani.social', 'qwerty. · 12K people', 'fedi'], ['writing.exchange', 'Mastodon · 9K people', 'fedi'], ['pixelfed.social', 'Pixelfed · 110K people', 'fedi'],
+    ['qwertysns.com', 'qwertysns.com', 'fedi'], ['ani.social', 'qwerty. · 12K people', 'fedi'], ['writing.exchange', 'Mastodon · 9K people', 'fedi'], ['pixelfed.social', 'Pixelfed · 110K people', 'fedi'],
     ['peertube.film', 'PeerTube · video', 'fedi'], ['misskey.io', 'Misskey · 500K people', 'fedi'], ['bsky.social', 'Bluesky', 'bsky'], ['blacksky.app', 'Bluesky host', 'bsky']
   ];
   XSRV = [
@@ -1375,6 +1383,7 @@ class Component extends DCLogic {
     { id: "fb_animalswildlife", tag: "animalswildlife", plat: 'Flipboard', name: "Animals & nature", by: 'Flipboard federated accounts', desc: "Pets, wildlife and nature lovers.", who: ["@TheDodo@flipboard.com","@Cuteness@flipboard.com","@DailyPaws@flipboard.com","@BBCWildlife@flipboard.com","@azanimals@flipboard.com","@JenSoltys@flipboard.com","@annettebaesel@flipboard.com","@HorseHound@flipboard.com","@KinshipUK@flipboard.com","@peaktoplate@flipboard.com","@ginamatsoukas@flipboard.com","@BellaBucchiotti@flipboard.com","@LiveScience@flipboard.com","@RisalatBari@flipboard.com","@MilesWMcConkey@flipboard.com","@crumbykitchen@flipboard.com","@Fishkeeping4334@flipboard.com","@NRDC_ORG@flipboard.com","@sbplama@flipboard.com","@ScienceAlert@flipboard.com","@BaldHiker@flipboard.com","@WandersMiles@flipboard.com","@PetHealthLove@flipboard.com","@TheSpruceMakes@flipboard.com","@FurBallFun@flipboard.com"], tags: ['Animals & Wildlife'], av: [8,13,18,23], n: 30 },
     { id: "fb_criminology", tag: "criminology", plat: 'Flipboard', name: "Law, crime & justice", by: 'Flipboard federated accounts', desc: "Legal reporting, crime and justice.", who: ["@AutonomyNews@flipboard.com","@rglawsa@flipboard.com","@allrisenews@flipboard.com","@Smithsonianmag@flipboard.com","@Womencom@flipboard.com","@pcesari@flipboard.com","@jenndeland@flipboard.com","@TheMargin_US@flipboard.com","@NOTUSReports@flipboard.com","@rivertravel@flipboard.com","@AndroidPolice@flipboard.com","@_wanderloots@flipboard.com","@OCCRP@flipboard.com","@bloomberglaw@flipboard.com","@OxygenCrimeTime@flipboard.com"], tags: ['Criminology'], av: [15,20,25,30], n: 15 },
     { id: "fb_ecofriendly", tag: "ecofriendly", plat: 'Flipboard', name: "Living sustainably", by: 'Flipboard federated accounts', desc: "Zero-waste cooks, gardeners, homesteaders and sustainability news.", who: ["@jasonburn@flipboard.com","@GreenGardenGirl@flipboard.com","@BloombergGreen@flipboard.com","@EcoLodgesAn1htf@flipboard.com","@GardenKnowHow@flipboard.com","@GardenGuides@flipboard.com","@Lowcarbnocarb@flipboard.com","@ZeroWasteChef@flipboard.com","@succsandsun@flipboard.com","@Choclette@flipboard.com","@SunsetMagazine@flipboard.com","@derekmarkham@flipboard.com","@AnOffGridLife@flipboard.com","@NDmonitor@flipboard.com","@Retrowarehouse@flipboard.com","@petticoatjunk@flipboard.com","@anns_life@flipboard.com","@Saltinmycoffee@flipboard.com","@euronewsgreen@flipboard.com","@CountryLiving@flipboard.com","@HouseDigest@flipboard.com","@EverydayOldHous@flipboard.com","@SouthernLiving@flipboard.com","@JoonieM@flipboard.com","@mjalhassan@flipboard.com"], tags: ['Eco-friendly'], av: [22,27,2,7], n: 26 },
+    { id: "fb_accessibility", tag: "accessibility", plat: 'Flipboard', name: "Inclusive & accessible", by: 'Flipboard federated accounts', desc: "Accounts writing about inclusion and accessibility.", who: ["@StyleCaster@flipboard.com","@NowYouKnow@flipboard.com"], tags: ['Accessibility'], av: [26,1,6,11], n: 2 },
     { id: 'mc_lit', tag: 'literatura', lang: 'Spanish', plat: 'Mastodon', name: "Letras en español", by: '@lucia_lee@masto.es', desc: "Narradoras, poetas y editoriales pequeñas que publican en español.", who: ['@lucia_lee@masto.es', '@pablo_ve@masto.es', '@editorialsur@masto.es', '@marina_r@masto.es', '@javi_escribe@masto.es', '@nuria_m@masto.es'], tags: ['Books', 'Writing', 'Essays'], av: [3, 8, 12, 5], n: 6 },
     { id: 'mc_bd', tag: 'bd', lang: 'French', plat: 'Mastodon', name: "Bande dessinée", by: '@claire@piaille.fr', desc: "Autrices, auteurs et libraires BD qui partagent leurs planches.", who: ['@claire@piaille.fr', '@momo_bd@piaille.fr', '@atelier_case@piaille.fr', '@yann_dessine@piaille.fr', '@lea_planche@piaille.fr'], tags: ['Comics', 'Art'], av: [14, 1, 9, 16], n: 5 },
     { id: 'mc_wiss', tag: 'wissenschaft', lang: 'German', plat: 'Mastodon', name: "Wissenschaft erklärt", by: '@jonas@troet.cafe', desc: "Forschende, die ihre Arbeit verständlich erklären.", who: ['@jonas@troet.cafe', '@dr_hanna@troet.cafe', '@labornotizen@troet.cafe', '@kati_physik@troet.cafe', '@mika_bio@troet.cafe', '@ole_klima@troet.cafe'], tags: ['Science', 'Climate', 'Academia'], av: [6, 11, 2, 13], n: 6 },
@@ -1738,7 +1747,7 @@ class Component extends DCLogic {
   state = { page: 'welcome', path: 'new', hist: [], w: (typeof window !== 'undefined' && window.innerWidth) || 390, server: 'qwertysns.com', srvOpen: false, srvQ: '', srvCat: 'All', what: false, agree: false,
     email: '', pw: '', pwShow: false, code: '', resent: false, name: '', handle: '', bio: '', avatar: -1, banner: -1, avUrl: '', hdUrl: '', picErr: '', writer: false, pub: '', pubPaid: false, creator: false, makes: {}, org: false, bot: false, botShow: 'none', botOp: '', botContact: '', packOpen: {}, follows: {}, tagSheet: false, tagAsked: false, tagConsent: null, sens: 'blur', cwMode: 'collapse', filt: { Spoilers: { sem: true, act: 'warn', dur: 'forever', scope: 'all', whole: false, exFollow: true, ctx: { home: true, notif: true, public: true, thread: true, profile: false }, off: {} } }, filtOpen: 'Spoilers', filtQ: '', safe: { newAccts: true, dmFollow: true, quotes: true }, orgName: '', orgKind: 'Newsroom',
     topics: {}, langs: { [({ es: 'Spanish', fr: 'French', de: 'German', it: 'Italian', pt: 'Portuguese', nl: 'Dutch', ja: 'Japanese', cy: 'Welsh', ar: 'Arabic', hi: 'Hindi' })[(navigator.language || 'en').slice(0, 2)] || 'English']: true }, regions: {}, packs: {}, subs: {}, notif: null, nrows: { replies: true, posts: true, follows: false }, look: 'light',
-    si: '', siFocus: false, siPw: '', siStage: 'id', auth: null, authBusy: false, perm: false, acct: null };
+    si: '', siFocus: false, siPw: '', siStage: 'id', auth: null, authBusy: false, perm: false, acct: null, inst: null };
 
   // qwertysns.com is the only server offered (no suggestions, no other-server picker). The old picker is only for design review:
   // ?servers=all brings it back in demo mode, and nowhere else.
@@ -1764,6 +1773,8 @@ class Component extends DCLogic {
       window.addEventListener('pageshow', this.onShow);
     }
     this.lvInit(p);
+    // What qwertysns.com says about itself (name, people, whether it takes new accounts). When it cannot be read the page says only "qwertysns.com".
+    if (this.prod && !this.guarded) QwertyAuth.instanceInfo().then(inst => { if (!this.gone) this.setState({ inst: inst || false }); });
     this.flowUrl = this.prod ? '' : p.get('flow'); this.flow = this.prod ? 'b' : (p.get('flow') || this.props.flow || 'b').toLowerCase() === 'a' ? 'a' : 'b';
     let t = p.get('theme') || this.props.theme; if (t !== 'ios' && t !== 'md') t = /android/i.test(navigator.userAgent) ? 'md' : 'ios';
     this.until = p.get('until'); this.theme = t; this.framed = p.get('frame') === '1'; this.embed = p.get('embed') === '1'; this.accent = this.ACC[p.get('accent')] ? p.get('accent') : 'purple';
@@ -1791,7 +1802,7 @@ class Component extends DCLogic {
     }
     if (si) Object.assign(init, { si, siOpen: true, path: 'signin', page: 'signin', hist: ['welcome'] });
     if (this.prod) this.prodInit(init);
-    this.setState(init, () => { this.applyLook(look); if (this.pendingExchange) { this.pendingExchange = false; this.prodExchange(); } else if (this.pendingWho) { this.pendingWho = false; this.prodWho(); } });
+    this.setState(init, () => { this.applyLook(look); if (this.pendingExchange) { this.pendingExchange = false; this.prodExchange(); } else if (this.pendingWho) { this.pendingWho = false; this.prodWho().then(got => { if (!got.error && this.goTo) this.goSetup(this.goTo); }); } });
     this.onWin = () => { const el = this.rootRef.current; this.setState({ w: (el && el.clientWidth) || window.innerWidth }); };
     window.addEventListener('resize', this.onWin); this.onWin();
     const attach = () => { const el = this.rootRef.current; if (!el) { this.raf = requestAnimationFrame(attach); return; } this.onWin(); if (window.ResizeObserver) { this.ro = new ResizeObserver(this.onWin); this.ro.observe(el); } };
@@ -1839,9 +1850,11 @@ class Component extends DCLogic {
     if (this.embed && window.parent !== window) { const out = { type: 'qwerty-onboarded', mode: s.look, handle, me, feed, tags, locked: !!s.locked && !s.org, bot: s.bot ? { show: s.botShow, op: s.botOp, contact: s.botContact } : null, filt: s.filt, sens: s.sens, cwMode: s.cwMode, safe: s.safe, banner: s.banner >= 0 ? this.BAN(s.banner) : '' }; QwertyAuth.embedTargets().forEach(o => window.parent.postMessage(out, o)); return; }
     const botQ = s.bot ? '&bot=1&botshow=' + s.botShow + (s.botOp ? '&botop=' + encodeURIComponent(s.botOp) : '') + (s.botContact ? '&botcontact=' + encodeURIComponent(s.botContact) : '') : '';
     // The real app has its own page. Only the design review hosts (demo and developer mode) go on to the demo shell, which takes the
-    // choices made here in its address. In production the choices are already stored, and only the look travels.
-    if (this.prod) { try { localStorage.setItem(this.setUpKey, '1'); } catch (e) { /* setup is just offered again next time */ } location.href = 'AniF7v4%20Newsfeed.dc.html?theme=' + this.theme + '&mode=' + s.look; return; }
-    location.href = 'AniF7v4.dc.html?theme=' + this.theme + '&mode=' + s.look + (this.framed ? '&frame=1' : '') + (feed === 'full' ? '' : '&feed=' + feed + (tags.length ? '&tags=' + tags.join(',') : '')) + '&locked=' + (s.locked && !s.org ? 1 : 0) + botQ + '&me=' + encodeURIComponent(JSON.stringify(me));
+    // choices made here in its address, and `demo=1` so that the shell knows it is the design review page (QwertyAuth.isLiveApp) and does not send
+    // the person back to the entry page. In production the choices are already stored, and only the look travels.
+    // Setup is marked done for this account only. Someone with no account here (browsing without one) is marked under the shared "anonymous" entry, which only stops the first-visit redirect.
+    if (this.prod) { QwertyAuth.setup.mark((this.lv && this.lv.account) || QwertyAuth.setup.ANON, 'd'); location.href = 'AniF7v4%20Newsfeed.dc.html?theme=' + this.theme + '&mode=' + s.look; return; }
+    location.href = 'AniF7v4.dc.html?theme=' + this.theme + '&mode=' + s.look + (this.framed ? '&frame=1' : '') + (feed === 'full' ? '' : '&feed=' + feed + (tags.length ? '&tags=' + tags.join(',') : '')) + '&locked=' + (s.locked && !s.org ? 1 : 0) + botQ + '&me=' + encodeURIComponent(JSON.stringify(me)) + '&demo=1';
   }
 
   detect(raw) {
@@ -1939,16 +1952,17 @@ class Component extends DCLogic {
     return { name, note, problem: name.problem || note.problem };
   }
   pickPicture(kind) { const r = kind === 'avatar' ? this.avFileRef : this.hdFileRef; if (r.current) r.current.click(); }
-  // A picture chosen from the device: its first bytes must be a real PNG, JPEG, GIF or WebP of an allowed size. It is shown from a
+  // A picture chosen from the device: its first bytes must be a real PNG, JPEG, GIF, WebP or SVG of an allowed size. It is shown from a
   // data: address made here, and kept (as a File) until the profile is saved.
   async onPicture(kind, e) {
     const input = e.target, f = input.files && input.files[0];
     input.value = '';
     if (!f) return;
-    const bad = await QwertyLive.pictureProblem(f);
+    const check = await QwertyLive.pictureCheck(f), bad = check.problem;
     if (this.gone) return;
     if (bad) { this.setState({ picErr: bad }); return; }
-    const url = await new Promise(res => { const r = new FileReader(); r.onload = () => res(typeof r.result === 'string' && /^data:image\/(png|jpeg|gif|webp);base64,/.test(r.result) ? r.result : ''); r.onerror = () => res(''); r.readAsDataURL(f); });
+    // The preview is built from the type found in the file's own bytes (an SVG shown in an <img> cannot run anything), not the browser's guess.
+    const url = await new Promise(res => { const r = new FileReader(); r.onload = () => { const m = typeof r.result === 'string' && /^data:[^,]*;base64,/.test(r.result); res(m && /^image\/(png|jpeg|gif|webp|svg\+xml)$/.test(check.type) ? 'data:' + check.type + ';base64,' + r.result.slice(r.result.indexOf(',') + 1) : ''); }; r.onerror = () => res(''); r.readAsDataURL(f); });
     if (this.gone) return;
     if (!url) { this.setState({ picErr: 'That picture could not be shown. Try another one.' }); return; }
     this.pf[kind] = f;
@@ -1990,29 +2004,30 @@ class Component extends DCLogic {
     this.pf.run = run;
     return run;
   }
-  // What the person is told when the save did not happen. A 401 or 403 has already removed the token (lvForget), so the strip also
-  // offers Sign in. A 422 shows the server's own words as text. Only a network failure, 429 or 5xx offers Retry, since nothing else
-  // gets better by asking again.
+  // What the person is told when the save did not happen. Retry is only offered when asking again can work: a network failure, 429 or
+  // 5xx. A refusal that will come back the same (the server blocks the write from this site, the sign-in ended, the permission is
+  // missing, the server rejected the values) says why in plain words and offers "Skip for now", which closes the message. A 401 or 403
+  // has already removed the token (lvForget), so the strip also offers Sign in.
   pfFail(err) {
-    const status = err && err.status, edit = () => { if (this.state.page !== 'you') this.go('you'); }, retry = () => this.pfSave();
+    const status = err && err.status, skip = { go: () => this.pfSet(null), label: 'Skip for now' }, retry = () => this.pfSave();
     let o;
-    if (err && err.local && status === 403) { this.lvForget(403); o = { text: 'qwertysns.com did not give this app permission to change your profile, so nothing was saved. Sign in again and allow read and write.' }; }
-    else if (err && err.local) o = { text: 'Your profile was not saved because you are not signed in.' };
-    else if (err && err.crossOrigin) o = { text: err.message, go: retry, label: 'Retry' };
-    else if (status === 401) o = { text: 'Your profile was not saved because your sign-in ended. Sign in again, then fill it in once more.' };
-    else if (status === 403) o = { text: 'qwertysns.com did not give this app permission to change your profile, so nothing was saved. Sign in again and allow read and write.' };
-    else if (status === 422) o = { text: 'qwertysns.com would not save your profile' + (err.detail ? ': ' + err.detail : '.') + ' Nothing was changed.', go: edit, label: 'Edit profile' };
-    else if (status === 400 || status === 413) o = { text: 'qwertysns.com could not use that picture. Nothing was changed.', go: edit, label: 'Edit profile' };
-    else if (status >= 400 && status < 500 && status !== 429) o = { text: 'qwertysns.com refused to save your profile (' + status + '). Nothing was changed.', go: edit, label: 'Edit profile' };
+    if (err && err.local && status === 403) { this.lvForget(403); o = { text: 'qwertysns.com did not give this app permission to change your profile, so nothing was saved. Sign in again and allow read and write.', ...skip }; }
+    else if (err && err.local) o = { text: 'Your profile was not saved because you are not signed in.', ...skip };
+    else if (err && err.crossOrigin) o = { text: 'qwertysns.com does not accept profile changes made from this site yet, so your profile was not saved and trying again will not help. You can change it on qwertysns.com.', ...skip };
+    else if (status === 401) o = { text: 'Your profile was not saved because your sign-in ended. Sign in again, then fill it in once more.', ...skip };
+    else if (status === 403) o = { text: 'qwertysns.com did not give this app permission to change your profile, so nothing was saved. Sign in again and allow read and write.', ...skip };
+    else if (status === 422) o = { text: 'qwertysns.com would not save your profile' + (err.detail ? ': ' + err.detail : '.') + ' Nothing was changed.', ...skip };
+    else if (status === 400 || status === 413) o = { text: 'qwertysns.com could not use that picture. Nothing was changed.', go: () => { if (this.state.page !== 'you') this.go('you'); }, label: 'Edit profile' };
+    else if (status >= 400 && status < 500 && status !== 429) o = { text: 'qwertysns.com refused to save your profile (' + status + '). Nothing was changed.', ...skip };
     else o = { text: 'Your profile was not saved. ' + QwertyLive.words(status || 0), go: retry, label: 'Retry' };
     this.pfSet({ st: 'error', ...o });
   }
 
   // ---- Sign in and create account on qwertysns.com (production) ----
   choiceKey = 'qwerty-ob-choices';
-  // Set once setup is finished or skipped on this device. The first sign-in here goes through setup, later ones go straight to reading.
-  setUpKey = 'qwerty-onboarded';
-  get isSetUp() { try { return !!localStorage.getItem(this.setUpKey); } catch (e) { return false; } }
+  // Set once setup is finished or skipped by this account (live-core.js keeps it per account, in this browser). A first sign-in goes through
+  // setup, later ones of the same account go straight to reading, and another account on the same browser starts at the beginning.
+  get isSetUp() { return QwertyAuth.setup.state(this.lv && this.lv.account) === 'd'; }
   gateOf(path) { return this.FLOW.b[path].includes('connect') ? 'connect' : 'signin'; }
   // The interests the person picked before leaving for qwertysns.com. Only topic names from the page's own list come back, and
   // nothing secret is kept: this is per tab and cleared when the person finishes or signs out.
@@ -2046,12 +2061,22 @@ class Component extends DCLogic {
     if (QwertyAuth.takeIgnored()) init.notice = { text: "That link's sign-in data was ignored for your safety. Sign in again.", pos: path + '/' + page, warn: true };
     // Signed in earlier in this tab: ask the server again who this is, since only the token is kept.
     if (!cb && signedIn) this.pendingWho = true;
+    // The feed sent someone who is signed in to a particular step (the one-time offer of setup, "Build your feed", "Pick interests").
+    // It is only acted on once the server has said who they are.
+    this.goTo = !cb && signedIn ? this.q().get('go') : '';
     if (!cb) return;
     this.focusMsg = true;
     if (cb.error) {
       const words = { cancelled: 'Sign-in was cancelled. Nothing was changed.', invalid: 'That sign-in could not be checked, so it was not used. Try again.' };
       init.ho = { kind: cb.kind, text: words[cb.kind] || cb.error };
     } else { init.hoBusy = 'Finishing sign-in…'; this.pendingExchange = true; }
+  }
+  // Opens the step named by `go` for someone who is signed in. It beats the step remembered from last time. Setup is only on the link path.
+  goSetup(go) {
+    if (this.gone || !this.lv || !this.lv.token) return;
+    const list = this.FLOW.b.link, page = go === 'feed' ? 'feed' : go === 'interests' ? 'interests' : 'back';
+    this.focusMsg = true;
+    this.setState({ path: 'link', page, hist: list.slice(0, list.indexOf(page)).filter(x => x !== 'signin') });
   }
   // Trades the code for a token, then asks the server who the person is. Nothing here retries the code, since it works once.
   async prodExchange() {
@@ -2078,6 +2103,8 @@ class Component extends DCLogic {
     // What the server holds now, so only a real change is sent later. The plain-text bio comes from `source.note`; without it the baseline is empty.
     const profile = { name: QwertyLive.text(raw && raw.display_name, 100), note: QwertyLive.cleanNote(raw && raw.source && raw.source.note).value };
     if (!who || this.gone) return { error: 'qwertysns.com sent an account this page cannot read. Try again.' };
+    // Remember whose token this is, so setup state is read for this account and nobody else's.
+    QwertyAuth.noteAccount(this.lv, who.id);
     const acct = { name: who.name, handle: who.handle, host: 'qwertysns.com', via: 'qwerty', avatar: who.avatar, profile, following: n(raw.following_count), followers: n(raw.followers_count), posts: n(raw.statuses_count) };
     this.setState(st => ({ acct, name: st.name || profile.name, bio: st.bio || profile.note }));
     return { acct };
@@ -2091,6 +2118,11 @@ class Component extends DCLogic {
       this.saveChoices();
       // A new person goes to the sign-up page first and comes back to the same sign-in request afterwards, but only when that page exists.
       const create = signin !== true && this.state.path === 'new';
+      if (create && this.state.inst && this.state.inst.open === false) {
+        this.focusMsg = true;
+        this.setState({ hoBusy: '', ho: { kind: 'nosignup', text: 'qwertysns.com is not taking new accounts right now, so one cannot be created here. If you already have an account on qwertysns.com, sign in instead.' } });
+        return;
+      }
       if (create && !(await QwertyAuth.signUpReachable())) {
         if (this.gone) return;
         this.focusMsg = true;
@@ -2185,11 +2217,16 @@ class Component extends DCLogic {
 
     const pad = compact ? '8px 24px 24px' : split ? '40px 48px 28px' : '36px 40px 28px';
     const recOn = s.server === 'qwertysns.com';
+    // The server card. In production it says only what qwertysns.com itself reports (the people count and registration only when it gave them);
+    // when nothing could be read it is just the name. The design review pages have their own sample text.
+    const inst = prod && s.inst ? s.inst : null, regClosed = !!inst && inst.open === false;
+    const recMeta = prod ? inst ? [inst.name && inst.name.toLowerCase() !== 'qwertysns.com' ? inst.name : '', inst.users ? inst.users + (inst.users === 1 ? ' person' : ' people') : '', inst.open === true ? 'Registration open' : inst.open === false ? 'Registration closed' : ''].filter(Boolean).join(' · ') : '' : 'English';
+    const recDesc = prod ? inst ? inst.description : '' : 'The server your qwerty. account lives on.';
     const sugg = this.SRV.concat(this.XSRV).filter(x => x.d !== 'qwertysns.com').map(x => ({ x, f: this.srvFit(x, s) })).filter(o => o.f.score).sort((a, b) => b.f.score - a.f.score || this.pN(b.x.members || '0') - this.pN(a.x.members || '0')).slice(0, 3)
       .map(({ x, f }) => ({ d: x.d, desc: x.desc, ini: x.d[0].toUpperCase(), approval: !!x.approval, why: f.why, meta: [x.members && x.members + ' people', x.lang].filter(Boolean).join(' · '), radio: s.server === x.d ? 'ph-fill ph-check-circle' : 'ph ph-circle', pick: () => this.setState({ server: x.d, agree: false }) }));
     const card = on => S('display:flex;flex-direction:column;align-items:stretch;gap:10px;width:100%;padding:12px 16px 14px;border:0;border-radius:22px;background:var(--bg-recess);box-shadow:inset 0 0 0 ' + (on ? '2px var(--fg1)' : '1px var(--line)') + ';font-family:inherit;text-align:left;cursor:pointer;color:var(--fg1)');
     const qq = s.srvQ.trim().toLowerCase();
-    const srvList = this.SRV.filter(x => (s.srvCat === 'All' || x.cat === s.srvCat) && (!qq || !!this.fz(qq, x.d) || x.desc.toLowerCase().includes(qq))).sort((a, b) => this.srvFit(b, s).score - this.srvFit(a, s).score).map(x => ({ d: x.d, desc: x.desc, ini: x.d[0].toUpperCase(), approval: !!x.approval, meta: x.members + ' people · ' + x.lang + (x.approval ? ' · Approval needed' : ''), radio: x.d === s.server ? 'ph-fill ph-check-circle' : 'ph ph-circle', pick: () => this.setState({ server: x.d, agree: false }) }));
+    const srvList = this.SRV.filter(x => (s.srvCat === 'All' || x.cat === s.srvCat) && (!qq || !!this.fz(qq, x.d) || x.desc.toLowerCase().includes(qq))).sort((a, b) => this.srvFit(b, s).score - this.srvFit(a, s).score).map(x => ({ d: x.d, desc: x.desc, ini: x.d[0].toUpperCase(), approval: !!x.approval, meta: [x.members && x.members + ' people', x.lang, x.approval ? 'Approval needed' : ''].filter(Boolean).join(' · '), radio: x.d === s.server ? 'ph-fill ph-check-circle' : 'ph ph-circle', pick: () => this.setState({ server: x.d, agree: false }) }));
     const jmCat = c => s.srvCat === 'All' || (c || '').toLowerCase() === s.srvCat.toLowerCase();
     const jmPool = qq ? this.srvSearch(qq, 40).filter(x => x.kind === 'fedi').map(x => x.jm ? x : { ...x, jm: { d: x.d, users: (x.meta.match(/([\d.]+[KM]?) people/) || [0, ''])[1] || '', cat: x.meta.split(' · ')[0], desc: '', approval: false } }) : this.JM.slice().sort((a, b) => ((a.approval ? 1 : 0) - (b.approval ? 1 : 0)) || ((a.lang && a.lang !== 'en' ? 1 : 0) - (b.lang && b.lang !== 'en' ? 1 : 0)) || (b.n - a.n)).map(x => ({ d: x.d, r: null, jm: x }));
     const jmList = jmPool.filter(x => !this.SRV.some(y => y.d === x.d) && jmCat(x.jm.cat)).slice(0, qq ? 6 : 5).map(x => { const j = x.jm; return { d: j.d, ini: j.d[0].toUpperCase(), parts: this.hl(j.d, x.r), desc: j.desc, hasDesc: !!j.desc, meta: [j.users && j.users + ' people', j.cat, j.approval ? 'Approval needed' : ''].filter(Boolean).join(' · '), radio: j.d === s.server ? 'ph-fill ph-check-circle' : 'ph ph-circle', pick: () => this.setState({ server: j.d, agree: false }) }; });
@@ -2294,7 +2331,7 @@ class Component extends DCLogic {
       ho: { msgOn: !!s.ho, msg: s.ho ? s.ho.text : '', guestOn: !!(s.ho && s.ho.kind === 'cancelled'), signinOn: !!(s.ho && s.ho.kind === 'nosignup'), busyOn: !!s.hoBusy, busy: s.hoBusy || '',
         points: (s.path === 'new' ? [['ph ph-user-plus', 'You’ll create your account on qwertysns.com.'], ['ph ph-seal-check', 'Then qwertysns.com will ask you to allow qwerty. to read and write for you. If you finish creating the account and land on a sign-in page, sign in there and the same question follows.']] : [['ph ph-sign-in', 'You’ll sign in on qwertysns.com, which is where your account lives.'], ['ph ph-seal-check', 'Then qwertysns.com will ask you to allow qwerty. to read and write for you.']]).concat([['ph ph-lock-key', 'qwerty. never sees your password. You can sign out here whenever you like.']]).map(([icon, text]) => ({ icon, text })) },
       backRows: backRows.map(([icon, label]) => ({ icon, label })), backNote: s.path === 'link' ? 'Your profile, follows, lists and blocks come with you from ' + (s.acct ? s.acct.host : '') + '. Next, a few choices to shape your feed.' : via === 'qwerty' ? 'Everything is where you left it.' : 'Your follows stay on ' + (s.acct ? s.acct.host : '') + '. qwerty. reads them from there, it doesn’t copy them.',
-      recStyle: card(recOn), recRadio: recOn ? 'ph-fill ph-check-circle' : 'ph ph-circle', otherPicked: !this.qOnly && !recOn && !sugg.some(x => x.d === s.server), hasSugg: !this.qOnly && sugg.length > 0, srvMore: !this.qOnly, recBadge: this.qOnly ? 'Emissary' : 'Recommended', recMeta: 'English', recText: 'A server for readers and writers.',
+      recStyle: card(recOn), recRadio: recOn ? 'ph-fill ph-check-circle' : 'ph ph-circle', otherPicked: !this.qOnly && !recOn && !sugg.some(x => x.d === s.server), hasSugg: !this.qOnly && sugg.length > 0, srvMore: !this.qOnly, recBadge: this.qOnly ? 'Home server' : 'Recommended', recMeta: recMeta, hasRecMeta: !!recMeta, recDesc: recDesc, hasRecDesc: !!recDesc, regClosed: regClosed, regOpen: !regClosed,
       whatText: this.qOnly ? 'An instance is a server that hosts your account, like an email provider. Yours is qwertysns.com. From it you can follow and subscribe to anyone on qwerty, Mastodon and the wider Fediverse, and you can move to another instance later and take your followers with you.' : 'An instance is a server that hosts your account, like an email provider. Whichever you pick, you can follow and subscribe to anyone on qwerty, Mastodon and the wider Fediverse. You can move to another instance later and take your followers with you.', sugg, curStyle: S('display:flex;align-items:center;gap:12px;width:100%;padding:12px 16px;box-sizing:border-box;border-radius:22px;background:var(--bg-recess);box-shadow:inset 0 0 0 2px var(--fg1);color:var(--fg1)'),
       cur: { d: srv.d, desc: srv.desc, ini: srv.d[0].toUpperCase(), meta: [srv.members && srv.members + ' people', srv.lang, srv.approval ? 'Approval needed' : 'Open to everyone'].filter(Boolean).join(' · ') },
       srvToggle: s.srvOpen ? 'Hide other servers' : 'Choose another server', cats, srvList, crList, ppList, srvCustom: custom, hasJm: jmList.length > 0, jmList, jmHead: qq ? 'Matches on joinmastodon.org' : 'Popular on joinmastodon.org', srvCustomD: qq, srvName: srv.d,

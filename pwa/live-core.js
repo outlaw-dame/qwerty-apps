@@ -48,6 +48,9 @@
 
   // `x` is when the server says the token ends (ms since 1970), or absent for a token pasted in developer mode, whose age is unknown.
   const save = (o, t, sc = '', x = 0) => { try { sessionStorage.setItem(TOKEN_KEY, JSON.stringify(x ? { o, t, sc, x } : { o, t, sc })); } catch (e) { /* storage is off: the token lives in memory */ } };
+  // Who a stored token belongs to ("qwertysns.com/<account id>"), as noteAccount() recorded it after asking the server. A token
+  // has no account until then, and a new token (setToken) starts without one, so one person's account is never read for another's token.
+  const ACCOUNT_KEY = /^[A-Za-z0-9.-]{1,100}\/[A-Za-z0-9_.:-]{1,128}$/;
 
   // A token that came in the address was dropped on purpose. The page that shows the sign-in may be the next one (the entry page
   // forwards), so this is also left in tab storage for a minute. Only the fact is kept, never the token.
@@ -77,7 +80,7 @@
     if (!raw) return null;
     const o = origin(raw);
     if (!o) return { bad: true };
-    let ok = false, token = '', scope = '', pending = fragmentToken && tokenOk(got.token) ? got.token : '';
+    let ok = false, token = '', scope = '', account = '', pending = fragmentToken && tokenOk(got.token) ? got.token : '';
     try {
       ok = sessionStorage.getItem(HOST_KEY) === o;
       if (ok && pending) { token = pending; pending = ''; save(o, token); }
@@ -85,10 +88,10 @@
         const sv = JSON.parse(sessionStorage.getItem(TOKEN_KEY) || 'null');
         // A token past its end is useless, so it is not handed back and not left lying in storage.
         if (sv && typeof sv.x === 'number' && !(Date.now() < sv.x)) forget({});
-        else if (sv && sv.o === o && tokenOk(sv.t)) { token = sv.t; scope = typeof sv.sc === 'string' ? sv.sc.slice(0, 200) : ''; }
+        else if (sv && sv.o === o && tokenOk(sv.t)) { token = sv.t; scope = typeof sv.sc === 'string' ? sv.sc.slice(0, 200) : ''; account = typeof sv.a === 'string' && ACCOUNT_KEY.test(sv.a) ? sv.a : ''; }
       }
     } catch (e) { /* no stored state */ }
-    return { origin: o, host: new URL(o).host, ok, pending, token, scope, note: got.inQuery ? 'A token in the address before the # was ignored, since addresses end up in history and logs. Paste it below, or put it after the #.' : '' };
+    return { origin: o, host: new URL(o).host, ok, pending, token, scope, account, note: got.inQuery ? 'A token in the address before the # was ignored, since addresses end up in history and logs. Paste it below, or put it after the #.' : '' };
   }
 
   // The person said yes to this server. Returns the token that was waiting, if any, now in use.
@@ -101,12 +104,13 @@
   }
 
   // `lifetime` is the server's expires_in in seconds, when it gave one. It is capped at an hour, so the stored copy never outlives what Emissary issues.
-  function setToken(s, t, scope = '', lifetime = 0) { s.token = t; s.scope = scope; save(s.origin, t, scope, lifetime > 0 ? Date.now() + Math.min(lifetime, 3600) * 1000 : 0); }
+  // A token set here is not the kept sign-in (exchange() ties the new one to it afterwards), so the session stops using the kept one.
+  function setToken(s, t, scope = '', lifetime = 0) { s.token = t; s.scope = scope; s.account = ''; s.keep = false; save(s.origin, t, scope, lifetime > 0 ? Date.now() + Math.min(lifetime, 3600) * 1000 : 0); }
 
   function forget(s) {
     // Only this session's own kept sign-in. Another tab may have signed in as somebody else since.
     if (s.keep) { s.keep = false; if ((readKeep() || {}).g === s.gid) dropKeep(); }
-    s.token = ''; s.scope = '';
+    s.token = ''; s.scope = ''; s.account = '';
     try { sessionStorage.removeItem(TOKEN_KEY); } catch (e) { /* nothing stored */ }
   }
 
@@ -309,18 +313,44 @@
     return { value, problem: Array.from(value).length > PROFILE.noteMax ? 'A bio can be up to ' + PROFILE.noteMax + ' characters.' : '' };
   }
 
-  // Looks at the first bytes of a picked file, not at its name or the type the browser guessed. Resolves '' for a PNG, JPEG, GIF or
-  // WebP of an allowed size, else a sentence for the person. SVG is refused (Emissary does the same).
-  async function pictureProblem(file) {
-    if (!file || typeof file.size !== 'number' || typeof file.slice !== 'function') return 'Choose a picture from your device.';
-    if (file.size === 0) return 'That file is empty.';
-    if (file.size > PROFILE.pictureMax) return 'Pictures can be up to ' + PROFILE.pictureMax / 1048576 + ' MB.';
-    let b;
-    try { b = new Uint8Array(await file.slice(0, 12).arrayBuffer()); } catch (e) { return 'That file could not be read.'; }
-    const at = (i, s) => [...s].every((c, k) => b[i + k] === c.charCodeAt(0));
-    const ok = (b[0] === 0x89 && at(1, 'PNG')) || (b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) || at(0, 'GIF87a') || at(0, 'GIF89a') || (at(0, 'RIFF') && at(8, 'WEBP'));
-    return ok ? '' : 'Use a PNG, JPEG, GIF or WebP picture.';
+  // An SVG picture is held to Emissary's own limit for the document (tools/svgraster: 1 MiB). It is a drawing, not a photograph, and the server
+  // draws it as a PNG, so a bigger file is never useful.
+  const SVG_MAX = 1024 * 1024;
+
+  // True when the start of a text file (a BOM, spaces, an XML declaration, comments and a plain DOCTYPE are skipped) opens an <svg> element.
+  // This only says what the file claims to be. Emissary reads the whole document, refuses anything that can run or fetch, and stores a PNG.
+  function opensSvg(head) {
+    let t = head.replace(/^\uFEFF/, '');
+    for (let n = 0; n < 8; n++) {
+      t = t.replace(/^\s+/, '');
+      const skip = /^<\?xml[^>]*\?>|^<!--[\s\S]*?-->|^<!doctype[^>[\]]*>/i.exec(t);
+      if (!skip) break;
+      t = t.slice(skip[0].length);
+    }
+    return /^<svg(?=[\s/>])/i.test(t);
   }
+
+  // Looks at the first bytes of a picked file, not at its name or the type the browser guessed. Resolves { problem: '', type } for a PNG, JPEG,
+  // GIF, WebP or SVG of an allowed size, where `type` is the real media type, else { problem } with a sentence for the person.
+  async function pictureCheck(file) {
+    if (!file || typeof file.size !== 'number' || typeof file.slice !== 'function') return { problem: 'Choose a picture from your device.' };
+    if (file.size === 0) return { problem: 'That file is empty.' };
+    if (file.size > PROFILE.pictureMax) return { problem: 'Pictures can be up to ' + PROFILE.pictureMax / 1048576 + ' MB.' };
+    let b;
+    try { b = new Uint8Array(await file.slice(0, 512).arrayBuffer()); } catch (e) { return { problem: 'That file could not be read.' }; }
+    const at = (i, s) => [...s].every((c, k) => b[i + k] === c.charCodeAt(0));
+    if (b[0] === 0x89 && at(1, 'PNG')) return { problem: '', type: 'image/png' };
+    if (b[0] === 0xFF && b[1] === 0xD8 && b[2] === 0xFF) return { problem: '', type: 'image/jpeg' };
+    if (at(0, 'GIF87a') || at(0, 'GIF89a')) return { problem: '', type: 'image/gif' };
+    if (at(0, 'RIFF') && at(8, 'WEBP')) return { problem: '', type: 'image/webp' };
+    if (opensSvg(new TextDecoder('utf-8').decode(b))) {
+      if (file.size > SVG_MAX) return { problem: 'An SVG picture can be up to ' + SVG_MAX / 1048576 + ' MB.' };
+      return { problem: '', type: 'image/svg+xml' };
+    }
+    return { problem: 'Use a PNG, JPEG, GIF, WebP or SVG picture.' };
+  }
+
+  const pictureProblem = async file => (await pictureCheck(file)).problem;
 
   // Granted scopes are only known for a token this tab got from the server. A token without a recorded scope is left for the server to judge.
   const canWrite = s => !s.scope || s.scope.split(/[\s,]+/).some(x => x === 'write' || x === 'write:accounts');
@@ -370,6 +400,7 @@
     // page of the app's origin can read localStorage. Someone who comes back later signs in; the account exists by then.
     signUpAttemptMs: 60 * 60 * 1000,
     tokenTimeout: 15000,
+    infoTimeout: 6000,
     signUpProbeTimeout: 6000,
     revokeTimeout: 5000
   });
@@ -400,6 +431,10 @@
     return 'production';
   }
 
+  // True when this page is the real app, whichever host it is on (qwertysns.com, or any other host that is not showing the demo or developer tools).
+  // Every page asks this one question, so the Newsfeed, the demo shell and the onboarding page agree on which host is which.
+  const isLiveApp = (loc = location) => mode(loc) === 'production';
+
   // The one place a page reads its settings from. Query only. In production mode only the cosmetic ones survive, so no flag can
   // reach a production page whatever the address says.
   function params(loc = location) {
@@ -407,6 +442,8 @@
     if (mode(loc) !== 'production') return q;
     const keep = new URLSearchParams();
     for (const k of ['theme', 'mode', 'accent']) if (q.has(k)) keep.set(k, q.get(k));
+    // Where the onboarding page opens for someone who is already signed in. Only these three values, nothing else.
+    if (['back', 'interests', 'feed'].includes(q.get('go'))) keep.set('go', q.get('go'));
     return keep;
   }
 
@@ -561,8 +598,129 @@
     if (s) s.pending = '';
     // A sign-in kept from an earlier visit or another tab. Its access token may be old; request() gets a new one before it is used.
     const k = s && readKeep();
-    if (k) { s.ok = true; s.token = k.t; s.scope = k.sc; s.keep = true; s.gid = k.g; }
+    // The account comes with the kept sign-in too. What this tab stored may belong to someone another tab has since replaced.
+    if (k) { s.ok = true; s.token = k.t; s.scope = k.sc; s.keep = true; s.gid = k.g; s.account = typeof k.a === 'string' && ACCOUNT_KEY.test(k.a) ? k.a : ''; }
     return s;
+  }
+
+  // ---- Who is signed in, and whether setup was offered to them ----
+  // The server's own id for the account, tied to the token it was read with. noteAccount() is called with what verify_credentials
+  // said, learnAccount() asks when nobody has yet. Both give '' when there is no usable id, and then no setup state is read or written.
+  const accountKey = id => typeof id === 'string' && /^[A-Za-z0-9_.:-]{1,128}$/.test(id) ? new URL(QWERTY_CONFIG.instance).host + '/' + id : '';
+  function noteAccount(s, id) {
+    const key = accountKey(id);
+    if (!s || !s.token || !key) return '';
+    try {
+      const sv = JSON.parse(sessionStorage.getItem(TOKEN_KEY) || 'null');
+      // Only the record of this very token is touched, so a late answer cannot label a newer token with an older person.
+      if (sv && sv.t === s.token && sv.o === s.origin) { sv.a = key; sessionStorage.setItem(TOKEN_KEY, JSON.stringify(sv)); }
+    } catch (e) { /* the account is kept for this page view only */ }
+    // A kept sign-in changes its token on every refresh, so its account is tied to the sign-in (g) rather than to one token. One
+    // sign-in is one person, so an account already recorded for it is never replaced.
+    // It is written under the refresh lock and read fresh there, so it can never put back a token pair a refresh has just replaced.
+    if (s.keep) {
+      const gid = s.gid, put = () => { const k = readKeep(); if (k && k.g === gid && !k.a) writeKeep({ ...k, a: key }); };
+      if (navigator.locks) navigator.locks.request('qwerty-renew', put).catch(() => { /* the account is looked up again next time */ }); else put();
+    }
+    s.account = key;
+    return key;
+  }
+  // Which sign-in a session is on: the kept one by its id, otherwise the token itself.
+  const signInOf = s => s.keep ? 'g:' + s.gid : 't:' + s.token;
+  async function learnAccount(s) {
+    if (!s || !s.token) return '';
+    if (s.account) return s.account;
+    const used = signInOf(s);
+    try {
+      const r = await request(s, '/api/v1/accounts/verify_credentials', { tries: 2 });
+      return s.token && signInOf(s) === used ? noteAccount(s, r.json && r.json.id) : '';
+    } catch (e) { return ''; }
+  }
+
+  // Setup state lives in one localStorage key, a small map from account to 'o' (offered) or 'd' (done or skipped), at most SETUP_MAX
+  // accounts, oldest dropped first. It is never cleared on sign-out. An account only ever reads its own entry, so one person
+  // finishing setup says nothing about the next person to sign in on this browser. The ANON entry is for someone with no account
+  // (browsing without signing in): it only stops the first-visit redirect. The older flag was a bare '1' for the whole browser; it still
+  // counts as "this browser has seen onboarding", and state() hands it to the first account that asks.
+  const SETUP_KEY = 'qwerty-onboarded', SETUP_MAX = 20, ANON = '-';
+  function readSetup() {
+    let raw;
+    try { raw = localStorage.getItem(SETUP_KEY); } catch (e) { return null; }
+    const out = { map: new Map(), legacy: false, old: raw === '1' };
+    if (raw === null) return out;
+    try {
+      const j = JSON.parse(raw);
+      if (!j || typeof j !== 'object' || Array.isArray(j)) { out.legacy = true; return out; }
+      for (const k of Object.keys(j)) if (k.length <= 200 && (j[k] === 'd' || j[k] === 'o')) out.map.set(k, j[k]);
+    } catch (e) { out.legacy = true; }
+    return out;
+  }
+  function storageWritable() {
+    try { localStorage.setItem('qwerty-probe', '1'); localStorage.removeItem('qwerty-probe'); return true; } catch (e) { return false; }
+  }
+  const setup = Object.freeze({
+    ANON,
+    // True when this browser has been through or past onboarding, or cannot remember anything (so sending it to onboarding could only loop).
+    seen() { const r = readSetup(); return !r || !!(r.legacy || r.map.size) || !storageWritable(); },
+    // 'd', 'o' or '' for this account key (from noteAccount); '' for anyone unknown. The old browser-wide flag (a bare '1') counts
+    // as done for the first account that asks and is replaced by that account's own entry, so people who finished setup before the
+    // per-account map are not sent through it again. Accounts after that start from nothing.
+    state(key) {
+      const r = readSetup();
+      if (!r || typeof key !== 'string' || !key) return '';
+      if (r.old && key !== ANON) { setup.mark(key, 'd'); return 'd'; }
+      return r.map.get(key) || '';
+    },
+    // Records the state and says whether it was really stored. A finished setup is never turned back into an offer.
+    mark(key, st) {
+      const r = readSetup();
+      if (!r || !key || (st !== 'd' && st !== 'o') || String(key).length > 200) return false;
+      // Someone finishing without an account on a browser that still has the old flag: the flag already stops the first-visit
+      // redirect, and it is kept for the account that signs in next.
+      if (r.old && key === ANON) return true;
+      const was = r.map.get(key);
+      r.map.delete(key); r.map.set(key, was === 'd' ? 'd' : st);
+      while (r.map.size > SETUP_MAX) r.map.delete(r.map.keys().next().value);
+      const text = JSON.stringify(Object.fromEntries(r.map));
+      try { localStorage.setItem(SETUP_KEY, text); return localStorage.getItem(SETUP_KEY) === text; } catch (e) { return false; }
+    }
+  });
+
+  // ---- What qwertysns.com says about itself ----
+  // GET /api/v1/instance and /nodeinfo/2.0, both public and sent no credentials. Only what the server reports is passed on, as short
+  // plain text or a number, and a number only when it is above zero (Emissary reports 0 users in /api/v1/instance, which is not a count).
+  // Resolves { name, description, users, open } where users is 0 and open is null when the server did not say, or null when
+  // neither answer could be read. One load per page view, shared by every caller.
+  const infoObj = x => x && typeof x === 'object' && !Array.isArray(x) ? x : {};
+  async function infoGet(path) {
+    for (let i = 0; i < 2; i++) {
+      const ac = new AbortController(), timer = setTimeout(() => ac.abort(), QWERTY_CONFIG.infoTimeout);
+      try {
+        const r = await fetch(QWERTY_CONFIG.instance + path, { headers: { Accept: 'application/json' }, signal: ac.signal, credentials: 'omit', cache: 'no-store', redirect: 'error', referrerPolicy: 'no-referrer' });
+        if (r.ok) { const t = await r.text(); return t.length > 300000 ? null : JSON.parse(t); }
+        if (r.status < 500 && r.status !== 429) return null;
+      } catch (e) { if (e instanceof SyntaxError) return null; } finally { clearTimeout(timer); }
+      if (i === 0) await new Promise(res => setTimeout(res, 400 + Math.random() * 400));
+    }
+    return null;
+  }
+  let infoP = null;
+  function instanceInfo() {
+    if (!infoP) infoP = (async () => {
+      const [v1, ni] = await Promise.all([infoGet('/api/v1/instance'), infoGet('/nodeinfo/2.0')]);
+      if (!v1 && !ni) return null;
+      const a = infoObj(v1), n = infoObj(ni), md = infoObj(n.metadata), cnt = x => Number.isSafeInteger(x) && x > 0 ? x : 0;
+      // /api/v1/instance says registrations as a flag (the v2 shape is an object with `enabled`); nodeinfo says openRegistrations.
+      let open = typeof a.registrations === 'boolean' ? a.registrations : infoObj(a.registrations).enabled;
+      if (typeof open !== 'boolean') open = typeof n.openRegistrations === 'boolean' ? n.openRegistrations : null;
+      return {
+        name: text(a.title, 60) || text(md.nodeName, 60),
+        description: plain(a.short_description, 200) || plain(a.description, 200) || plain(md.nodeDescription, 200),
+        users: cnt(infoObj(infoObj(n.usage).users).total) || cnt(infoObj(a.stats).user_count),
+        open
+      };
+    })();
+    return infoP;
   }
 
   // Trades the code for the access token. A code works once, so there is no retry: a failure means starting again. The request
@@ -645,12 +803,12 @@
   const reEsc = x => String(x).replace(/[.*+?^${}()|[\]\\\/-]/g, '\\$&');
 
   root.QwertyUI = Object.freeze({ guardF7, reEsc });
-  root.QwertyAuth = Object.freeze({ mode, params, framed, embedTargets, isProductionOrigin, begin, signUpAddress, takeCallback, exchange, session, takeIgnored, signOut, signUpReachable, challenge });
+  root.QwertyAuth = Object.freeze({ mode, isLiveApp, params, framed, embedTargets, isProductionOrigin, begin, signUpAddress, takeCallback, exchange, session, takeIgnored, signOut, signUpReachable, challenge, noteAccount, learnAccount, setup, instanceInfo });
   root.QWERTY_CONFIG = QWERTY_CONFIG;
 
   // Every page that loads this file clears a sign-up attempt that was left to go stale, so one that was never finished does not wait in
   // localStorage for other pages of the site to read. A return address is left alone here: takeCallback reads it first, then purges.
   try { if (!RETURN_KEYS.some(k => new URL(location.href).searchParams.has(k))) purgeAttempts(); } catch (e) { /* no storage or address to look at */ }
 
-  root.QwertyLive = Object.freeze({ origin, tokenOk, open, confirm, setToken, forget, words, request, nextPath, text, plain, url, list, PROFILE, cleanName, cleanNote, pictureProblem, canWrite, updateProfile });
+  root.QwertyLive = Object.freeze({ origin, tokenOk, open, confirm, setToken, forget, words, request, nextPath, text, plain, url, list, PROFILE, cleanName, cleanNote, pictureProblem, pictureCheck, canWrite, updateProfile });
 })(window);

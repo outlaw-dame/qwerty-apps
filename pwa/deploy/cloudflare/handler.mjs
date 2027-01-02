@@ -24,7 +24,8 @@ const WELL_KNOWN_CACHE = 'public, max-age=300';
 const MAX_RANGE_HEADER = 128;
 // Static Assets allows files up to 25 MiB. A file bigger than this is never measured, only sent whole.
 const MAX_MEASURE = 32 * 1024 * 1024;
-const RANGE_RE = /^bytes=(\d{0,15})-(\d{0,15})$/;
+// Range units are case-insensitive (RFC 9110), so Bytes= counts too.
+const RANGE_RE = /^bytes=(\d{0,15})-(\d{0,15})$/i;
 
 // Reads one byte range from a Range header for a file of `size` bytes. Returns
 //   null              when the header is absent, malformed, in another unit or asks for several ranges: send the whole file (RFC 9110 allows this),
@@ -169,7 +170,9 @@ export function createWorker(config) {
     const len = res.headers.get('content-length');
     let size = len !== null && /^\d{1,15}$/.test(len) ? Number(len) : null;
     // workerd's binding streams the file with no Content-Length (HEAD has none either), so the size comes from a second read that is counted and thrown away.
+    // A HEAD has no body to cut, so it is not worth a full read of the file just to size it: it gets the plain 200 headers.
     if (size === null) {
+      if (head) return null;
       size = await measureAgain(res.headers.get('etag'));
       if (size === null) return null;
     }
@@ -179,6 +182,8 @@ export function createWorker(config) {
       res.body?.cancel().catch(() => {});
       out.set('Content-Range', 'bytes */' + size);
       out.delete('content-length');
+      // An error must not be stored against the file's URL by a cache that ignores Range.
+      out.set('Cache-Control', 'no-store');
       return new Response(null, { status: 416, headers: out });
     }
     const { start, end } = range;

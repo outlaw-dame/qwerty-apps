@@ -66,7 +66,8 @@ test.describe('signed in', () => {
     await expect(item(page, '1')).toBeVisible();
     expect(page.url()).not.toContain('attacker_token');
     await expect(page.getByText(/Paste it below|ignored, since addresses/)).toHaveCount(0);
-    expect(calls.filter(c => c.path === HOME).map(c => c.auth)).toEqual(['Bearer ' + TOKEN]);
+    // A session nobody recorded an account for makes one verify_credentials call (see setupGate); the feed itself is the one other call.
+    expect(calls.filter(c => c.path !== '/api/v1/accounts/verify_credentials').map(c => c.auth)).toEqual(['Bearer ' + TOKEN]);
     expect(calls.every(c => c.auth === 'Bearer ' + TOKEN)).toBe(true);
   });
 
@@ -126,7 +127,8 @@ test.describe('signed in', () => {
     const calls = mockEmissary(page, { ['GET ' + HOME]: () => pg([status(1)]) }, QWERTY);
     await page.goto(NEWSFEED + '?theme=ios#access_token=attacker_token_123456');
     await expect(item(page, '1')).toBeVisible();
-    expect(calls.filter(c => c.path === HOME).map(c => c.auth)).toEqual(['Bearer ' + TOKEN]);
+    // A session nobody recorded an account for makes one verify_credentials call (see setupGate); the feed itself is the one other call.
+    expect(calls.filter(c => c.path !== '/api/v1/accounts/verify_credentials').map(c => c.auth)).toEqual(['Bearer ' + TOKEN]);
     expect(calls.every(c => c.auth === 'Bearer ' + TOKEN)).toBe(true);
     expect(page.url()).not.toContain('attacker_token');
     expect(await stored(page)).not.toContain('attacker_token');

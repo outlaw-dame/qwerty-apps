@@ -62,7 +62,8 @@ test('magazines carry the magazine fields, the curators resolve, and packs list 
   for (const h of generated.magazineHandles) expect(members.has(h), h).toBe(true);
   const packIds = generated.packs.map(p => p.id);
   expect(packIds).toContain('fbdesks');
-  expect(packIds.filter(i => i.startsWith('fb_')).length).toBe(33);
+  expect(packIds.filter(i => i.startsWith('fb_')).length).toBe(34);
+  expect(packIds.length).toBe(35);
 });
 
 test('avatars never point at another server: initials are drawn, photos are bundled paths', () => {
@@ -83,4 +84,16 @@ test('the exporter stops on a repeated id, and the real data has none', () => {
   expect(() => assertUnique('account', [{ id: 'a' }, { id: 'b' }, { id: 'a' }, { id: 'b' }])).toThrow(/duplicate account id.*a, b/);
   expect(() => assertUnique('pack', [{ id: 'a' }, { id: 'b' }])).not.toThrow();
   for (const list of [generated.accounts, generated.creators, generated.packs]) expect(new Set(list.map(x => x.id)).size).toBe(list.length);
+});
+
+test('the Flipboard topic packs in Onboarding are all there: 34 unique fb_ ids, accessibility included', () => {
+  const ids = [...onboarding.matchAll(/\{ id: "(fb_\w+)"/g)].map(m => m[1]);
+  expect(ids.length).toBe(34);
+  expect(new Set(ids).size).toBe(34);
+  const exported = generated.packs.map(p => p.id);
+  for (const id of ids) expect(exported, id).toContain(id);
+  const a = generated.packs.find(p => p.id === 'fb_accessibility');
+  expect(a.name).toBe('Inclusive & accessible');
+  expect(a.members).toEqual(['@StyleCaster@flipboard.com', '@NowYouKnow@flipboard.com']);
+  expect(a.total).toBe(2);
 });

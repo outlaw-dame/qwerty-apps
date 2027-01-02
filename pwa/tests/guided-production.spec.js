@@ -19,7 +19,8 @@ const server = (page, { routes = {}, ...opts } = {}) => qwertyServer(page, { ...
 
 // Right after signing in the person is on About you. Leaving it alone sends nothing.
 const skipAbout = async page => { await expect(heading(page)).toHaveText('About you'); await button(page, 'Set Up Later').click(); };
-const apiCalls = o => o.calls.filter(c => c.path.startsWith('/api/'));
+// The two public reads the instance step makes about qwertysns.com itself are not part of signing in, and have their own tests (signin-gaps.spec.js).
+const apiCalls = o => o.calls.filter(c => c.path.startsWith('/api/') && c.path !== '/api/v1/instance');
 
 // Everything the developer token paste puts on the page. None of it may exist in production, whatever the page is saying.
 // The About you step has a name, a bio and two picture pickers on purpose; they sit inside [data-profile] and are left out here.
@@ -47,8 +48,9 @@ test.describe('your instance', () => {
     await button(page, 'Set Up Later').click();
     await expect(heading(page)).toHaveText('Where your account lives');
     await expect(page.getByText('qwertysns.com', { exact: true }).first()).toBeVisible();
-    // Do not claim a membership count or ownership of members’ accounts.
-    await expect(page.getByText(/run by the qwerty|48K|Official/)).toHaveCount(0);
+    await expect(page.getByText('Home server', { exact: true })).toBeVisible();
+    // Nothing the page cannot know: no member count, and no claim about who runs the server
+    await expect(page.getByText(/48K|run by|qwerty\. team|Official/)).toHaveCount(0);
     // Nothing that takes a server name, and no other server anywhere on the step
     await expect(page.locator('input, textarea, [contenteditable]')).toHaveCount(0);
     await expect(page.getByRole('textbox')).toHaveCount(0);
@@ -72,7 +74,8 @@ test.describe('your instance', () => {
 
   test('never calls anyone but this machine while you read the first steps', async ({ page }) => {
     const out = [];
-    page.on('request', r => { const h = new URL(r.url()).hostname; if (!/^(127\.0\.0\.1|localhost)$/.test(h)) out.push(r.url()); });
+    // The public reads about qwertysns.com itself (what it says about its name, people and registration) are the only other calls.
+    page.on('request', r => { const h = new URL(r.url()).hostname; if (!/^(127\.0\.0\.1|localhost)$/.test(h) && !['https://qwertysns.com/api/v1/instance', 'https://qwertysns.com/nodeinfo/2.0'].includes(r.url())) out.push(r.url()); });
     await toConnect(page);
     await expect(heading(page)).toHaveText('Continue on qwertysns.com');
     expect(out).toEqual([]);
@@ -766,11 +769,11 @@ test.describe('about you', () => {
     expect(api.saves[0].fields.note).toBe('onetwothree\n\nfour');
   });
 
-  test('a picture must really be a PNG, JPEG, GIF or WebP under 5 MB, whatever it is called', async ({ page }) => {
+  test('a picture must really be a PNG, JPEG, GIF, WebP or SVG under 5 MB, whatever it is called', async ({ page }) => {
     const { o } = await aboutYou(page);
     const bad = page.locator('[data-picture-problem]');
-    await photo(page).setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: Buffer.from('<svg xmlns="http://www.w3.org/2000/svg" onload="alert(1)"></svg>') });
-    await expect(bad).toHaveText('Use a PNG, JPEG, GIF or WebP picture.');
+    await photo(page).setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: Buffer.from('<html><body>not a picture</body></html>') });
+    await expect(bad).toHaveText('Use a PNG, JPEG, GIF, WebP or SVG picture.');
     await photo(page).setInputFiles({ name: 'me.png', mimeType: 'image/png', buffer: Buffer.alloc(0) });
     await expect(bad).toHaveText('That file is empty.');
     await photo(page).setInputFiles({ name: 'big.png', mimeType: 'image/png', buffer: Buffer.concat([PNG, Buffer.alloc(5 * 1024 * 1024)]) });
@@ -779,6 +782,46 @@ test.describe('about you', () => {
     await page.getByLabel('Choose a banner').setInputFiles({ name: 'wide.png', mimeType: 'image/png', buffer: PNG });
     await expect(bad).toHaveCount(0);
     await expect(page.locator('img[src^="data:image/png"]')).toHaveCount(1);
+  });
+
+  // The server draws an SVG as a PNG and keeps no SVG (Emissary tools/svgraster). The page only decides what to offer to send.
+  test('an SVG is accepted by its first bytes, shown as a picture, and sent as a file', async ({ page }) => {
+    const { o, api } = await aboutYou(page);
+    const bad = page.locator('[data-picture-problem]');
+    const SVG = '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 10 10"><rect width="10" height="10" fill="#c00"/></svg>';
+    const heads = {
+      bare: SVG,
+      prolog: '<?xml version="1.0" encoding="UTF-8" standalone="no"?>\n' + SVG,
+      bom: '\uFEFF  \n' + SVG,
+      'comment and doctype': '<?xml version="1.0"?>\n<!-- Created by hand -->\n<!DOCTYPE svg PUBLIC "-//W3C//DTD SVG 1.1//EN" "http://www.w3.org/Graphics/SVG/1.1/DTD/svg11.dtd">\n' + SVG,
+      'upper case': SVG.toUpperCase()
+    };
+    for (const [what, text] of Object.entries(heads)) {
+      // The name and the type the browser reports do not matter, only the bytes
+      await photo(page).setInputFiles({ name: 'me.bin', mimeType: 'application/octet-stream', buffer: Buffer.from(text) });
+      await expect(bad, what).toHaveCount(0);
+      await expect(page.locator('img[src^="data:image/svg+xml;base64,"]'), what).toHaveCount(1);
+    }
+    await page.getByLabel('Display name').fill('Marisol');
+    await button(page, 'Continue').click();
+    await expect.poll(() => api.saves.length).toBe(1);
+    expect(api.saves[0].files.avatar.filename).toBe('me.bin');
+    expect(api.saves[0].files.avatar.size).toBe(Buffer.byteLength(heads['upper case']));
+  });
+
+  test('a file that only mentions <svg> or is bigger than 1 MB as an SVG is not accepted as one', async ({ page }) => {
+    await aboutYou(page);
+    const bad = page.locator('[data-picture-problem]');
+    const refuse = async (name, text, message) => {
+      await photo(page).setInputFiles({ name, mimeType: 'image/svg+xml', buffer: Buffer.from(text) });
+      await expect(bad, name).toHaveText(message);
+      await expect(page.locator('img[src^="data:image/svg+xml"]'), name).toHaveCount(0);
+    };
+    await refuse('html.svg', '<html><body><svg xmlns="http://www.w3.org/2000/svg"></svg></body></html>', 'Use a PNG, JPEG, GIF, WebP or SVG picture.');
+    await refuse('text.svg', 'This is an <svg> picture, honest.', 'Use a PNG, JPEG, GIF, WebP or SVG picture.');
+    await refuse('name.svg', '<svgfoo xmlns="http://www.w3.org/2000/svg"></svgfoo>', 'Use a PNG, JPEG, GIF, WebP or SVG picture.');
+    await refuse('prolog.svg', '<?xml version="1.0"?><note>hi</note>', 'Use a PNG, JPEG, GIF, WebP or SVG picture.');
+    await refuse('huge.svg', '<svg xmlns="http://www.w3.org/2000/svg">' + '<!--' + 'x'.repeat(1024 * 1024) + '--></svg>', 'An SVG picture can be up to 1 MB.');
   });
 
   test('a 401 that a new token does not cure removes the sign-in, says so, and puts the old name back', async ({ page }) => {
@@ -814,30 +857,33 @@ test.describe('about you', () => {
     expect(await page.evaluate(() => sessionStorage.getItem('qwerty-live-token'))).toBeNull();
   });
 
-  test('a 403 that is only Emissary refusing a cross-origin write keeps the token and offers Retry', async ({ page }) => {
+  test('a 403 that is only Emissary refusing a cross-origin write keeps the token, says why, and offers Skip for now but no Retry', async ({ page }) => {
     const { o, api } = await aboutYou(page);
     api.plan.push({ status: 403, json: { error: 'Cross-origin request blocked' } });
     await fillAndGo(page, { name: 'Marisol' });
-    await expect(page.locator(BAR)).toContainText('would not accept this from here');
+    await expect(page.locator(BAR)).toContainText('does not accept profile changes made from this site');
+    await expect(page.locator(BAR)).toContainText('trying again will not help');
+    await expect(button(page, 'Retry')).toHaveCount(0);
     await expect(page.getByText('Your sign-in ended. Sign in again.')).toHaveCount(0);
     expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('qwerty-live-token')).t)).toMatch(/^at_/);
     expect(patches(o)).toHaveLength(1);
-    await button(page, 'Retry').click();
-    await expect(page.locator(BAR)).toContainText(SAVED);
-    expect(patches(o)).toHaveLength(2);
+    await button(page, 'Skip for now').click();
+    await expect(page.locator(BAR)).toHaveCount(0);
+    expect(patches(o)).toHaveLength(1);
   });
 
-  test('a 422 shows the server’s words as plain text, is not retried, and Edit profile goes back to the form', async ({ page }) => {
+  test('a 422 shows the server’s words as plain text, is not retried, and Skip for now closes the message', async ({ page }) => {
     const { o, api } = await aboutYou(page);
     api.plan.push({ status: 422, json: { error: '<img src=x onerror=alert(1)> is not allowed' } });
     await fillAndGo(page, { name: 'Marisol' });
     await expect(page.locator(BAR)).toContainText('<img src=x onerror=alert(1)> is not allowed');
     await expect(page.locator(BAR + ' img')).toHaveCount(0);
     expect(patches(o)).toHaveLength(1);
-    await button(page, 'Edit profile').click();
-    await expect(heading(page)).toHaveText('About you');
-    await expect(nameBox(page)).toHaveValue('Marisol');
+    await expect(button(page, 'Retry')).toHaveCount(0);
+    await button(page, 'Skip for now').click();
+    await expect(page.locator(BAR)).toHaveCount(0);
     expect(await page.evaluate(() => JSON.parse(sessionStorage.getItem('qwerty-live-token')).t)).toMatch(/^at_/);
+    expect(patches(o)).toHaveLength(1);
   });
 
   test('a 400 about a picture is not retried', async ({ page }) => {

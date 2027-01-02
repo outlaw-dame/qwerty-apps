@@ -1775,7 +1775,7 @@ class Component extends DCLogic {
   onboard(flow, step) {
     if (this.obEl) return;
     // The live onboarding signs people in, so it refuses to run in a frame. There it is a page of its own.
-    if (QwertyAuth.isProductionOrigin(location)) { location.assign('Onboarding.dc.html'); return; }
+    if (QwertyAuth.isLiveApp()) { location.assign('Onboarding.dc.html'); return; }
     const p = this.params(), f = document.createElement('iframe');
     f.src = 'Onboarding.dc.html?embed=1&flow=' + flow + '&theme=' + p.theme + '&mode=' + (this.mode || 'light') + '&accent=' + (this.accent || 'purple') + (p.framed ? '&frame=1' : '') + (step ? '&path=link&step=' + step + '&until=feed' : '') + (this.qp().get('servers') ? '&servers=' + encodeURIComponent(this.qp().get('servers')) : '');
     f.title = 'Welcome to qwerty.'; f.setAttribute('data-onboarding', '');
@@ -5647,9 +5647,9 @@ class Component extends DCLogic {
     if (vq && this.VID[vq]) setTimeout(() => { const p = this.prog[vq]; this.np = { id: vq, t: p ? p.t : 0, playing: false, mode: 'video' }; document.documentElement.classList.add('ani-np'); this.forceUpdate(); this.vpOpen(); const vpp = this.qp().get('vpp'); if (vpp) { const [kd, sz] = vpp.split('-'); this.vpPanel(kd, sz || 'half'); } }, 400);
     root.addEventListener('timeupdate', ev => { const v = ev.target; if (!v.matches || !v.matches('[data-vprev]') || !v.duration) return; const b = v.parentNode.querySelector('[data-vbar]'); if (b) b.style.width = (v.currentTime / v.duration * 100) + '%'; }, true);
     try { const mq = this.qp().get('me'); if (mq) this.applyMe(JSON.parse(mq)); } catch (er) {}
-    const ob = this.qp().get('onboard'); let seen = true; try { seen = !!localStorage.getItem('qwerty-onboarded'); } catch (e) {}
+    const ob = this.qp().get('onboard'); const seen = QwertyAuth.setup.seen();
     // The live app has its own feed page, and index.html picks between it and the onboarding page.
-    if (QwertyAuth.isProductionOrigin(location)) { if (!seen && window.parent === window) location.replace('./'); }
+    if (QwertyAuth.isLiveApp()) { if (!seen && window.parent === window) location.replace('./'); }
     else if (ob) this.onboard(ob === 'a' ? 'a' : 'b');
     else if (!seen && window.parent === window && !this.qp().get('route')) this.onboard('b');
     root.addEventListener('pointerdown', e => {

@@ -67,6 +67,31 @@ test('the production sign-in flow runs under the policy without a violation or a
   expect(clean(await seen.collect())).toEqual(none);
 });
 
+// Emissary serves other servers' avatars, banners and previews from qwertysns.com/.media-proxy/<token> (handler/mediaProxy.go), so the
+// strict policy does not need to name any other server. A picture that is still addressed to another server is refused by the browser.
+test('a proxied avatar loads under the strict policy and a direct remote one is refused', async ({ page }) => {
+  const seen = await watch(page);
+  const PNG = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==', 'base64');
+  await page.route(/^https:\/\/qwertysns\.com\/\.media-proxy\//, route => route.fulfill({ status: 200, contentType: 'image/png', body: PNG }));
+  const reached = [];
+  page.on('requestfinished', r => { if (/remote\.example/.test(r.url())) reached.push(r.url()); });
+  await page.goto(base + '/Onboarding.dc.html');
+  const outcome = await page.evaluate(() => Promise.all([
+    'https://qwertysns.com/.media-proxy/v1.avatar.abc.def.ghi',
+    'https://remote.example/avatars/a.png',
+    'http://127.0.0.1:1/blocked.png'
+  ].map(src => new Promise(res => { const i = new Image(); i.onload = () => res([src, true]); i.onerror = () => res([src, false]); i.src = src; }))));
+  expect(Object.fromEntries(outcome)).toEqual({
+    'https://qwertysns.com/.media-proxy/v1.avatar.abc.def.ghi': true,
+    'https://remote.example/avatars/a.png': false,
+    'http://127.0.0.1:1/blocked.png': false
+  });
+  const got = await seen.collect();
+  expect(got.violations.some(v => v.startsWith('img-src') && v.includes('remote.example'))).toBe(true);
+  // Nothing was fetched from the other server: the browser refused before connecting
+  expect(reached).toEqual([]);
+});
+
 test('the sign-in return page and the reader pages load under their own policy', async ({ page }) => {
   const seen = await watch(page);
   await page.goto(base + '/oauth/callback.html?error=access_denied&state=s&iss=https%3A%2F%2Fqwertysns.com');

@@ -111,7 +111,44 @@ test('an unsatisfiable range is a 416 with Content-Range: bytes */size', async (
     assert.equal(res.headers.get('accept-ranges'), 'bytes', h);
     assert.equal(bytes.length, 0, h);
     assert.ok(res.headers.get('content-security-policy'), h);
+    assert.equal(res.headers.get('cache-control'), 'no-store', h);
+    // The asset's own length (1000) must not ride along on an empty body.
+    assert.equal(res.headers.get('content-length'), null, h);
   }
+});
+
+// A source stream that records whether it was cancelled and how many chunks were pulled.
+const watched = () => {
+  const s = { pulled: 0, cancelled: 0, reason: undefined };
+  const chunks = 50, size = 20;
+  const e = { ASSETS: { async fetch() {
+    let i = 0;
+    const body = new ReadableStream({
+      pull(c) { if (i >= chunks) return c.close(); s.pulled++; i++; c.enqueue(new Uint8Array(size).fill(i)); },
+      cancel(r) { s.cancelled++; s.reason = r; }
+    });
+    return new Response(body, { status: 200, headers: { 'Content-Length': String(chunks * size), 'Content-Type': 'video/mp4' } });
+  } } };
+  return { s, e };
+};
+
+test('the source stream is cancelled once the requested range has been sent', async () => {
+  const { s, e } = watched();
+  const { res } = await run(site.config, e, URL_, { headers: { Range: 'bytes=0-44' } });
+  assert.equal((await res.arrayBuffer()).byteLength, 45);
+  assert.equal(s.cancelled, 1);
+  assert.ok(s.pulled < 10, 'pulled ' + s.pulled);
+});
+
+test('the source stream is cancelled, with the reason, when the client goes away mid-range', async () => {
+  const { s, e } = watched();
+  const { res } = await run(site.config, e, URL_, { headers: { Range: 'bytes=0-999' } });
+  const reader = res.body.getReader();
+  await reader.read();
+  await reader.cancel('client gone');
+  assert.equal(s.cancelled, 1);
+  assert.equal(s.reason, 'client gone');
+  assert.ok(s.pulled < 50, 'pulled ' + s.pulled);
 });
 
 test('multi-range, malformed, other-unit and over-long Range headers get the whole file as 200', async () => {
@@ -159,12 +196,27 @@ test('no Content-Length: the size is counted with a second plain read and the ra
   assert.equal(res.headers.get('content-range'), 'bytes 390-409/1000');
   assert.deepEqual(Buffer.from(await res.arrayBuffer()), DATA.subarray(390, 410));
   assert.deepEqual(calls, ['GET bytes=390-409', 'GET -']);
-  const head = await run(site.config, streaming([]), URL_, { method: 'HEAD', headers: { Range: 'bytes=-10' } });
-  assert.equal(head.res.status, 206);
-  assert.equal(head.res.headers.get('content-range'), 'bytes 990-999/1000');
   const bad = await run(site.config, streaming([]), URL_, { headers: { Range: 'bytes=2000-' } });
   assert.equal(bad.res.status, 416);
   assert.equal(bad.res.headers.get('content-range'), 'bytes */1000');
+});
+
+test('a ranged HEAD with no Content-Length gets the plain 200 headers and the file is not read to count it', async () => {
+  const calls = [];
+  const { res } = await run(site.config, streaming(calls), URL_, { method: 'HEAD', headers: { Range: 'bytes=-10' } });
+  assert.equal(res.status, 200);
+  assert.equal(res.headers.get('content-range'), null);
+  assert.equal(res.headers.get('accept-ranges'), 'bytes');
+  assert.deepEqual(calls, ['HEAD bytes=-10']);
+});
+
+test('Bytes= is accepted in any case', async () => {
+  for (const h of ['Bytes=0-9', 'BYTES=0-9', 'bYtEs=0-9']) {
+    const { res, bytes } = await get({ Range: h });
+    assert.equal(res.status, 206, h);
+    assert.deepEqual(bytes, DATA.subarray(0, 10), h);
+  }
+  assert.deepEqual(parseRange('Bytes=-10', 100), { start: 90, end: 99 });
 });
 
 test('nothing is counted when the range header would be ignored anyway', async () => {
