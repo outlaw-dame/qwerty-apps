@@ -5,8 +5,8 @@ import { fileURLToPath } from 'node:url';
 import { isolate, button, heading, logic } from './helpers.mjs';
 import { APP, status, page as pg, accountApi, qwertyServer } from './mock-emissary.js';
 
-// The way in, driven from /app/ on the live origin the way a phone does it: the entry page, the onboarding page, qwerty.social
-// (played by page.route), setup, the feed. Nothing is seeded by hand except where a test says why. qwerty.social here is the
+// The way in, driven from /app/ on the live origin the way a phone does it: the entry page, the onboarding page, qwertysns.com
+// (played by page.route), setup, the feed. Nothing is seeded by hand except where a test says why. qwertysns.com here is the
 // server as it is today: reads work, the extension routes are 404, and a write from another origin is refused.
 const PLAIN = '/api/v1/timelines/home';
 const ENTRY = APP + '/app/';
@@ -20,7 +20,7 @@ const flag = page => page.evaluate(k => localStorage.getItem(k), KEY);
 const flagMap = async page => JSON.parse(await flag(page));
 const keep = page => page.evaluate(() => JSON.parse(localStorage.getItem('qwerty-keep') || 'null'));
 
-// One qwerty.social for every tab of a test. `who` is whoever the server will say the token belongs to.
+// One qwertysns.com for every tab of a test. `who` is whoever the server will say the token belongs to.
 const world = () => ({ who: A, timeline: [status(2), status(1)], saves: [], patch: null });
 
 // Any answer that came over the network from the live hosts, rather than from page.route. There must be none: these tests never touch the real site.
@@ -47,19 +47,21 @@ async function open(page, w, { routes = {} } = {}) {
   });
   // A redirect fulfilled by page.route is followed without asking page.route again, so a 302 back to the live origin would load the real
   // qwertysns.com. The sign-in page answers with a page that moves on instead, which page.route does see. (Registered last, so it wins.)
-  await page.route(/^https:\/\/qwerty\.social\/oauth\/authorize/, route => {
-    const to = srv.o.authorize(route.request().url(), srv.ctl.how);
+  await page.route(/^https:\/\/qwertysns\.com\/signin\?next=/, route => {
+    const next = new URL(route.request().url()).searchParams.get('next');
+    if (!next?.startsWith('/oauth/authorize?')) return route.fulfill({ status: 400 });
+    const to = srv.o.authorize(APP + next, srv.ctl.how);
     return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: '<!doctype html><meta http-equiv="refresh" content="0;url=' + to.replace(/&/g, '&amp;').replace(/"/g, '&quot;') + '">' });
   });
   return srv;
 }
 
-// /app/ -> onboarding -> "I already have an account" -> qwerty.social -> back, signed in.
+// /app/ -> onboarding -> "I already have an account" -> qwertysns.com -> back, signed in.
 async function signIn(page) {
   await page.goto(ENTRY);
   await page.waitForURL(ONBOARDING);
   await button(page, /I already have an account/).click();
-  await button(page, 'Continue to qwerty.social to sign in').click();
+  await button(page, 'Continue to qwertysns.com to sign in').click();
   await expect(page.getByText(/You’re signed in as @/)).toBeVisible();
 }
 const onFeed = async page => {
@@ -95,10 +97,10 @@ test.describe('first sign-in and returning, from /app/', () => {
     await button(page, 'Set Up Later').click();
     await onFeed(page);
     // The flag is written by finishing, for this account and no other
-    expect(await flagMap(page)).toEqual({ 'qwerty.social/a1': 'd' });
+    expect(await flagMap(page)).toEqual({ 'qwertysns.com/a1': 'd' });
     await signOut(page);
     await button(page, /I already have an account/).click();
-    await button(page, 'Continue to qwerty.social to sign in').click();
+    await button(page, 'Continue to qwertysns.com to sign in').click();
     await expect(heading(page)).toHaveText('Welcome back, Mara.');
     await expect(button(page, 'Go Through Setup')).toBeVisible();
     await button(page, 'Start reading').click();
@@ -114,7 +116,7 @@ test.describe('first sign-in and returning, from /app/', () => {
     expect(await flag(page)).toBeNull();
     await button(page, 'Start reading').click();
     await onFeed(page);
-    expect(await flagMap(page)).toEqual({ 'qwerty.social/a1': 'd' });
+    expect(await flagMap(page)).toEqual({ 'qwertysns.com/a1': 'd' });
   });
 });
 
@@ -125,20 +127,20 @@ test.describe('setup is per account', () => {
     await firstSignInAndSkip(page);
     await signOut(page);
     // Signing out clears nothing of the setup state
-    expect(await flagMap(page)).toEqual({ 'qwerty.social/a1': 'd' });
+    expect(await flagMap(page)).toEqual({ 'qwertysns.com/a1': 'd' });
     w.who = B;
     await button(page, /I already have an account/).click();
-    await button(page, 'Continue to qwerty.social to sign in').click();
+    await button(page, 'Continue to qwertysns.com to sign in').click();
     await expect(heading(page)).toHaveText('Welcome, Bea.');
     await expect(button(page, 'Go Through Setup')).toHaveCount(0);
     await button(page, 'Set Up Later').click();
     await onFeed(page);
-    expect(await flagMap(page)).toEqual({ 'qwerty.social/a1': 'd', 'qwerty.social/b2': 'd' });
+    expect(await flagMap(page)).toEqual({ 'qwertysns.com/a1': 'd', 'qwertysns.com/b2': 'd' });
     // And the first person still gets the short way in
     await signOut(page);
     w.who = A;
     await button(page, /I already have an account/).click();
-    await button(page, 'Continue to qwerty.social to sign in').click();
+    await button(page, 'Continue to qwertysns.com to sign in').click();
     await expect(heading(page)).toHaveText('Welcome back, Mara.');
   });
 
@@ -147,13 +149,13 @@ test.describe('setup is per account', () => {
     await open(page, w);
     await firstSignInAndSkip(page);
     // Who the kept sign-in belongs to is stored with it, so another tab knows without the token record of this one
-    expect((await keep(page)).a).toBe('qwerty.social/a1');
+    expect((await keep(page)).a).toBe('qwertysns.com/a1');
     const tab = await context.newPage();
     await open(tab, w);
     // The new tab has no token of its own, but the browser kept the sign-in: it opens the feed as Mara and does not offer setup again
     await tab.goto(ENTRY);
     await onFeed(tab);
-    expect(await flagMap(tab)).toEqual({ 'qwerty.social/a1': 'd' });
+    expect(await flagMap(tab)).toEqual({ 'qwertysns.com/a1': 'd' });
     await page.reload();
     await expect(live(page)).toHaveCount(2);
     // Signed out in the second tab, nothing is kept. The feed on its own still does not send the visitor to onboarding, since this
@@ -167,7 +169,7 @@ test.describe('setup is per account', () => {
     await tab.goto(ENTRY);
     await tab.waitForURL(ONBOARDING);
     await button(tab, /I already have an account/).click();
-    await button(tab, 'Continue to qwerty.social to sign in').click();
+    await button(tab, 'Continue to qwertysns.com to sign in').click();
     await expect(heading(tab)).toHaveText('Welcome back, Mara.');
   });
 
@@ -180,14 +182,14 @@ test.describe('setup is per account', () => {
     await signOut(tab);
     w.who = B;
     await button(tab, /I already have an account/).click();
-    await button(tab, 'Continue to qwerty.social to sign in').click();
+    await button(tab, 'Continue to qwertysns.com to sign in').click();
     await expect(heading(tab)).toHaveText('Welcome, Bea.');
     // The first tab still has Mara's token record, but the browser's sign-in is now Bea's. Bea has not been through setup, so she is
     // offered it, once. Reading Mara's entry would have kept her on the feed.
     await page.goto(ENTRY);
     await page.waitForURL(/\/app\/Onboarding\.dc\.html\?go=back$/);
     await expect(heading(page)).toHaveText('Welcome, Bea.');
-    expect(await flagMap(page)).toEqual({ 'qwerty.social/a1': 'd', 'qwerty.social/b2': 'o' });
+    expect(await flagMap(page)).toEqual({ 'qwertysns.com/a1': 'd', 'qwertysns.com/b2': 'o' });
   });
 
   test('a sign-in with no setup state for the account is offered setup once, and the feed is not left again after that', async ({ page }) => {
@@ -199,14 +201,14 @@ test.describe('setup is per account', () => {
     await page.waitForURL(/\/app\/Onboarding\.dc\.html\?go=back$/);
     await expect(heading(page)).toHaveText('Welcome, Mara.');
     await expect(button(page, 'Set Up Later')).toBeVisible();
-    expect(await flagMap(page)).toEqual({ 'qwerty.social/a1': 'o' });
+    expect(await flagMap(page)).toEqual({ 'qwertysns.com/a1': 'o' });
     // Once. Opening the app again stays on the feed, with no frame and no second trip to onboarding
     await page.goto(ENTRY);
     await onFeed(page);
-    expect(await flagMap(page)).toEqual({ 'qwerty.social/a1': 'o' });
+    expect(await flagMap(page)).toEqual({ 'qwertysns.com/a1': 'o' });
     // Finishing later still marks it done
     await signOut(page);
-    expect(await flagMap(page)).toEqual({ 'qwerty.social/a1': 'o' });
+    expect(await flagMap(page)).toEqual({ 'qwertysns.com/a1': 'o' });
   });
 
   test('a session the page has no account for asks the server who it is, then offers setup once', async ({ page }) => {
@@ -216,7 +218,7 @@ test.describe('setup is per account', () => {
     await page.evaluate(() => { const r = JSON.parse(sessionStorage.getItem('qwerty-live-token')); delete r.a; sessionStorage.setItem('qwerty-live-token', JSON.stringify(r)); });
     await page.goto(APP + '/app/AniF7v4%20Newsfeed.dc.html');
     await page.waitForURL(/\/app\/Onboarding\.dc\.html\?go=back$/);
-    expect(await flagMap(page)).toEqual({ 'qwerty.social/a1': 'o' });
+    expect(await flagMap(page)).toEqual({ 'qwertysns.com/a1': 'o' });
   });
 });
 
@@ -289,7 +291,7 @@ test.describe('broken ground', () => {
     await page.goto(ENTRY);
     await onFeed(page);
     expect(o.tokens.filter(t => t.grant_type === 'refresh_token')).toHaveLength(1);
-    expect(await flagMap(page)).toEqual({ 'qwerty.social/a1': 'd' });
+    expect(await flagMap(page)).toEqual({ 'qwertysns.com/a1': 'd' });
   });
 
   test('an expired token with nothing kept goes to onboarding, drops the token, and does not bounce', async ({ page }) => {
@@ -303,7 +305,7 @@ test.describe('broken ground', () => {
     expect(page.url()).toMatch(ONBOARDING);
     expect(await page.evaluate(() => sessionStorage.getItem('qwerty-live-token'))).toBeNull();
     // The same person signing in again is the short way: the setup state outlived the token
-    await button(page, 'Continue to qwerty.social to sign in').click();
+    await button(page, 'Continue to qwertysns.com to sign in').click();
     await expect(heading(page)).toHaveText('Welcome back, Mara.');
   });
 
@@ -333,7 +335,7 @@ test.describe('broken ground', () => {
     await page.goto(ENTRY);
     await page.waitForURL(ONBOARDING);
     await button(page, /I already have an account/).click();
-    await button(page, 'Continue to qwerty.social to sign in').click();
+    await button(page, 'Continue to qwertysns.com to sign in').click();
     await expect(page.getByText(/will not keep the sign-in step/)).toBeVisible();
     expect(page.url()).toMatch(ONBOARDING);
   });
@@ -410,10 +412,10 @@ test.describe('About you when the server will not take the write', () => {
   });
 });
 
-test.describe('what qwerty.social says about itself', () => {
+test.describe('what qwertysns.com says about itself', () => {
   const OB = '/Onboarding.dc.html';
-  const INSTANCE = (o = {}) => ({ uri: 'qwerty.social', title: 'Qwerty.social', short_description: '', description: '', version: '4.0.0 (compatible; Emissary)', stats: { user_count: 0, status_count: 0, domain_count: 0 }, registrations: false, approval_required: false, ...o });
-  const NODEINFO = (o = {}) => ({ version: '2.0', software: { name: 'emissary', version: '0.9.0' }, openRegistrations: false, usage: { users: { total: 4 } }, metadata: { nodeName: 'Qwerty.social', nodeDescription: '' }, ...o });
+  const INSTANCE = (o = {}) => ({ uri: 'qwertysns.com', title: 'Qwertysns.com', short_description: '', description: '', version: '4.0.0 (compatible; Emissary)', stats: { user_count: 0, status_count: 0, domain_count: 0 }, registrations: false, approval_required: false, ...o });
+  const NODEINFO = (o = {}) => ({ version: '2.0', software: { name: 'emissary', version: '0.9.0' }, openRegistrations: false, usage: { users: { total: 4 } }, metadata: { nodeName: 'Qwertysns.com', nodeDescription: '' }, ...o });
   const serve = (page, inst, node) => qwertyServer(page, { routes: { 'GET /api/v1/instance': () => inst, 'GET /nodeinfo/2.0': () => node } });
   const ok = json => ({ json });
   // Get started, skip the interests, and stand on the step that shows the server.
@@ -438,7 +440,7 @@ test.describe('what qwerty.social says about itself', () => {
   test('the server step shows the people count, registration, and a short description when the server gives them', async ({ page }) => {
     await serve(page, ok(INSTANCE({ registrations: true, short_description: '<p>A small <b>test</b> server</p>' })), ok(NODEINFO({ openRegistrations: true })));
     await toServer(page);
-    const card = page.locator('button:has-text("qwerty.social")').first();
+    const card = page.locator('button:has-text("qwertysns.com")').first();
     await expect(card).toContainText('4 people · Registration open');
     await expect(card).toContainText('A small test server');
     await expect(page.getByText(FALSE_CLAIMS)).toHaveCount(0);
@@ -449,7 +451,7 @@ test.describe('what qwerty.social says about itself', () => {
     test(`a ${what} user count is not shown as a number of people`, async ({ page }) => {
       await serve(page, ok(INSTANCE({ registrations: true, stats: { user_count: v1 } })), ok(NODEINFO({ openRegistrations: true, usage: { users: { total: ni } } })));
       await toServer(page);
-      const card = page.locator('button:has-text("qwerty.social")').first();
+      const card = page.locator('button:has-text("qwertysns.com")').first();
       await expect(card).toContainText('Registration open');
       await expect(card).not.toContainText(/people|person/);
       expect(await page.evaluate(() => QwertyAuth.instanceInfo().then(i => i.users))).toBe(0);
@@ -459,18 +461,18 @@ test.describe('what qwerty.social says about itself', () => {
   test('a server that does not say how many people or whether it takes sign-ups is shown as just its name', async ({ page }) => {
     await serve(page, ok(INSTANCE({ registrations: undefined })), { status: 404, json: {} });
     await toServer(page);
-    const card = page.locator('button:has-text("qwerty.social")').first();
+    const card = page.locator('button:has-text("qwertysns.com")').first();
     await expect(card).not.toContainText(/people|person|Registration/);
     await expect(button(page, 'Continue')).toBeVisible();
   });
 
-  test('when neither answer can be read the page says only qwerty.social, and Get started stays', async ({ page }) => {
+  test('when neither answer can be read the page says only qwertysns.com, and Get started stays', async ({ page }) => {
     await serve(page, { status: 500, json: {} }, { status: 500, json: {} });
     await page.goto(OB);
     await expect(button(page, 'Get started')).toBeVisible();
     await expect(page.locator('[data-registration-closed]')).toHaveCount(0);
     await toServer(page);
-    const card = page.locator('button:has-text("qwerty.social")').first();
+    const card = page.locator('button:has-text("qwertysns.com")').first();
     await expect(card).not.toContainText(/people|person|Registration/);
     await expect(page.getByText(FALSE_CLAIMS)).toHaveCount(0);
   });
@@ -478,7 +480,7 @@ test.describe('what qwerty.social says about itself', () => {
   test('markup and oversized text from the server is shown as short plain text', async ({ page }) => {
     await serve(page, ok(INSTANCE({ title: '<img src=x onerror=alert(1)>' + 'x'.repeat(500), registrations: true, short_description: '<script>alert(1)</script>Hello ' + 'y'.repeat(900) })), ok(NODEINFO({ openRegistrations: true, usage: { users: { total: 'lots' } } })));
     await toServer(page);
-    const card = page.locator('button:has-text("qwerty.social")').first();
+    const card = page.locator('button:has-text("qwertysns.com")').first();
     await expect(card).toContainText('Hello');
     await expect(card.locator('img[src="x"], script')).toHaveCount(0);
     const text = await card.innerText();
@@ -490,11 +492,11 @@ test.describe('what qwerty.social says about itself', () => {
     await serve(page, ok(INSTANCE()), ok(NODEINFO()));
     await page.goto(OB);
     const closed = page.locator('[data-registration-closed]');
-    await expect(closed).toContainText('New accounts on qwerty.social are closed right now');
+    await expect(closed).toContainText('New accounts on qwertysns.com are closed right now');
     await expect(button(page, 'Get started')).toHaveCount(0);
     await expect(button(page, /Create account/)).toHaveCount(0);
     await closed.getByRole('button', { name: 'Sign in' }).click();
-    await expect(button(page, 'Continue to qwerty.social to sign in')).toBeVisible();
+    await expect(button(page, 'Continue to qwertysns.com to sign in')).toBeVisible();
   });
 
   test('registration open keeps Get started', async ({ page }) => {
@@ -509,11 +511,11 @@ test.describe('what qwerty.social says about itself', () => {
     // Where a person left off last time: the create-account step
     await page.addInitScript(() => { try { localStorage.setItem('qwerty-ob-pos-b', JSON.stringify({ path: 'new', page: 'connect' })); } catch (e) { /* no storage */ } });
     await page.goto(OB);
-    await expect(heading(page)).toHaveText('Continue on qwerty.social');
+    await expect(heading(page)).toHaveText('Continue on qwertysns.com');
     await expect(page.locator('[data-registration-closed], [data-handoff]').first()).toBeVisible();
     await expect.poll(() => o.calls.some(c => c.path === '/nodeinfo/2.0')).toBe(true);
     await page.waitForTimeout(300);
-    await button(page, 'Continue to qwerty.social to create your account').click();
+    await button(page, 'Continue to qwertysns.com to create your account').click();
     await expect(page.getByText(/not taking new accounts/)).toBeVisible();
     await expect(button(page, 'Sign in instead')).toBeVisible();
     expect(registers).toEqual([]);
@@ -526,9 +528,9 @@ test.describe('what qwerty.social says about itself', () => {
     await expect(page.getByText(FALSE_CLAIMS)).toHaveCount(0);
     await button(page, /I agree to these rules/).click();
     await button(page, 'Continue').click();
-    await expect(heading(page)).toHaveText('Continue on qwerty.social');
+    await expect(heading(page)).toHaveText('Continue on qwertysns.com');
     await expect(page.getByText(FALSE_CLAIMS)).toHaveCount(0);
-    await expect(page.getByText('You’ll create your account on qwerty.social, a separate server this app signs in to.')).toBeVisible();
+    await expect(page.getByText('You’ll create your account on qwertysns.com.', { exact: true })).toBeVisible();
   });
 });
 
@@ -547,15 +549,15 @@ test.describe('the setup store', () => {
     const out = await page.evaluate(() => {
       const s = QwertyAuth.setup, r = {};
       localStorage.setItem('qwerty-onboarded', '1');
-      r.legacySeen = s.seen(); r.legacyAnon = [s.mark(s.ANON, 'd'), s.state(s.ANON), localStorage.getItem('qwerty-onboarded')]; r.legacyState = s.state('qwerty.social/a1'); r.legacyNext = s.state('qwerty.social/a2');
-      for (let i = 0; i < 25; i++) s.mark('qwerty.social/u' + i, 'd');
+      r.legacySeen = s.seen(); r.legacyAnon = [s.mark(s.ANON, 'd'), s.state(s.ANON), localStorage.getItem('qwerty-onboarded')]; r.legacyState = s.state('qwertysns.com/a1'); r.legacyNext = s.state('qwertysns.com/a2');
+      for (let i = 0; i < 25; i++) s.mark('qwertysns.com/u' + i, 'd');
       const m = JSON.parse(localStorage.getItem('qwerty-onboarded'));
-      r.keys = Object.keys(m); r.has0 = s.state('qwerty.social/u0'); r.has24 = s.state('qwerty.social/u24');
-      s.mark('qwerty.social/u24', 'o'); r.noDowngrade = s.state('qwerty.social/u24');
-      r.bad = [s.mark('', 'd'), s.mark('qwerty.social/x', 'z'), s.mark('x'.repeat(300), 'd'), s.state(''), s.state(undefined), s.state('__proto__'), s.state('constructor')];
-      localStorage.setItem('qwerty-onboarded', '{"qwerty.social/a":"d","qwerty.social/b":"yes","__proto__":"d"}');
-      r.odd = [s.state('qwerty.social/a'), s.state('qwerty.social/b'), s.seen()];
-      localStorage.setItem('qwerty-onboarded', 'not json'); r.junk = [s.seen(), s.state('qwerty.social/a')];
+      r.keys = Object.keys(m); r.has0 = s.state('qwertysns.com/u0'); r.has24 = s.state('qwertysns.com/u24');
+      s.mark('qwertysns.com/u24', 'o'); r.noDowngrade = s.state('qwertysns.com/u24');
+      r.bad = [s.mark('', 'd'), s.mark('qwertysns.com/x', 'z'), s.mark('x'.repeat(300), 'd'), s.state(''), s.state(undefined), s.state('__proto__'), s.state('constructor')];
+      localStorage.setItem('qwerty-onboarded', '{"qwertysns.com/a":"d","qwertysns.com/b":"yes","__proto__":"d"}');
+      r.odd = [s.state('qwertysns.com/a'), s.state('qwertysns.com/b'), s.seen()];
+      localStorage.setItem('qwerty-onboarded', 'not json'); r.junk = [s.seen(), s.state('qwertysns.com/a')];
       localStorage.removeItem('qwerty-onboarded'); r.empty = s.seen();
       return r;
     });
@@ -565,7 +567,7 @@ test.describe('the setup store', () => {
     expect(out.legacyState).toBe('d');
     expect(out.legacyNext).toBe('');
     expect(out.keys).toHaveLength(20);
-    expect(out.keys[0]).toBe('qwerty.social/u5');
+    expect(out.keys[0]).toBe('qwertysns.com/u5');
     expect(out.has0).toBe('');
     expect(out.has24).toBe('d');
     expect(out.noDowngrade).toBe('d');
@@ -593,14 +595,14 @@ test.describe('the setup store', () => {
       r.afterLate = rec().a; r.keptLate = kept();
       return r;
     });
-    expect(out.stored).toBe('qwerty.social/a1');
-    expect(out.read).toBe('qwerty.social/a1');
+    expect(out.stored).toBe('qwertysns.com/a1');
+    expect(out.read).toBe('qwertysns.com/a1');
     expect(out.badId).toBe('');
-    expect(out.afterBad).toBe('qwerty.social/a1');
-    expect(out.afterLate).toBe('qwerty.social/a1');
+    expect(out.afterBad).toBe('qwertysns.com/a1');
+    expect(out.afterLate).toBe('qwertysns.com/a1');
     // The kept sign-in has the same account, and a later answer does not replace it
-    expect(out.kept).toBe('qwerty.social/a1');
-    expect(out.keptLate).toBe('qwerty.social/a1');
+    expect(out.kept).toBe('qwertysns.com/a1');
+    expect(out.keptLate).toBe('qwertysns.com/a1');
   });
 
   test('recording the account waits for a refresh under way, so the new tokens and the account are both kept', async ({ page }) => {
@@ -608,7 +610,7 @@ test.describe('the setup store', () => {
     await signIn(page);
     let release, arrived = false;
     const held = new Promise(r => { release = r; });
-    await page.route(/^https:\/\/qwerty\.social\/oauth\/token$/, async route => { if (route.request().method() === 'POST') { arrived = true; await held; } await route.fallback(); });
+    await page.route(/^https:\/\/qwertysns\.com\/oauth\/token$/, async route => { if (route.request().method() === 'POST') { arrived = true; await held; } await route.fallback(); });
     // A kept sign-in with an old access token and no account recorded yet
     await page.evaluate(() => { const k = JSON.parse(localStorage.getItem('qwerty-keep')); delete k.a; k.x = Date.now() - 1000; localStorage.setItem('qwerty-keep', JSON.stringify(k)); });
     await page.evaluate(() => { window.__s = QwertyAuth.session(); window.__req = QwertyLive.request(window.__s, '/api/v1/timelines/home').then(() => 'ok', e => e.status); });
@@ -619,7 +621,7 @@ test.describe('the setup store', () => {
     expect(await page.evaluate(() => window.__req)).toBe('ok');
     await page.evaluate(() => navigator.locks.request('qwerty-renew', () => {}));
     const k = await keep(page);
-    expect(k.a).toBe('qwerty.social/a1');
+    expect(k.a).toBe('qwertysns.com/a1');
     expect(k.r).toBe(o.refresh.now);
     expect(o.tokens.filter(x => x.grant_type === 'refresh_token')).toHaveLength(1);
   });
@@ -647,7 +649,7 @@ test.describe('guards that only fail when something unusual happens', () => {
     await signIn(page);
     // Finished before, so the short way in, not the setup steps
     await expect(heading(page)).toHaveText('Welcome back, Mara.');
-    expect(await flagMap(page)).toEqual({ 'qwerty.social/a1': 'd' });
+    expect(await flagMap(page)).toEqual({ 'qwertysns.com/a1': 'd' });
     await button(page, 'Start reading').click();
     await onFeed(page);
     // The feed does not send that person to setup either
@@ -657,7 +659,7 @@ test.describe('guards that only fail when something unusual happens', () => {
     await signOut(page);
     w.who = B;
     await button(page, /I already have an account/).click();
-    await button(page, 'Continue to qwerty.social to sign in').click();
+    await button(page, 'Continue to qwertysns.com to sign in').click();
     await expect(heading(page)).toHaveText('Welcome, Bea.');
   });
 
@@ -671,7 +673,7 @@ test.describe('guards that only fail when something unusual happens', () => {
       QwertyLive.setToken(s, 'tok_somebody_else_1');
       return { before, after: s.account, stored: JSON.parse(sessionStorage.getItem('qwerty-live-token')).a || '', fresh: QwertyAuth.session().account || '' };
     });
-    expect(out.before).toBe('qwerty.social/a1');
+    expect(out.before).toBe('qwertysns.com/a1');
     expect(out).toMatchObject({ after: '', stored: '', fresh: '' });
   });
 

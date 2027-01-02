@@ -12,7 +12,7 @@ test.beforeEach(async ({ page }) => { await isolate(page); });
 
 const TOKEN = 'tok_ABCDEFGH12345678';
 // Runs before any page script on the entry page only, so the page the visitor is sent to is not touched.
-const withSession = (page, { token = TOKEN, x, host = 'https://qwerty.social' } = {}) => page.addInitScript(([t, exp, h]) => {
+const withSession = (page, { token = TOKEN, x, host = 'https://qwertysns.com' } = {}) => page.addInitScript(([t, exp, h]) => {
   if (!/\/(index\.html)?$/.test(location.pathname)) return;
   sessionStorage.setItem('qwerty-live-host', h);
   sessionStorage.setItem('qwerty-live-token', JSON.stringify(exp ? { o: h, t, sc: '', x: exp } : { o: h, t, sc: '' }));
@@ -102,9 +102,9 @@ test('a sign-in answer goes to the callback page with its query and hash untouch
   await page.addInitScript(a => { if (/index\.html$/.test(location.pathname)) sessionStorage.setItem('qwerty-oauth-attempt', a); }, attempt);
   const seen = [];
   page.on('framenavigated', f => { if (f === page.mainFrame()) seen.push(f.url()); });
-  await page.goto(base + '/index.html?code=C0DE&state=abc&iss=https%3A%2F%2Fqwerty.social#frag');
+  await page.goto(base + '/index.html?code=C0DE&state=abc&iss=https%3A%2F%2Fqwertysns.com#frag');
   await page.waitForURL(/\/oauth\/callback\.html/);
-  expect(seen.some(u => u === base + '/oauth/callback.html?code=C0DE&state=abc&iss=https%3A%2F%2Fqwerty.social#frag')).toBe(true);
+  expect(seen.some(u => u === base + '/oauth/callback.html?code=C0DE&state=abc&iss=https%3A%2F%2Fqwertysns.com#frag')).toBe(true);
   // An error answer is forwarded the same way.
   await page.goto(base + '/index.html?error=access_denied&state=abc');
   await page.waitForURL(/\/oauth\/callback\.html/);
@@ -113,9 +113,9 @@ test('a sign-in answer goes to the callback page with its query and hash untouch
 test('iss alone in the query is a sign-in answer, and goes to the callback page as it came', async ({ page }) => {
   const seen = [];
   page.on('framenavigated', f => { if (f === page.mainFrame()) seen.push(f.url()); });
-  await page.goto(base + '/index.html?iss=https%3A%2F%2Fqwerty.social');
+  await page.goto(base + '/index.html?iss=https%3A%2F%2Fqwertysns.com');
   await page.waitForURL(/\/oauth\/callback\.html/);
-  expect(seen).toContain(base + '/oauth/callback.html?iss=https%3A%2F%2Fqwerty.social');
+  expect(seen).toContain(base + '/oauth/callback.html?iss=https%3A%2F%2Fqwertysns.com');
 });
 
 test('blocked session storage falls through to the onboarding with no console error', async ({ page }) => {
@@ -159,4 +159,23 @@ test('the entry page and its scripts run under the real policy without a violati
   await page.goto(base + '/index.html');
   await page.waitForURL(/\/Onboarding\.dc\.html$/);
   expect(problems).toEqual([]);
+});
+
+test('former issuer credentials cannot open the new account or reach its API', async ({ page }) => {
+  const old = 'https://qwerty.social';
+  await withSession(page, { host: old, x: Date.now() + 600000 });
+  await page.addInitScript(([o, t]) => {
+    if (location.pathname !== '/index.html') return;
+    localStorage.setItem('qwerty-keep', JSON.stringify({
+      o, t, r: t, c: 'https://qwertysns.com/app/oauth/client.json', g: 'former', sc: 'read', x: Date.now() + 600000, u: Date.now(),
+    }));
+  }, [old, TOKEN]);
+  const sent = [];
+  page.on('request', req => {
+    if (req.headers().authorization || req.postData()?.includes(TOKEN)) sent.push(new URL(req.url()).pathname);
+  });
+  await page.goto(base + '/index.html');
+  await page.waitForURL(/\/Onboarding\.dc\.html$/);
+  expect(await page.evaluate(() => [sessionStorage.getItem('qwerty-live-token'), localStorage.getItem('qwerty-keep')])).toEqual([null, null]);
+  expect(sent).toEqual([]);
 });

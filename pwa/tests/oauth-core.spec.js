@@ -151,7 +151,7 @@ test('the sign-up address is /register with the authorize request as its only ne
   const hostile = new URL(await page.evaluate(() => window.QwertyAuth.begin({ create: true })));
   expect(hostile.searchParams.get('next')).not.toMatch(/evil/);
   // The builder itself refuses any other target
-  const bad = ['https://evil.example/oauth/authorize?a=1', QWERTY + '/signin?x=1', QWERTY + '/oauth/authorize/../x', QWERTY + '/oauth/authorize?a=1#frag', QWERTY + '/oauth/authorize?a=\\evil', QWERTY + '/oauth/authorize?a=' + 'x'.repeat(1900), 'http://qwerty.social/oauth/authorize?a=1', 'https://user@qwerty.social/oauth/authorize?a=1', 'javascript:alert(1)', ''];
+  const bad = ['https://evil.example/oauth/authorize?a=1', QWERTY + '/signin?x=1', QWERTY + '/oauth/authorize/../x', QWERTY + '/oauth/authorize?a=1#frag', QWERTY + '/oauth/authorize?a=\\evil', QWERTY + '/oauth/authorize?a=' + 'x'.repeat(1900), 'http://qwertysns.com/oauth/authorize?a=1', 'https://user@qwertysns.com/oauth/authorize?a=1', 'javascript:alert(1)', ''];
   for (const b of bad) expect(await page.evaluate(x => { try { return window.QwertyAuth.signUpAddress(x); } catch (e) { return 'refused'; } }, b), b).toBe('refused');
   expect(await page.evaluate(x => window.QwertyAuth.signUpAddress(x), QWERTY + '/oauth/authorize?a=1')).toBe(QWERTY + '/register?next=' + encodeURIComponent('/oauth/authorize?a=1'));
 });
@@ -226,7 +226,7 @@ test('a plain sign-in still gets ten minutes, and only in its own tab', async ({
 test('the callback page for the installed apps exists, removes the code from the address and sends nothing', async ({ page }) => {
   const sent = [];
   page.on('request', r => { if (!r.url().startsWith('http://127.0.0.1:8099/')) sent.push(r.url()); });
-  await page.goto('http://127.0.0.1:8099/oauth/callback.html?code=secret123&state=s&iss=https%3A%2F%2Fqwerty.social');
+  await page.goto('http://127.0.0.1:8099/oauth/callback.html?code=secret123&state=s&iss=https%3A%2F%2Fqwertysns.com');
   await expect(page.getByRole('heading', { name: 'You can go back to qwerty.' })).toBeVisible();
   await expect.poll(() => page.evaluate(() => location.search)).toBe('');
   expect(await page.evaluate(() => document.documentElement.outerHTML)).not.toContain('secret123');
@@ -518,7 +518,7 @@ test.describe('a write refused as cross-origin', () => {
     test('POST with ' + name + ' keeps the token, skips onAuthFail and says nothing was saved', async ({ page }) => {
       const o = await signedIn(page, { ['POST ' + FOLLOW]: () => ({ status: 403, json: body }) });
       const r = await send(page, FOLLOW, { method: 'POST', idempotent: true });
-      expect(r.err).toEqual({ status: 403, message: 'qwerty.social would not accept this from here, so it was not saved. Nothing was changed.', crossOrigin: true });
+      expect(r.err).toEqual({ status: 403, message: 'qwertysns.com would not accept this from here, so it was not saved. Nothing was changed.', crossOrigin: true });
       expect(r.failed).toBe(0);
       expect(r.token).toMatch(/^at_/);
       expect(r.stored).toContain(r.token);
@@ -568,7 +568,7 @@ test('a sign-up attempt that was never finished is deleted when a page starts, a
   await page.goto(BLANK);
   expect(await page.evaluate(() => localStorage.getItem('qwerty-oauth-signup'))).toBeNull();
   // Junk and a time in the future go too, for either kind
-  await page.evaluate(() => { localStorage.setItem('qwerty-oauth-signup', '{not json'); sessionStorage.setItem('qwerty-oauth-attempt', JSON.stringify({ v: 'v', s: 's', t: Date.now() + 3600000 })); });
+  await page.evaluate(() => { localStorage.setItem('qwerty-oauth-signup', '{not json'); sessionStorage.setItem('qwerty-oauth-attempt', JSON.stringify({ issuer: 'https://qwertysns.com', v: 'v', s: 's', t: Date.now() + 3600000 })); });
   expect(await take(page)).toBeNull();
   expect(await page.evaluate(() => [localStorage.getItem('qwerty-oauth-signup'), sessionStorage.getItem('qwerty-oauth-attempt')])).toEqual([null, null]);
 });
@@ -577,7 +577,7 @@ test('a sign-up attempt that was never finished is deleted when a page starts, a
 for (const path of ['/AniF7v4.dc.html', '/AniF7v4%20Newsfeed.dc.html', '/Onboarding.dc.html']) {
   test('opening ' + decodeURIComponent(path) + ' deletes a stale sign-up attempt and keeps a live one', async ({ page }) => {
     await page.goto(BLANK);
-    const seed = age => page.evaluate(age => { localStorage.setItem('qwerty-oauth-signup', JSON.stringify({ v: 'v', s: 's', r: 'r', c: 'c', t: Date.now() - age })); }, age);
+    const seed = age => page.evaluate(age => { localStorage.setItem('qwerty-oauth-signup', JSON.stringify({ issuer: 'https://qwertysns.com', v: 'v', s: 's', r: 'r', c: 'c', t: Date.now() - age })); }, age);
     await seed(30 * 60 * 1000);
     await page.goto(path + '?theme=ios');
     await page.waitForTimeout(300);
@@ -594,7 +594,7 @@ test('answering a sign-in also deletes a stale sign-up attempt that was waiting 
   await page.goto(BLANK);
   const url = await begin(page);
   // The load-time clean-up leaves a page with an answer in its address alone, so this is takeCallback's own purge
-  await page.evaluate(() => localStorage.setItem('qwerty-oauth-signup', JSON.stringify({ v: 'v', s: 'other', t: Date.now() - 2 * 3600 * 1000 })));
+  await page.evaluate(() => localStorage.setItem('qwerty-oauth-signup', JSON.stringify({ issuer: 'https://qwertysns.com', v: 'v', s: 'other', t: Date.now() - 2 * 3600 * 1000 })));
   await page.goto(o.authorize(url));
   expect((await take(page)).code).toMatch(/^code_/);
   expect(await page.evaluate(() => localStorage.getItem('qwerty-oauth-signup'))).toBeNull();
@@ -645,7 +645,7 @@ test('the stored token carries the time the server says it ends, and without a k
 test('an expires_in longer than an hour is held to an hour, and a missing one stores no end time', async ({ page }) => {
   await page.goto(BLANK);
   const r = await page.evaluate(() => {
-    const out = [], s = { origin: 'https://qwerty.social' };
+    const out = [], s = { origin: 'https://qwertysns.com' };
     window.QwertyLive.setToken(s, 'tok_12345678', 'read', 999999);
     out.push(JSON.parse(sessionStorage.getItem('qwerty-live-token')).x - Date.now());
     window.QwertyLive.setToken(s, 'tok_12345678', 'read');
@@ -658,8 +658,8 @@ test('an expires_in longer than an hour is held to an hour, and a missing one st
 });
 
 // ---- no cookie ever goes with the app's own requests ----
-test('every request to qwerty.social is made with credentials "omit", so the session cookie is never sent', async ({ page, context }) => {
-  await context.addCookies([{ name: 'session', value: 'emissary-cookie', domain: 'qwerty.social', path: '/', secure: true }]);
+test('every request to qwertysns.com is made with credentials "omit", so the session cookie is never sent', async ({ page, context }) => {
+  await context.addCookies([{ name: 'session', value: 'emissary-cookie', domain: 'qwertysns.com', path: '/', secure: true }]);
   const o = mockOAuth(page, { routes: {
     'GET /api/v1/accounts/verify_credentials': () => ({ json: { id: 'me1', username: 'mara' } }),
     'PATCH /api/v1/accounts/update_credentials': () => ({ json: { id: 'me1' } })
@@ -685,7 +685,7 @@ test('every request to qwerty.social is made with credentials "omit", so the ses
   expect(sent.map(f => new URL(f.url).pathname)).toEqual(['/oauth/token', '/api/v1/accounts/verify_credentials', '/api/v1/accounts/update_credentials', '/api/v1/accounts/verify_credentials', '/oauth/revoke']);
   for (const f of sent) expect(f.credentials, f.url).toBe('omit');
   // The sign-up check is a read of /register and carries no cookie either
-  await page.route(/^https:\/\/qwerty\.social\/register(\?|$)/, r => r.fulfill({ status: 200, contentType: 'text/html', body: SIGNUP_PAGE }));
+  await page.route(/^https:\/\/qwertysns\.com\/register(\?|$)/, r => r.fulfill({ status: 200, contentType: 'text/html', body: SIGNUP_PAGE }));
   expect(await page.evaluate(() => window.QwertyAuth.signUpReachable())).toBe(true);
   expect((await page.evaluate(() => window.__fetches)).filter(f => f.url.startsWith(QWERTY + '/register')).map(f => f.credentials)).toEqual(['omit']);
 });
@@ -708,7 +708,7 @@ test('the sign-up check accepts only an answer that came from /register, whateve
 test('on the production origin ?live= and every other flag is ignored, on /app/ and on any other path, in the query and the fragment', async ({ page }) => {
   await page.goto(BLANK);
   const r = await page.evaluate(() => {
-    const out = {}, flags = ['live=https%3A%2F%2Fevil.example', 'live=http%3A%2F%2F127.0.0.1%3A8099', 'live=https%3A%2F%2Fqwerty.social', 'demo=1', 'frame=1', 'embed=1', 'step=3', 'si=1', 'live=https%3A%2F%2Fevil.example&step=3&demo=1&embed=1'];
+    const out = {}, flags = ['live=https%3A%2F%2Fevil.example', 'live=http%3A%2F%2F127.0.0.1%3A8099', 'live=https%3A%2F%2Fqwertysns.com', 'demo=1', 'frame=1', 'embed=1', 'step=3', 'si=1', 'live=https%3A%2F%2Fevil.example&step=3&demo=1&embed=1'];
     for (const path of ['/app/Onboarding.dc.html', '/app/AniF7v4%20Newsfeed.dc.html', '/app/', '/', '/somebody', '/@mara/live', '/oauth/authorize'])
       for (const f of flags) {
         out['q ' + path + '?' + f] = QwertyAuth.mode(new URL('https://qwertysns.com' + path + '?' + f));
@@ -747,4 +747,26 @@ test('zero-width characters and bidi overrides are removed from names and bios, 
     };
   });
   expect(r).toEqual({ zw: 'Mara Okafor', marks: '\u05E9\u05DC\u05D5\u05DD Dana\u200F (\u200E\u0644\u0646\u0627\u200E\u061C)', override: 'Mara Okafor', noteOverride: 'exe.txt', zwj: '👩\u200D👩\u200D👧', zwnj: 'می\u200Cخواهم', note: 'Line one\nLine two\u200F', noteZwj: 'family 👨\u200D👩\u200D👦', spoof: true, server: 'Mara' });
+});
+
+test('a pending login from the previous issuer cannot redeem a code on this server', async ({ page }) => {
+  const o = mockOAuth(page);
+  await onProduction(page, BLANK_PROD);
+  await begin(page);
+  await page.evaluate(() => { const a = JSON.parse(sessionStorage.getItem('qwerty-oauth-attempt')); a.issuer = 'https://qwerty.social'; sessionStorage.setItem('qwerty-oauth-attempt', JSON.stringify(a)); });
+  const state = await page.evaluate(() => JSON.parse(sessionStorage.getItem('qwerty-oauth-attempt')).s);
+  await page.evaluate(([s, iss]) => history.replaceState(null, '', location.pathname + '?code=abc123&state=' + s + '&iss=' + encodeURIComponent(iss)), [state, QWERTY]);
+  const got = await take(page);
+  expect(got.error).toBeTruthy();
+  expect(got.kind).toBe('invalid');
+  expect(o.tokens).toHaveLength(0);
+});
+
+test('a recent sign-up without an issuer is discarded before it can be used', async ({ page }) => {
+  await page.goto(BLANK);
+  await page.evaluate(() => localStorage.setItem('qwerty-oauth-signup', JSON.stringify({
+    v: 'v', s: 's', r: 'r', c: 'c', t: Date.now(),
+  })));
+  await page.reload();
+  expect(await page.evaluate(() => localStorage.getItem('qwerty-oauth-signup'))).toBeNull();
 });

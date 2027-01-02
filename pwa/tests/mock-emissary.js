@@ -33,6 +33,7 @@ export function mockEmissary(page, routes = {}, base = LIVE) {
   const calls = [];
   page.route(base + '/**', async route => {
     const req = route.request(), url = new URL(req.url()), cors = { 'Access-Control-Allow-Origin': '*', 'Access-Control-Allow-Headers': '*', 'Access-Control-Allow-Methods': 'GET,POST,PATCH,DELETE', 'Access-Control-Expose-Headers': 'Link' };
+    if (base === APP && url.pathname.startsWith('/app/')) return route.fallback();
     if (req.method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors });
     const call = { method: req.method(), path: url.pathname, search: url.search, url: req.url(), auth: req.headers()['authorization'] || '', headers: req.headers(), body: req.postData() || '' };
     calls.push(call);
@@ -52,12 +53,12 @@ export function watchConsole(page) {
   return lines;
 }
 
-// qwerty.social's OAuth endpoints, as Emissary answers them (handler/oauth-server.go): a code is tied to the S256 challenge it was
+// qwertysns.com's OAuth endpoints, as Emissary answers them (handler/oauth-server.go): a code is tied to the S256 challenge it was
 // asked for, works once, and is only handed out for the client and redirect address that asked. `authorize(url, how)` plays the
 // part of the sign-in page and returns the address the browser would be sent back to; how is 'ok', 'deny', 'wrong-state' or
 // 'wrong-iss'. `tokens` lists every /oauth/token body that arrived, `revokes` every /oauth/revoke body.
-export const QWERTY = 'https://qwerty.social';
-// Where the app itself is served in production: another origin than the server it signs in to.
+export const QWERTY = 'https://qwertysns.com';
+// Where the app itself is served in production: same origin as the authorization server.
 export const APP = 'https://qwertysns.com';
 export function mockOAuth(page, { tokenStatus = 0, tokenType = 'Bearer', grant = '', routes = {} } = {}) {
   const codes = new Map(), authorizes = [], tokens = [], revokes = [], refresh = { now: 'rt_' + 'y'.repeat(24) };
@@ -148,8 +149,8 @@ export function accountApi(initial = {}, { wait = 0 } = {}) {
       if (typeof f.display_name === 'string') me.display_name = f.display_name || me.username;
       if (typeof f.note === 'string') me.source = { ...me.source, note: f.note };
       // an SVG is stored as a PNG and served as WebP (Emissary tools/svgraster), so the client never gets SVG back
-      if (body.files.avatar) me.avatar = 'https://qwerty.social/avatars/mara.webp';
-      if (body.files.header) me.header = 'https://qwerty.social/headers/mara.webp';
+      if (body.files.avatar) me.avatar = 'https://qwertysns.com/avatars/mara.webp';
+      if (body.files.header) me.header = 'https://qwertysns.com/headers/mara.webp';
       return { json: me };
     }
   };
@@ -158,15 +159,19 @@ export function accountApi(initial = {}, { wait = 0 } = {}) {
 
 // What Emissary's sign-up page carries once it honors `next` (_embed/templates/registration-simple/view.html): the value comes back in a hidden field.
 export const SIGNUP_PAGE = '<!doctype html><title>Create your account</title><form method="post"><input type="hidden" name="next" value="/oauth/authorize"></form>';
-// qwerty.social's sign-in page: answers /oauth/authorize with the redirect back that `ctl.how` asks for.
+// qwertysns.com's sign-in page: passes the nested authorization request through and answers with the redirect back that `ctl.how` asks for.
 export async function qwertyServer(page, { how = 'ok', routes = {}, ...opts } = {}) {
   const ctl = { how }, o = mockOAuth(page, { ...opts, routes });
-  await page.route(/^https:\/\/qwerty\.social\/oauth\/authorize/, route => route.fulfill({ status: 302, headers: { Location: o.authorize(route.request().url(), ctl.how) } }));
-  // Sign-up on qwerty.social. A browser follows a fulfilled redirect without asking page.route again, so the sign-up page and the
+  await page.route(/^https:\/\/qwertysns\.com\/signin\?next=/, route => {
+    const next = new URL(route.request().url()).searchParams.get('next');
+    if (!next?.startsWith('/oauth/authorize?')) return route.fulfill({ status: 400 });
+    return route.fulfill({ status: 302, headers: { Location: o.authorize(QWERTY + next, ctl.how) } });
+  });
+  // Sign-up on qwertysns.com. A browser follows a fulfilled redirect without asking page.route again, so the sign-up page and the
   // authorize request it returns to are answered in one hop.
   // The page's own look at /register?next=/oauth/authorize (live-core.js signUpReachable) is answered like Emissary with the
   // signup-return change: a sign-up page with the hidden `next` field. It is not a sign-up, so it is not counted in `registers`.
-  await page.route(/^https:\/\/qwerty\.social\/register(\?|$)/, route => {
+  await page.route(/^https:\/\/qwertysns\.com\/register(\?|$)/, route => {
     if (new URL(route.request().url()).searchParams.get('next') === '/oauth/authorize') return route.fulfill({ status: 200, contentType: 'text/html; charset=utf-8', body: SIGNUP_PAGE });
     const to = o.register(route.request().url(), ctl.how);
     return to ? route.fulfill({ status: 302, headers: { Location: to } }) : route.fulfill({ status: 400, contentType: 'text/plain', body: 'next dropped' });

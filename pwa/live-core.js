@@ -48,7 +48,7 @@
 
   // `x` is when the server says the token ends (ms since 1970), or absent for a token pasted in developer mode, whose age is unknown.
   const save = (o, t, sc = '', x = 0) => { try { sessionStorage.setItem(TOKEN_KEY, JSON.stringify(x ? { o, t, sc, x } : { o, t, sc })); } catch (e) { /* storage is off: the token lives in memory */ } };
-  // Who a stored token belongs to ("qwerty.social/<account id>"), as noteAccount() recorded it after asking the server. A token
+  // Who a stored token belongs to ("qwertysns.com/<account id>"), as noteAccount() recorded it after asking the server. A token
   // has no account until then, and a new token (setToken) starts without one, so one person's account is never read for another's token.
   const ACCOUNT_KEY = /^[A-Za-z0-9.-]{1,100}\/[A-Za-z0-9_.:-]{1,128}$/;
 
@@ -169,7 +169,7 @@
 
   // What a browser gets when the server refuses a write because the page is on another origin (Emissary's CrossOriginProtection).
   // The token is fine in that case, so nothing about it is blamed.
-  const CROSS_ORIGIN_WORDS = 'qwerty.social would not accept this from here, so it was not saved. Nothing was changed.';
+  const CROSS_ORIGIN_WORDS = 'qwertysns.com would not accept this from here, so it was not saved. Nothing was changed.';
 
   // True when a 403 body is that refusal. Emissary sends {"error":"Cross-origin request blocked"} or, from its own error
   // writer, {"message":"Cross-origin request blocked", ...}. Anything else, a missing scope included, is not matched.
@@ -365,7 +365,7 @@
   async function updateProfile(s, change, { gone, onAuthFail } = {}) {
     const keys = PROFILE_FIELDS.filter(k => change && change[k] !== undefined && change[k] !== null);
     if (!s || !s.ok || !s.token || s.origin !== QWERTY_CONFIG.instance || mode() !== 'production') throw Object.assign(new Error('Sign in to save your profile.'), { status: 0, local: true });
-    if (!canWrite(s)) throw Object.assign(new Error('qwerty.social did not give this app permission to change your profile.'), { status: 403, local: true });
+    if (!canWrite(s)) throw Object.assign(new Error('qwertysns.com did not give this app permission to change your profile.'), { status: 403, local: true });
     if (!keys.length) return { skipped: true };
     const files = keys.some(k => k === 'avatar' || k === 'header');
     let body;
@@ -374,17 +374,14 @@
     return request(s, '/api/v1/accounts/update_credentials', { method: 'PATCH', body, idempotent: true, timeout: files ? 30000 : 10000, gone, onAuthFail });
   }
 
-  // ---- Sign in with qwerty.social (OAuth 2 authorization code with PKCE) ----
+  // ---- Sign in with qwertysns.com (OAuth 2 authorization code with PKCE) ----
   // Production talks to one server only. The page is a public client: no secret, no app registration from the browser. Its
   // client_id is the address of pwa/oauth/client.json, which the server fetches. The tokens are kept so the person stays signed in
   // (see "Staying signed in" above) until they sign out.
   const QWERTY_CONFIG = Object.freeze({
-    instance: 'https://qwerty.social',
+    instance: 'https://qwertysns.com',
     scope: 'read write',
-    // The app is served from https://qwertysns.com/app/, another origin than the server. Sign-in and reads work across origins. A
-    // server that refuses cross-origin writes (Emissary's CrossOriginProtection: follow, unfollow, profile changes) answers 403, which
-    // request() reports in plain words without dropping the token. This is also the client_id of the store wrappers, whose own page address is not
-    // one the server could fetch a client document from.
+    // The PWA and issuer share an origin. Installed wrappers use this public client document too.
     appClientId: 'https://qwertysns.com/app/oauth/client.json',
     // Exactly the redirect_uris in oauth/client.json. The server matches them exactly, and so does begin(), so a page at any
     // other address on the production origin cannot start a sign-in. The callback page is the return address of the iOS app.
@@ -489,7 +486,7 @@
         const raw = store().getItem(key);
         if (raw === null) continue;
         const a = readOne(store, key, maxAge, '');
-        if (!a || typeof a.t !== 'number' || !(Date.now() - a.t < maxAge) || a.t > Date.now() + 60000) store().removeItem(key);
+        if (!a || a.issuer !== QWERTY_CONFIG.instance || typeof a.t !== 'number' || !(Date.now() - a.t < maxAge) || a.t > Date.now() + 60000) store().removeItem(key);
       } catch (e) { /* storage is off, so nothing was kept */ }
     }
   }
@@ -513,19 +510,19 @@
   // Makes the address to send the person to. The caller navigates (location.assign). The verifier and state wait in sessionStorage.
   // With `create: true` the address is the server's sign-up page, which returns to the same authorize request afterwards. That
   // return usually arrives in the tab the confirmation email opened, so then the attempt waits in localStorage instead, for at most
-  // an hour (QWERTY_CONFIG.signUpAttemptMs), and is deleted on first read like the other. The verifier is useless without the code, which only qwerty.social hands
+  // an hour (QWERTY_CONFIG.signUpAttemptMs), and is deleted on first read like the other. The verifier is useless without the code, which only qwertysns.com hands
   // out, to a registered address.
   async function begin({ create = false } = {}) {
     if (mode() === 'production' && framed()) throw new Error('Sign-in cannot start inside another page. Open qwerty. in its own tab.');
     const verifier = randomB64(32), state = randomB64(16), redirect = here(), id = clientId();
     if (!redirectOk(redirect)) throw new Error('Sign-in cannot start from this address. Open qwerty. from qwertysns.com/app.');
-    try { dropAttempt(create ? 'signup' : 'signin'); (create ? localStorage : sessionStorage).setItem(create ? SIGNUP_KEY : ATTEMPT_KEY, JSON.stringify({ v: verifier, s: state, r: redirect, c: id, t: Date.now() })); } catch (e) { throw new Error('This browser will not keep the sign-in step. Turn off private storage limits and try again.'); }
+    try { dropAttempt(create ? 'signup' : 'signin'); (create ? localStorage : sessionStorage).setItem(create ? SIGNUP_KEY : ATTEMPT_KEY, JSON.stringify({ issuer: QWERTY_CONFIG.instance, v: verifier, s: state, r: redirect, c: id, t: Date.now() })); } catch (e) { throw new Error('This browser will not keep the sign-in step. Turn off private storage limits and try again.'); }
     const q = new URLSearchParams({ response_type: 'code', client_id: id, redirect_uri: redirect, scope: QWERTY_CONFIG.scope, state, code_challenge: await challenge(verifier), code_challenge_method: 'S256' });
     const authorize = QWERTY_CONFIG.instance + '/oauth/authorize?' + q;
     return create ? signUpAddress(authorize) : authorize;
   }
 
-  // Whether qwerty.social's sign-up page is there, and brings the person back, before they are sent to it. Sign-up needs Emissary's
+  // Whether qwertysns.com's sign-up page is there, and brings the person back, before they are sent to it. Sign-up needs Emissary's
   // /register?next= change (outlaw-dame/emissary#63, deploy it first). A server without it answers 404, something that is not a page,
   // or, on Emissary before that change, a page that ignores `next` and leaves the new account on its profile. The page that honors
   // `next` carries it in a hidden form field, so the look asks for /register?next=/oauth/authorize and wants that field back with the
@@ -545,7 +542,7 @@
   }
   const PROBE_NEXT = '/oauth/authorize';
 
-  const DENIED = { access_denied: 'Sign-in was cancelled. You can try again whenever you like.', temporarily_unavailable: 'qwerty.social is busy right now. Try again in a moment.', server_error: 'qwerty.social had a problem. Try again in a moment.' };
+  const DENIED = { access_denied: 'Sign-in was cancelled. You can try again whenever you like.', temporarily_unavailable: 'qwertysns.com is busy right now. Try again in a moment.', server_error: 'qwertysns.com had a problem. Try again in a moment.' };
 
   const RETURN_KEYS = ['code', 'state', 'iss', 'error', 'error_description', 'error_uri'];
 
@@ -568,7 +565,7 @@
     purgeAttempts();
     // `kind` lets a page word the result its own way: 'invalid' (not checked, so not used), 'cancelled', 'unavailable' or 'failed'.
     const fail = { error: 'That sign-in did not check out, so it was ignored. Start again.', kind: 'invalid' };
-    if (!a || typeof a.s !== 'string' || typeof a.v !== 'string') return fail;
+    if (!a || a.issuer !== QWERTY_CONFIG.instance || typeof a.s !== 'string' || typeof a.v !== 'string') return fail;
     if (!(Date.now() - a.t < a.maxAge) || a.t > Date.now() + 60000) return { error: 'That sign-in took too long. Start again.', kind: 'invalid' };
     // Compared as plain strings; both are short random values this page made.
     if (typeof got.state !== 'string' || got.state !== a.s) return fail;
@@ -585,11 +582,18 @@
     return { code: got.code };
   }
 
-  const ERRORS = { invalid_grant: 'That sign-in has expired or was already used. Start again.', invalid_client: 'qwerty.social does not know this app. Try again later.', invalid_request: 'Sign-in could not be completed. Start again.', unauthorized_client: 'This app is not allowed to sign in.', invalid_scope: 'This app asked for access that qwerty.social would not give.' };
+  const ERRORS = { invalid_grant: 'That sign-in has expired or was already used. Start again.', invalid_client: 'qwertysns.com does not know this app. Try again later.', invalid_request: 'Sign-in could not be completed. Start again.', unauthorized_client: 'This app is not allowed to sign in.', invalid_scope: 'This app asked for access that qwertysns.com would not give.' };
 
   // The session for the one production server: a person who signed in earlier in this tab has their token back, otherwise none.
   function session() {
     // A token in the address is never taken here: a link must not be able to swap in someone else's token for a signed-in person.
+    // Never reuse credentials issued by the former server, even on the same app origin.
+    try {
+      if (sessionStorage.getItem(HOST_KEY) === 'https://qwerty.social') {
+        sessionStorage.removeItem(TOKEN_KEY);
+        sessionStorage.removeItem(HOST_KEY);
+      }
+    } catch (e) { /* storage is unavailable */ }
     const s = open(QWERTY_CONFIG.instance, false);
     if (s) s.pending = '';
     // A sign-in kept from an earlier visit or another tab. Its access token may be old; request() gets a new one before it is used.
@@ -682,7 +686,7 @@
     }
   });
 
-  // ---- What qwerty.social says about itself ----
+  // ---- What qwertysns.com says about itself ----
   // GET /api/v1/instance and /nodeinfo/2.0, both public and sent no credentials. Only what the server reports is passed on, as short
   // plain text or a number, and a number only when it is above zero (Emissary reports 0 users in /api/v1/instance, which is not a count).
   // Resolves { name, description, users, open } where users is 0 and open is null when the server did not say, or null when
@@ -730,7 +734,7 @@
       let j = {};
       try { j = JSON.parse((await r.text()).slice(0, 20000)) || {}; } catch (e) { /* not JSON */ }
       if (!r.ok) return { error: ERRORS[j && j.error] || 'Sign-in did not finish (' + r.status + '). Start again.' };
-      if (typeof j.token_type !== 'string' || j.token_type.toLowerCase() !== 'bearer' || !tokenOk(j.access_token)) return { error: 'qwerty.social sent an answer this app cannot use. Start again.' };
+      if (typeof j.token_type !== 'string' || j.token_type.toLowerCase() !== 'bearer' || !tokenOk(j.access_token)) return { error: 'qwertysns.com sent an answer this app cannot use. Start again.' };
       const s = session();
       confirm(s);
       const sc = typeof j.scope === 'string' ? j.scope.slice(0, 200) : '';

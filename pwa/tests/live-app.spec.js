@@ -2,7 +2,7 @@ import { test, expect } from '@playwright/test';
 import { isolate, button } from './helpers.mjs';
 import { QWERTY, status, page as pg, accountApi, mockOAuth, watchConsole } from './mock-emissary.js';
 
-// The app around the feed for someone who is signed in (live-app.js), against a server like qwerty.social today: the plain Mastodon
+// The app around the feed for someone who is signed in (live-app.js), against a server like qwertysns.com today: the plain Mastodon
 // routes are there, the routes only our own Emissary has answer 404.
 const FEED = '/AniF7v4%20Newsfeed.dc.html?theme=ios';
 const CLIENT = 'http://127.0.0.1:8099/oauth/client.json';
@@ -125,7 +125,7 @@ test.describe('staying signed in', () => {
     await page.goto('/index.html');
     await page.waitForURL(/Onboarding\.dc\.html$/);
     expect(await keep(page)).toBeNull();
-    // The welcome page reads what qwerty.social says about itself, without credentials. Nothing else is asked, and nothing with the old token.
+    // The welcome page reads what qwertysns.com says about itself, without credentials. Nothing else is asked, and nothing with the old token.
     expect(o.calls.filter(c => !['/api/v1/instance', '/nodeinfo/2.0'].includes(c.path))).toEqual([]);
     expect(o.calls.every(c => c.auth === '' && c.method === 'GET')).toBe(true);
   });
@@ -152,7 +152,7 @@ test.describe('the person, not the demo account', () => {
     await goProfile(page);
     const p = page.locator('[data-la-profile]');
     await expect(p.getByRole('heading', { name: 'Mara Okafor' })).toBeVisible();
-    await expect(p.getByText('@mara@qwerty.social')).toBeVisible();
+    await expect(p.getByText('@mara@qwertysns.com')).toBeVisible();
     await expect(p.getByText('12 following')).toBeVisible();
     await expect(p.getByText('1 follower', { exact: true })).toBeVisible();
     await expect(p.locator('[data-la-posts] [data-lf-id="7"]')).toBeVisible();
@@ -314,7 +314,7 @@ test.describe('For You on a server without one', () => {
     expect(await fy.locator('[data-lf-id]').evaluateAll(els => els.map(e => e.dataset.lfId))).toEqual(['71', '73', '72']);
     await expect(fy.getByText('From #writing, a hashtag you follow')).toBeVisible();
     await expect(fy.getByText('From Ruth, suggested for you')).toBeVisible();
-    await expect(fy.getByText('New on qwerty.social')).toBeVisible();
+    await expect(fy.getByText('New on qwertysns.com')).toBeVisible();
     await expect(fy.getByText(/has no For You of its own/)).toBeVisible();
     expect(o.calls.some(c => c.path.includes('..') || c.path.includes('%2F'))).toBe(false);
   });

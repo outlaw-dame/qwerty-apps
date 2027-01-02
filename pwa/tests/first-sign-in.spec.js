@@ -10,14 +10,14 @@ const live = page => page.locator('[data-lf="subs"] [data-lf-id]');
 
 test.beforeEach(async ({ page }) => { await isolate(page); });
 
-// qwerty.social as it is today: the plain home timeline, and 404 for the routes only our own Emissary has.
+// qwertysns.com as it is today: the plain home timeline, and 404 for the routes only our own Emissary has.
 async function signIn(page) {
   const api = accountApi({ display_name: 'Mara' });
   const srv = await qwertyServer(page, { routes: { ...api.routes, ['GET ' + PLAIN]: () => pg([status(2), status(1)]) } });
   await page.goto(OB);
   await button(page, /I already have an account/).click();
-  await button(page, 'Continue to qwerty.social to sign in').click();
-  await expect(page.getByText('You’re signed in as @mara@qwerty.social.')).toBeVisible();
+  await button(page, 'Continue to qwertysns.com to sign in').click();
+  await expect(page.getByText('You’re signed in as @mara@qwertysns.com.')).toBeVisible();
   return { ...srv, api };
 }
 async function onFeed(page) {
@@ -58,7 +58,7 @@ test('a first sign-in goes through every setup step, then to the live feed', asy
 });
 
 test('signing in again on a device that is set up is short, and setup is still offered', async ({ page }) => {
-  await page.addInitScript(() => { try { localStorage.setItem('qwerty-onboarded', JSON.stringify({ 'qwerty.social/me1': 'd' })); } catch (e) { /* no storage */ } });
+  await page.addInitScript(() => { try { localStorage.setItem('qwerty-onboarded', JSON.stringify({ 'qwertysns.com/me1': 'd' })); } catch (e) { /* no storage */ } });
   await signIn(page);
   await expect(heading(page)).toHaveText('Welcome back, Mara.');
   await expect(button(page, 'Go Through Setup')).toBeVisible();
@@ -67,7 +67,7 @@ test('signing in again on a device that is set up is short, and setup is still o
 });
 
 test('Go Through Setup opens the first setup step', async ({ page }) => {
-  await page.addInitScript(() => { try { localStorage.setItem('qwerty-onboarded', JSON.stringify({ 'qwerty.social/me1': 'd' })); } catch (e) { /* no storage */ } });
+  await page.addInitScript(() => { try { localStorage.setItem('qwerty-onboarded', JSON.stringify({ 'qwertysns.com/me1': 'd' })); } catch (e) { /* no storage */ } });
   await signIn(page);
   await button(page, 'Go Through Setup').click();
   await expect(button(page, 'Set Up Later')).toBeVisible();

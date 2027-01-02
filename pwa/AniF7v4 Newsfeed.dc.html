@@ -832,7 +832,7 @@ class Component extends DCLogic {
   // then long-form pieces sit between the notes, one after every second post. Same pieces as Read's two tabs.
   NF_ARTS = { 'home-subs': ['a1', 'a2', 'a7', 'a5', 'a8', 'a3'], 'home-foryou': ['a6', 'a11', 'a4', 'a3'] };
   // ---- Live home timeline and For You ----
-  // In production (QwertyAuth.mode()) the same code runs against https://qwerty.social for a person who signed in earlier in this tab
+  // In production (QwertyAuth.mode()) the same code runs against https://qwertysns.com for a person who signed in earlier in this tab
   // (QwertyAuth.session()); with no session the page stays the demo. ?live= and the token paste are for dev mode only.
   // With ?live=<server> the Subscriptions tab shows the person's real subscriptions from an Emissary server instead of the demo
   // posts, and the For You tab shows their For You (loaded when that tab is first opened). One engine serves both: this.lf holds
@@ -850,7 +850,7 @@ class Component extends DCLogic {
   LF_MAX_ITEMS = 400;
 
   // The session, or null when the page is the demo. Opened once; open() also takes a token out of the address bar.
-  // Production (see QwertyAuth.mode(), which ignores `live` there) uses the stored qwerty.social sign-in, and only when it holds a token:
+  // Production (see QwertyAuth.mode(), which ignores `live` there) uses the stored qwertysns.com sign-in, and only when it holds a token:
   // signed out is the demo. Anywhere else the session comes from ?live=.
   lfOn() {
     if (this.lf === undefined) {
@@ -2908,7 +2908,7 @@ class Component extends DCLogic {
   peekF = {};
   mutedRow(id, who, label, ic) { return '<div data-peekrow="' + id + '" data-who="' + who + '" style="padding:12px 16px"><div style="display:flex;align-items:center;gap:10px;min-height:44px;padding:0 6px 0 14px;border-radius:14px;background:var(--bg-recess)"><i class="ph ' + (ic || 'ph-speaker-simple-slash') + '" style="flex:none;font-size:18px;color:var(--fg2)"></i><span style="flex:1;min-width:0;font-size:14px;color:var(--fg2)">' + label + '</span><button data-act="peek" data-id="' + id + '" style="flex:none;width:auto;height:36px;padding:0 12px;border:0;border-radius:999px;background:transparent;font-family:inherit;font-size:14px;font-weight:600;color:var(--ani-link);cursor:pointer">Show</button></div></div>' + this.groove(); }
   hides(k) { return !!k && (this.isBlocked(k) || this.isMuted(k) || this.MOD.servers.includes(this.hostOf(k))); }
-  MY_HOSTS = ['ani.social', 'qwerty.social'];
+  MY_HOSTS = ['ani.social', 'qwertysns.com'];
   hostOf(k) { const w = this.W[k]; return w && w.handle ? w.handle.split('@').pop() : ''; }
   serverSheet(host, src) {
     const ks = Object.keys(this.W).filter(k => this.hostOf(k) === host), fol = ks.filter(k => this.followed[k] || this.subs[k]).length;
@@ -3217,7 +3217,7 @@ class Component extends DCLogic {
     });
   }
   blockSheet(k, src, after) {
-    const w = this.W[k], host = w.handle.split('@').pop(), local = /qwerty\.social|ani\.social/.test(host);
+    const w = this.W[k], host = w.handle.split('@').pop(), local = /qwertysns\.com|ani\.social/.test(host);
     const items = [['ph-user-minus', 'They can’t follow you, and you’ll stop following each other.'], ['ph-eye-slash', 'They can’t see your posts. You won’t see theirs, or posts that mention them.'], ['ph-info', 'They can tell they’re blocked if they visit your profile.']];
     if (this.subs[k]) items.push(['ph-credit-card', 'You’re subscribed to ' + w.pub + '. Blocking doesn’t cancel it; manage billing from their profile first.']);
     if (!local) items.push(['ph-globe', host + ' is told about the block. Most servers respect it, but a server can ignore it.']);
@@ -3231,7 +3231,7 @@ class Component extends DCLogic {
   }
   RULES = ['No harassment, threats or targeted abuse', 'No hate speech or slurs', 'Put sexual or graphic media behind a content warning', 'No spam, scams or unsolicited ads', 'Don’t share other people’s private information', 'Credit sources; no plagiarism'];
   reportSheet(k, noteId, src, blocked) {
-    const w = this.W[k], host = w.handle.split('@').pop(), remote = !/qwerty\.social|ani\.social/.test(host), n = noteId && this.find(noteId);
+    const w = this.W[k], host = w.handle.split('@').pop(), remote = !/qwertysns\.com|ani\.social/.test(host), n = noteId && this.find(noteId);
     const st = { step: 'why', why: '', rules: {}, fwd: true, note: '' };
     const CAT = [['dislike', 'I don’t like it', 'It’s not something you want to see.'], ['spam', 'It’s spam', 'Malicious links, fake engagement or repetitive replies.'], ['rules', 'It breaks server rules', 'You know which rules it breaks.'], ['other', 'It’s something else', 'The issue doesn’t fit the other categories.']];
     const back = '<button data-back aria-label="Back" style="position:absolute;left:12px;top:4px;width:44px;height:44px;border:0;border-radius:999px;background:transparent;color:var(--fg1);display:grid;place-items:center;cursor:pointer"><i class="ph ph-caret-left" style="font-size:22px"></i></button>';
@@ -3251,7 +3251,7 @@ class Component extends DCLogic {
         (this.aiOn('mod') ? '<button data-aihelp style="align-self:flex-start;display:flex;align-items:center;gap:8px;width:auto;height:40px;padding:0 16px;border:0;border-radius:999px;background:var(--bg-recess);color:var(--fg1);font-family:inherit;font-size:14px;font-weight:600;cursor:pointer"><i class="ph ph-sparkle" style="font-size:16px"></i>Help me write this</button>' : '') +
         '<textarea data-note-in rows="4" placeholder="Add context" style="width:100%;box-sizing:border-box;padding:14px 16px;border:0;border-radius:16px;background:var(--bg-recess);box-shadow:inset 0 1px 3px rgba(20,20,26,0.10);font-family:inherit;font-size:16px;line-height:1.45;color:var(--fg1);resize:vertical">' + this.esc(st.note) + '</textarea>' +
         (remote ? '<button data-fwd role="switch" aria-checked="' + st.fwd + '" style="display:flex;align-items:center;gap:14px;width:100%;padding:14px 16px;border:0;border-radius:20px;background:var(--bg-recess);font-family:inherit;text-align:left;cursor:pointer"><span style="flex:1;min-width:0;display:flex;flex-direction:column;gap:2px"><span style="font-size:16px;font-weight:600;color:var(--fg1)">Also send to ' + host + '</span><span style="font-size:13px;line-height:1.4;color:var(--fg2)">Their moderators get an anonymous copy. Your name isn’t shared.</span></span><span aria-hidden="true" style="flex:none;position:relative;width:51px;height:31px;border-radius:999px;background:' + (st.fwd ? 'var(--ani-ok)' : 'var(--fg4)') + '"><span style="position:absolute;top:2px;left:' + (st.fwd ? 22 : 2) + 'px;width:27px;height:27px;border-radius:999px;background:#FFFFFF;box-shadow:0 2px 4px rgba(0,0,0,0.2);transition:left 220ms cubic-bezier(0.32,0.72,0,1)"></span></span></button>' : '') + next('Submit report'), true);
-      return wrap('<div style="display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding-top:8px"><span style="width:64px;height:64px;border-radius:999px;display:grid;place-items:center;background:color-mix(in srgb,var(--ani-ok) 16%,var(--bg))"><i class="ph-fill ph-check-circle" style="font-size:34px;color:var(--ani-ok)"></i></span><span style="font-size:22px;font-weight:700;color:var(--fg1)">Thanks for reporting.</span><span style="font-size:15px;line-height:1.45;color:var(--fg2);max-width:380px;text-wrap:pretty">The qwerty.social moderators will review it' + (remote && st.fwd ? ', and so will ' + host : '') + '. We’ll tell you in Activity when they act.</span></div>' +
+      return wrap('<div style="display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center;padding-top:8px"><span style="width:64px;height:64px;border-radius:999px;display:grid;place-items:center;background:color-mix(in srgb,var(--ani-ok) 16%,var(--bg))"><i class="ph-fill ph-check-circle" style="font-size:34px;color:var(--ani-ok)"></i></span><span style="font-size:22px;font-weight:700;color:var(--fg1)">Thanks for reporting.</span><span style="font-size:15px;line-height:1.45;color:var(--fg2);max-width:380px;text-wrap:pretty">The qwertysns.com moderators will review it' + (remote && st.fwd ? ', and so will ' + host : '') + '. We’ll tell you in Activity when they act.</span></div>' +
         ((this.isMuted(k) || this.isBlocked(k)) ? '' : '<span style="font-size:13px;font-weight:600;letter-spacing:0.06em;text-transform:uppercase;color:var(--fg3);text-align:center">While you wait</span><div style="display:flex;gap:10px;justify-content:center;flex-wrap:wrap"><button data-do="mute" style="flex:none;width:auto;height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--bg-recess);color:var(--fg1);display:flex;align-items:center;gap:8px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer"><i class="ph ph-speaker-simple-slash" style="font-size:18px"></i>Mute</button><button data-do="block" style="flex:none;width:auto;height:44px;padding:0 18px;border:0;border-radius:999px;background:var(--bg-recess);color:var(--sys-red);display:flex;align-items:center;gap:8px;font-family:inherit;font-size:15px;font-weight:600;cursor:pointer"><i class="ph ph-prohibit" style="font-size:18px"></i>Block</button></div>') +
         '<button data-go="done" style="align-self:center;width:auto;height:48px;padding:0 32px;border:0;border-radius:999px;background:var(--ani-accent);color:var(--ani-on-accent);font-family:inherit;font-size:16px;font-weight:600;cursor:pointer">Done</button>');
     };
